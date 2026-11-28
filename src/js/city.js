@@ -658,10 +658,14 @@
   let raf = 0;
   const spin = (now) => {
     for (const a of sc.arms) {
-      const t = now / 2600 + a.phase, dx = Math.cos(t) * a.r, dy = Math.sin(t) * a.r;
+      // a real scraper bridge takes minutes to go round: about a minute and a half here (lifelike pass 6)
+      const t = now / 14000 + a.phase, dx = Math.cos(t) * a.r, dy = Math.sin(t) * a.r;
       const [x1, y1] = P(a.cx - dx, a.cy - dy, a.z), [x2, y2] = P(a.cx + dx, a.cy + dy, a.z);
       a.arm.setAttribute("x1", x1.toFixed(1)); a.arm.setAttribute("y1", y1.toFixed(1));
       a.arm.setAttribute("x2", x2.toFixed(1)); a.arm.setAttribute("y2", y2.toFixed(1));
+      // its handrail and the shadow it throws on the water move with it
+      if (a.rail) { a.rail.setAttribute("x1", x1.toFixed(1)); a.rail.setAttribute("y1", (y1 - 2.6).toFixed(1)); a.rail.setAttribute("x2", x2.toFixed(1)); a.rail.setAttribute("y2", (y2 - 2.6).toFixed(1)); }
+      if (a.shade) { a.shade.setAttribute("x1", (x1 - 2.4).toFixed(1)); a.shade.setAttribute("y1", (y1 + 2.2).toFixed(1)); a.shade.setAttribute("x2", (x2 - 2.4).toFixed(1)); a.shade.setAttribute("y2", (y2 + 2.2).toFixed(1)); }
     }
     raf = state.inView && !document.hidden ? requestAnimationFrame(spin) : 0;
   };

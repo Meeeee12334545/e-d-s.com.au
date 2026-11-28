@@ -852,6 +852,20 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .zone .ft-fine { fill: url(#tx-grain-fine); }
 .city-svg .zone .rtex { fill: url(#tx-grain); fill-opacity: .6; pointer-events: none; }
 .city-svg .zone .pod-head { fill: none; stroke: rgba(236, 232, 220, .32); stroke-width: .8; stroke-linejoin: round; }
+
+/* lifelike pass 6 (29 November 2026): shopfronts in the towers' ground
+   floors (the lit face shows the sky in its glass), sooted stack mouths, the
+   EDS entry canopy on posts, a concrete apron at the warehouse doors */
+.city-svg .zone .pod.pod-r { fill: rgba(70, 98, 112, .62); }
+.city-svg .zone.active .pod.pod-r { fill: rgba(40, 80, 80, .35); }
+.city-svg .zone .pod-mull { fill: none; stroke: rgba(18, 24, 28, .7); stroke-width: .45; }
+.city-svg .zone .pod-transom { fill: none; stroke: rgba(18, 24, 28, .55); stroke-width: .4; }
+.city-svg .zone .pod-shade { fill: rgba(6, 12, 18, .35); }
+.city-svg .zone .soot { fill: url(#soot); pointer-events: none; }
+.city-svg .zone .flue { fill: #23201c; stroke: rgba(60, 54, 46, .8); stroke-width: .4; }
+.city-svg .zone .canopy-post { stroke: #8e9296; stroke-width: .6; }
+.city-svg .zone .apron { fill: #a19e96; }
+.city-svg .zone .scuff { fill: none; stroke: rgba(20, 20, 18, .16); stroke-width: 1.4; stroke-linecap: round; }
 .city-svg .soil-photo { fill: url(#tx-soil); fill-opacity: .34; }
 .city-svg .soil-photo-r { fill-opacity: .26; }
 .city-svg .zone .win { fill-opacity: .9; }
@@ -861,7 +875,7 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .zone .wtr { fill: var(--water); stroke: rgba(2, 10, 14, .22); stroke-width: .5; transition: fill .35s var(--ease); }
 .city-svg .zone-fx .wtr-line { stroke: rgba(225, 240, 236, .1); stroke-width: .5; fill: none; stroke-dasharray: 6 12; stroke-linecap: round; animation: dash-flow 2.2s linear infinite; }
 .city-svg .zone .sheen { fill: url(#water-sheen); fill-opacity: .6; }
-.city-svg .zone .ripples { fill: url(#ripple); pointer-events: none; }
+.city-svg .zone .ripples { fill: url(#ripple); fill-opacity: .55; pointer-events: none; }
 .city-svg .zone .mow { fill: rgba(255, 250, 196, .075); pointer-events: none; }
 .city-svg .zone .bank { fill: #7b7558; fill-opacity: .75; }
 .city-svg .zone .flood { opacity: 0; transition: opacity 3s var(--ease); }
@@ -977,7 +991,7 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .zone .crane-line { fill: none; stroke: rgba(30, 32, 34, .7); stroke-width: .35; }
 .city-svg .zone .spreader { stroke: #3a3e40; stroke-width: 1.2; }
 .city-svg .zone .eds-sign { font: 800 8.5px var(--font-body); fill: #e7fff9; letter-spacing: -.02em; }
-.city-svg .zone .blue-door { fill: #3b78a8; }
+.city-svg .zone .blue-door { fill: #476f8c; }
 .city-svg .zone.active .entry { opacity: .9; }
 .city-svg .zone .pole { stroke: #6b5a45; stroke-width: .9; stroke-linecap: round; }
 .city-svg .zone .wire { fill: none; stroke: rgba(24, 28, 30, .42); stroke-width: .35; }
@@ -1028,6 +1042,9 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 @keyframes smoke { 0% { translate: 0 0; fill-opacity: 0; stroke-opacity: 0; scale: .5; } 15% { fill-opacity: .55; stroke-opacity: .55; } 100% { translate: 10px -34px; fill-opacity: 0; stroke-opacity: 0; scale: 1.7; } }
 /* a clarifier's bridge: a galvanised walkway turning over the water */
 .city-svg .zone-fx .arm { stroke: #c3c7c3; stroke-width: 1.9; stroke-linecap: butt; }
+.city-svg .zone-fx .arm:not(.arm-rail, .arm-shade) { stroke: #a9aea9; stroke-width: 2.2; stroke-dasharray: .5 .4; }
+.city-svg .zone-fx .arm-rail { stroke: rgba(242, 193, 78, .85); stroke-width: .45; }
+.city-svg .zone-fx .arm-shade { stroke: rgba(10, 20, 16, .35); stroke-width: 2.4; }
 .city-svg .zone .well { transform-box: fill-box; transform-origin: 50% 50%; scale: .8; transition: scale 2s var(--ease); }
 .city-svg .zone-fx .bubble { fill: rgba(255, 255, 255, .6); animation: rise 2.4s linear infinite; animation-delay: calc(var(--d, 0) * -1s); }
 .city-svg .zone-fx .flare { fill: #ffb048; fill-opacity: .62; transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .5s ease-in-out infinite alternate; }

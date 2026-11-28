@@ -145,7 +145,16 @@
       if (cast && h >= 40 && /sand|brick|render/.test(o.cls || "")) nodes.push(poly("balc", L, { style: "fill:url(#balc-l)" }), poly("balc", R, { style: "fill:url(#balc-r)" }));
       const b = Math.min(7, h / 3);
       nodes.push(poly("pod", [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + b), P(x, y + d, z + b)]));
-      nodes.push(poly("pod", [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + b), P(x + w, y, z + b)]));
+      nodes.push(poly("pod pod-r", [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + b), P(x + w, y, z + b)]));
+      // (lifelike pass 6) the ground floor as shopfronts: full-height glass
+      // in bays with dark mullions, a transom under the head, and the head's
+      // shadow on the glass, so people can be seen to walk in
+      if (cast) {
+        const mull = [];
+        for (let a = 0.16; a < w - 0.05; a += 0.16) mull.push(onL(x, y + d, a, a, z, z + b).slice(0, 4));
+        for (let a = 0.16; a < d - 0.05; a += 0.16) mull.push(onR(x + w, y, a, a, z, z + b).slice(0, 4));
+        nodes.push(strokes("pod-mull", mull.map((q) => [q[0], q[3]])), strokes("pod-transom", [[P(x, y + d, z + b * 0.72), P(x + w, y + d, z + b * 0.72), P(x + w, y, z + b * 0.72)]]), shapes("pod-shade", [onL(x, y + d, 0, w, z + b * 0.82, z + b), onR(x + w, y, 0, d, z + b * 0.82, z + b)]));
+      }
       // the shopfront's head: a light fascia line over the ground floor glazing
       if (cast) nodes.push(strokes("pod-head", [[P(x, y + d, z + b), P(x + w, y + d, z + b), P(x + w, y, z + b)]]));
       // a parapet coping along the roofline, and a lit edge up the near corner
@@ -377,12 +386,17 @@
     if (h >= 4) nodes.push(el("path", { class: "rim-hl", d: arc(h) }));
     if (cast && h >= 4) nodes.push(el("path", { class: "ink", d: arc(0) }));
     if (o.bands) nodes.push(el("path", { class: "seam", d: Array.from({ length: o.bands }, (_, i) => arc(h * (i + 1) / (o.bands + 1))).join("") }));
+    // (lifelike pass 6) a stack is sooted at its mouth, fading down the shell
+    if (o.soot && cast) nodes.push(el("ellipse", { class: "flue", cx: f(bx), cy: f(ty), rx: f(rx * 0.78), ry: f(ry * 0.78) }));
+    if (o.soot && cast) nodes.push(el("path", { class: "soot", d: `M${f(bx - rx)} ${f(ty)}A${f(rx)} ${f(ry)} 0 0 1 ${f(bx + rx)} ${f(ty)}L${f(bx + rx)} ${f(ty + h * 0.16)}A${f(rx)} ${f(ry)} 0 0 1 ${f(bx - rx)} ${f(ty + h * 0.16)}Z` }));
     if (o.stripes) nodes.push(el("path", { class: "stripe", d: o.stripes.map((zz) => arc(h - zz)).join("") }));
     if (o.rail) nodes.push(el("ellipse", { class: "tank-rail", cx: f(bx), cy: f(ty - 3), rx: f(rx * 0.94), ry: f(ry * 0.94) }), el("path", { class: "tank-rail", d: [-0.7, -0.25, 0.25, 0.7].map((k) => `M${f(bx + rx * 0.94 * k)} ${f(ty + ry * 0.94 * Math.sqrt(1 - k * k))}v-3`).join("") }));
     if (o.arm) {
-      const arm = el("line", { class: "arm" });
-      arms.push({ arm, cx, cy, r: r * 0.8, z: z + h, phase: (cx * 7 + cy * 3) % 6 });
-      nodes.push(arm);
+      // (lifelike pass 6) the scraper bridge as a bridge: a grated deck with a
+      // handrail along it and its shadow on the water, all turning together
+      const arm = el("line", { class: "arm" }), rail = el("line", { class: "arm arm-rail" }), shade = el("line", { class: "arm arm-shade" });
+      arms.push({ arm, rail, shade, cx, cy, r: r * 0.8, z: z + h, phase: (cx * 7 + cy * 3) % 6 });
+      nodes.push(shade, arm, rail);
     }
     return { d: cx + cy + r * 1.42 + (o.bias || 0), nodes };
   }
@@ -1421,6 +1435,9 @@
     grad("ao", "linearGradient", [[0, "rgba(255,246,226,.08)"], [0.45, "rgba(255,246,226,0)"], [0.7, "rgba(4,10,16,.08)"], [1, "rgba(4,10,16,.36)"]], { x1: 0, y1: 0, x2: 0, y2: 1 });
     grad("solar-grad", "linearGradient", [[0, "#1a2230"], [0.6, "#25324a"], [1, "#4a5d78"]]);
     // a dome lit from the upper right, shaded down its far side
+    { const g = el("linearGradient", { id: "soot", x1: 0, y1: 0, x2: 0, y2: 1 }, D); [[0, 0.7], [0.45, 0.32], [1, 0]].forEach(([o, a]) => el("stop", { offset: o, "stop-color": "#28241e", "stop-opacity": a }, g)); }
+
+
     grad("tdish", "radialGradient", [[0, "rgba(255,250,236,.1)"], [0.6, "rgba(8,18,30,0)"], [1, "rgba(8,18,30,.2)"]], { cx: 0.58, cy: 0.42, r: 0.6 });
     grad("dome-sh", "radialGradient", [[0, "rgba(255,250,236,.32)"], [0.45, "rgba(255,250,236,.06)"], [0.75, "rgba(8,18,30,.08)"], [1, "rgba(8,18,30,.3)"]], { cx: 0.64, cy: 0.3, r: 0.75 });
     // curtain-wall glass: the sky in its upper floors, the street's shade in its lower
@@ -2006,7 +2023,9 @@
         const hub = P(8.8, 6.5, 78);
         const vol = [
           box(8.25, 5.8, 1.1, 2.3, 44, { win: "c", cls: "eds" }), flat("lit", [P(9.35, 6.6, 0.4), P(9.35, 7.3, 0.4), P(9.35, 7.3, 9), P(9.35, 6.6, 9)], 8.25 + 1.1 + 5.8 + 2.3 + 0.002),
-          flat("deck", [P(9.35, 6.5, 10), P(9.6, 6.5, 10), P(9.6, 7.4, 10), P(9.35, 7.4, 10)], 8.25 + 1.1 + 5.8 + 2.3 + 0.003),
+          // (lifelike pass 6) the entry canopy with its thickness, a shadow on the footpath and two posts
+          { ...box(9.35, 6.5, 0.25, 0.9, 1, { z: 9, cls: "timber", shade: true }), d: 8.25 + 1.1 + 5.8 + 2.3 + 0.003 },
+          item(8.25 + 1.1 + 5.8 + 2.3 + 0.0031, seg("canopy-post", P(9.57, 6.56), P(9.57, 6.56, 9)), seg("canopy-post", P(9.57, 7.34), P(9.57, 7.34, 9))),
           // the EDS wordmark lit on the south face, skewed into the wall like the vans' livery
           item(8.25 + 1.1 + 5.8 + 2.3 + 0.0035, (() => { const [ox, oy] = P(8.42, 8.1, 33), t = el("text", { class: "eds-sign", transform: `matrix(0.894 0.447 0 1 ${f(ox)} ${f(oy)})` }); t.textContent = "EDS"; return t; })()),
           item(8.25 + 1.1 + 5.8 + 2.3 + 0.004, ...[0, 1, 2].flatMap((i) => [0, 1].map((j) => poly("screen", [P(8.4 + i * 0.3, 8.1, 20 + j * 9), P(8.62 + i * 0.3, 8.1, 20 + j * 9), P(8.62 + i * 0.3, 8.1, 27 + j * 9), P(8.4 + i * 0.3, 8.1, 27 + j * 9)], { style: `--i:${i + j * 3}` })))),
@@ -2034,6 +2053,8 @@
           flat("zone-line fine", [P(10.42, 7.4), P(11.8, 7.4), P(11.8, 8.05), P(10.42, 8.05)]),
         ];
         const vol = [
+          // (lifelike pass 6) a concrete apron in front of the roller doors, scuffed by the trucks
+          lo(item(0.4, poly("apron", [P(10.85, 7.4), P(13.35, 7.4), P(13.35, 7.95), P(10.85, 7.95)]), strokes("scuff", [0, 1, 2].flatMap((i) => [[P(11.15 + i * 0.8, 7.42), P(11.1 + i * 0.8, 7.93)], [P(11.35 + i * 0.8, 7.42), P(11.4 + i * 0.8, 7.93)]])))),
           // the big shed with roof monitors and roller doors, trucks at its dock
           ribbed(box(10.8, 5.8, 2.6, 1.6, 22, { clad: true, cls: "zinc" }), 10.8, 5.8, 2.6, 1.6, 22), ...[0, 1, 2].map((i) => box(10.95 + i * 0.85, 5.95, 0.55, 1.3, 6, { z: 22, bias: 0.02 + i * 0.001, clad: true, cls: "zinc" })),
           item(10.8 + 2.6 + 5.8 + 1.6 + 0.002, ...[0, 1, 2].map((i) => { const q = [P(11.0 + i * 0.8, 7.4, 0), P(11.5 + i * 0.8, 7.4, 0), P(11.5 + i * 0.8, 7.4, 12), P(11.0 + i * 0.8, 7.4, 12)]; return [poly("door blue-door", q), poly("slats", q)]; })),
@@ -2041,7 +2062,7 @@
           // the sawtooth works and its office
           ...[0, 1, 2].map((i) => prism(13.3 + i * 0.43, 7.9, 0.43, 1.3, 16, 6, { gable: "y", skylight: true, bias: i * 0.001, cls: "brick", roof: "cb-grey" })), box(13.3, 9.2, 1.3, 0.35, 16, { win: "a", cls: "render" }),
           // the stacks and the tank farm inside its bund
-          cyl(13.95, 6.2, 0.17, 58, { stripes: [3, 9], bands: 4, cls: "concrete" }), cyl(14.6, 6.55, 0.17, 46, { stripes: [3, 9], bands: 3, cls: "concrete" }), line("ladder fine", [P(14.1, 6.2, 2), P(14.1, 6.2, 56)], 20.5), line("ladder fine", [P(14.6, 6.7, 2), P(14.6, 6.7, 44)], 21.4),
+          cyl(13.95, 6.2, 0.17, 58, { stripes: [3, 9], bands: 4, soot: true, cls: "concrete" }), cyl(14.6, 6.55, 0.17, 46, { stripes: [3, 9], bands: 3, soot: true, cls: "concrete" }), line("ladder fine", [P(14.1, 6.2, 2), P(14.1, 6.2, 56)], 20.5), line("ladder fine", [P(14.6, 6.7, 2), P(14.6, 6.7, 44)], 21.4),
           box(10.75, 8.1, 2.4, 0.06, 3, { cls: "concrete" }), box(10.75, 8.1, 0.06, 1.75, 3, { bias: 0.001, cls: "concrete" }), box(13.1, 8.1, 0.06, 1.75, 3, { cls: "concrete" }), box(10.75, 9.8, 2.4, 0.06, 3, { cls: "concrete" }),
           cyl(11.3, 8.7, 0.5, 18, { bands: 2, rail: true, cls: "steel" }), cyl(12.5, 8.7, 0.5, 18, { bands: 2, rail: true, cls: "steel" }), cyl(11.9, 9.45, 0.28, 12, { bands: 1, cls: "blue" }), cyl(12.85, 9.5, 0.22, 10, { bands: 1, cls: "green" }), box(12.35, 9.55, 0.25, 0.2, 5, { cls: "white" }),
           rail([[11.3, 8.1], [11.3, 7.6], [12.4, 7.6]], 9, { posts: 0.5, cls: "pipe-rack", d: 19.8 }),
