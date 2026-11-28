@@ -530,17 +530,20 @@
       g.append(shapes("", [[[-0.78, -0.3], [-0.12, -0.3], [-0.08, -3.1], [-0.86, -3.1]], [[0.12, -0.3], [0.78, -0.3], [0.86, -3.1], [0.08, -3.1]]], { style: F(legs) }));
       g.append(shapes("", [[[-0.9, 0], [-0.08, 0], [-0.1, -0.38], [-0.82, -0.38]], [[0.1, 0], [0.92, 0], [0.84, -0.38], [0.1, -0.38]]], { style: F(kit.shoes || "#1c1e20") }));
       // arms hang just outside the torso, hands at the hips
-      g.append(strokes("", [[[-1.02, -5.35], [-1.22, -3.3]], [[1.02, -5.35], [1.22, -3.3]]], { style: `fill:none;stroke:${top};stroke-width:.62;stroke-linecap:round` }));
+      // (`pose`: "happy" throws both arms up, "sad" hangs the head)
+      const up = kit.pose === "happy", hd = kit.pose === "sad" ? el("g", { transform: "translate(.42 .5)" }) : g;
+      g.append(strokes("", up ? [[[-1.02, -5.35], [-2.0, -7.5]], [[1.02, -5.35], [2.0, -7.5]]] : [[[-1.02, -5.35], [-1.22, -3.3]], [[1.02, -5.35], [1.22, -3.3]]], { style: `fill:none;stroke:${top};stroke-width:.62;stroke-linecap:round` }));
       el("path", { d: "M-1.05 -3.0L-1.0 -5.25Q-1.0 -5.75 -.5 -5.8H.5Q1.0 -5.75 1.0 -5.25L1.05 -3.0Z", style: F(top) }, g);
       if (kit.band) el("rect", { x: -1.03, y: -4.35, width: 2.06, height: 0.42, style: F(kit.band) }, g);
       if (kit.belt) el("rect", { x: -1.05, y: -3.3, width: 2.1, height: 0.32, style: F(kit.belt) }, g);
       el("path", { d: "M-1.05 -3.0L-1.0 -5.25Q-1.0 -5.75 -.5 -5.8H-.3V-3.0Z", style: F("rgba(0,0,0,.2)") }, g);
-      g.append(shapes("", [[[-1.4, -3.32], [-1.0, -3.32], [-1.04, -2.86], [-1.36, -2.86]], [[1.0, -3.32], [1.4, -3.32], [1.36, -2.86], [1.04, -2.86]]], { style: F(skin) }));
-      el("rect", { x: -0.26, y: -6.15, width: 0.52, height: 0.45, style: F(skin) }, g);
-      el("circle", { cx: 0, cy: -6.62, r: 0.74, style: F(skin) }, g);
-      el("path", { d: "M-.3 -6.0A.74 .74 0 0 1 -.74 -6.62", style: "fill:none;stroke:rgba(0,0,0,.18);stroke-width:.3" }, g);
-      if (kit.hat) kit.hat(g);
-      else el("path", { d: "M-.78 -6.55A.78 .78 0 0 1 .78 -6.55Q.7 -6.95 0 -6.98Q-.62 -6.95 -.78 -6.4Z", style: F("var(--hair, #3b2a1e)") }, g);
+      g.append(shapes("", up ? [[[-2.3, -8.0], [-1.85, -8.0], [-1.8, -7.5], [-2.2, -7.45]], [[1.85, -8.0], [2.3, -8.0], [2.2, -7.45], [1.8, -7.5]]] : [[[-1.4, -3.32], [-1.0, -3.32], [-1.04, -2.86], [-1.36, -2.86]], [[1.0, -3.32], [1.4, -3.32], [1.36, -2.86], [1.04, -2.86]]], { style: F(skin) }));
+      el("rect", { x: -0.26, y: -6.15, width: 0.52, height: 0.45, style: F(skin) }, hd);
+      el("circle", { cx: 0, cy: -6.62, r: 0.74, style: F(skin) }, hd);
+      el("path", { d: "M-.3 -6.0A.74 .74 0 0 1 -.74 -6.62", style: "fill:none;stroke:rgba(0,0,0,.18);stroke-width:.3" }, hd);
+      if (kit.hat) kit.hat(hd);
+      else el("path", { d: "M-.78 -6.55A.78 .78 0 0 1 .78 -6.55Q.7 -6.95 0 -6.98Q-.62 -6.95 -.78 -6.4Z", style: F("var(--hair, #3b2a1e)") }, hd);
+      if (hd !== g) g.append(hd);
     };
     // (resolution pass, 28 November 2026) people at four fifths of the size
     // they were drawn, so a person stands about half a car's length tall
@@ -1172,6 +1175,12 @@
       g.append(poly("", [[-0.55, -1.05], [0.55, -1.05], [0.42, -1.6], [-0.42, -1.6]], { style: F("#f2f2ee") }));
     });
     sym("person", small((g) => figure(g)));
+    // the staff at the mobile health clinic (29 November 2026): on the way
+    // in, head down in drab clothes; on the way out, arms in the air in
+    // their own colours; and the clinician in scrubs
+    sym("staff-sad", small((g) => figure(g, { pose: "sad", top: "#7b8087", legs: "#4d5258" })));
+    sym("staff-happy", small((g) => figure(g, { pose: "happy" })));
+    sym("clinician", small((g) => figure(g, { top: "#1d8f9c", legs: "#1a7480", shoes: "#f0f0ec" })));
     // an EDS crew member: hi-vis orange with a reflective band, navy work pants, a white hard hat
     sym("crew", small((g) => figure(g, { legs: "#1e3a5f", top: "#f97316", band: "#fff4e5", shoes: "#3a2c20", hat: (h) => {
       el("path", { d: "M-.95 -6.55A.95 .9 0 0 1 .95 -6.55Z", style: F("#f6f7f4") }, h);
@@ -1464,6 +1473,7 @@
     { const g = el("linearGradient", { id: "soot", x1: 0, y1: 0, x2: 0, y2: 1 }, D); [[0, 0.7], [0.45, 0.32], [1, 0]].forEach(([o, a]) => el("stop", { offset: o, "stop-color": "#28241e", "stop-opacity": a }, g)); }
 
 
+    { const g = el("linearGradient", { id: "clinic-band", x1: 0, y1: 0, x2: 1, y2: 0 }, D); [[0, "#1f9aa6"], [1, "#1565c0"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, g)); }
     grad("tdish", "radialGradient", [[0, "rgba(255,250,236,.1)"], [0.6, "rgba(8,18,30,0)"], [1, "rgba(8,18,30,.2)"]], { cx: 0.58, cy: 0.42, r: 0.6 });
     grad("dome-sh", "radialGradient", [[0, "rgba(255,250,236,.32)"], [0.45, "rgba(255,250,236,.06)"], [0.75, "rgba(8,18,30,.08)"], [1, "rgba(8,18,30,.3)"]], { cx: 0.64, cy: 0.3, r: 0.75 });
     // curtain-wall glass: the sky in its upper floors, the street's shade in its lower
@@ -1950,8 +1960,8 @@
           slab(12.85, 3.75, 1.6, 0.65, "platform", 1, {}), ...canopy(12.9, 3.8, 1.5, 0.55),
           ...[[10.8, 1.6, 1.1], [12.4, 1.4, 1.0], [13.9, 1.5, 0.8]].map(([x, y, w]) => flat("lit shop", [P(x, y, 0.4), P(x + w, y, 0.4), P(x + w, y, 4), P(x, y, 4)], x + w + y + 0.002)),
           box(14.55, 4.15, 0.1, 0.1, 6, { cls: "red" }), manhole(14.6, 4.35),
-          ...[[10.6, 4.45], [13.0, 4.45], [14.6, 1.0], [14.6, 3.6], [12.3, 4.5]].map(([x, y]) => use("lamp", x, y, 0, { d: x + y + 0.06 })),
-          ...[[10.6, 0.3, "s"], [11.9, 0.25, "s"], [13.4, 0.3, "s"], [14.8, 0.6, "s"], [14.8, 2.4, "s"], [14.8, 4.0, "s"], [13.6, 4.5, "s"], [12.0, 3.4, "s"]].map(([x, y, s]) => tree(x, y, s)),
+          ...[[10.6, 4.45], [13.0, 4.45], [14.6, 1.0], [14.93, 3.42], [12.3, 4.5]].map(([x, y]) => use("lamp", x, y, 0, { d: x + y + 0.06 })),
+          ...[[10.6, 0.3, "s"], [11.9, 0.25, "s"], [13.4, 0.3, "s"], [14.8, 0.6, "s"], [14.8, 2.4, "s"], [14.88, 4.36, "s"], [13.6, 4.5, "s"], [12.0, 3.4, "s"]].map(([x, y, s]) => tree(x, y, s)),
           use("car-e", 12.45, 4.45, 0, { d: 17.0 }), use("car-w", 10.65, 4.45, 0, { d: 15.2 }),
           // awnings over the shop fronts, each sorting just after its tower
           ...[[10.8, 1.6, 1.1, 13.5], [12.4, 1.4, 1.0, 14.8], [13.9, 1.5, 0.8, 16.2]].map(([x, y, w, d]) => item(d + 0.003, poly("awning", [P(x + 0.02, y, 5.4), P(x + w - 0.02, y, 5.4), P(x + w - 0.02, y + 0.1, 4.7), P(x + 0.02, y + 0.1, 4.7)]), seg("awning-edge", P(x + 0.02, y + 0.1, 4.7), P(x + w - 0.02, y + 0.1, 4.7)))),
@@ -1971,7 +1981,65 @@
         const [fx0, fy0] = P(11.45, 4.1, 2.4), spray = el("g", { class: "spray", "data-layer": "street" });
         [[-6.4, 2.2], [6.4, 2.2], [-3.6, 3.4], [3.6, 3.4], [0, -2.6]].forEach(([dx, dy], i) => el("path", { d: `M${f(fx0)} ${f(fy0)}Q${f(fx0 + dx * 0.45)} ${f(fy0 - 9 + dy * 0.4)} ${f(fx0 + dx)} ${f(fy0 + dy)}`, style: `animation-delay:${(-i * 0.17).toFixed(2)}s` }, spray));
         el("path", { class: "jet", d: `M${f(fx0)} ${f(fy0)}V${f(fy0 - 10)}` }, spray);
-        return { decals, vol, fx: [spray, ...S], cut: [{ type: "pipe", x: 12.6 }] };
+        // (29 November 2026, by request) Bentleys, the accounting firm, has
+        // the brick tower on the corner: its name on a dark sign band under
+        // the parapet of both faces in view.
+        const sign = (cls, txt, pt, right) => { const [ox, oy] = pt, t = el("text", { class: cls, transform: `matrix(0.894 ${right ? -0.447 : 0.447} 0 1 ${f(ox)} ${f(oy)})` }); t.textContent = txt; return t; };
+        {
+          // the sign as their logo has it (supplied by the user, 29 November
+          // 2026): a white panel, the layered orange chevron, the grey name
+          const Z0 = 46.4, H = 4.3, CW = 0.085;
+          const chev = (pt) => [["firm-chev-a", [[0, 1], [0.45, 1], [1, 0.5], [0.55, 0.5]]], ["firm-chev-c", [[0.55, 0.5], [1, 0.5], [0.45, 0], [0, 0]]], ["firm-chev-b", [[0, 0.74], [0.3, 0.74], [0.64, 0.5], [0.3, 0.26], [0, 0.26], [0.34, 0.5]]]].map(([cls, q]) => poly(cls, q.map(([u, v]) => pt(u * CW, Z0 + v * H))));
+          vol.push(item(18.0004, poly("firm-band firm-band-l", onL(14.0, 3.3, 0.03, 0.67, 45.5, 51.5)), poly("firm-band", onR(14.7, 2.5, 0.03, 0.77, 45.5, 51.5)),
+            ...chev((a, z) => P(14.06 + a, 3.3, z)), ...chev((a, z) => P(14.7, 3.2 - a, z)),
+            sign("firm-sign", "Bentleys", P(14.165, 3.3, 47.3)), sign("firm-sign", "Bentleys", P(14.7, 3.095, 47.3), true), poly("entry", onR(14.7, 2.5, 0.55, 0.69, 0, 5.5))));
+        }
+        // Boncentric's mobile health clinic, parked beside it for the city
+        // staff's health checks: a custom truck body with an entry and an
+        // exit door on the kerb side under an awning, steps at each, their
+        // blue-to-teal band along the side and the name over it
+        {
+          const clinic = [], X = 14.48, XW = 14.69, Y0 = 3.46, LEN = 0.6, dd = XW + Y0 + LEN;
+          clinic.push(box(X, Y0, 0.21, LEN, 10.6, { cls: "white" }), box(X, Y0 - 0.14, 0.21, 0.14, 7, { cls: "white", bias: -0.001 }));
+          clinic.push(item(dd + 0.002,
+            shapes("clinic-under", [onR(XW, Y0 - 0.14, 0, LEN + 0.14, 0, 1.3), onL(X, Y0 + LEN, 0, 0.21, 0, 1.3)]),
+            ...[Y0 - 0.06, Y0 + 0.3, Y0 + 0.42].map((y) => { const [cx, cy] = P(XW, y, 0.95); return el("ellipse", { class: "clinic-wheel", cx: f(cx), cy: f(cy), rx: 1.15, ry: 1.3 }); }),
+            poly("clinic-band", onR(XW, Y0 - 0.14, 0, LEN + 0.14, 1.9, 3.5)), poly("clinic-band", onL(X, Y0 + LEN, 0, 0.21, 1.9, 3.5)),
+            shapes("clinic-glass", [onR(XW, Y0 - 0.14, 0.02, 0.11, 4, 6.2), onR(XW, Y0, 0.2, 0.4, 4.4, 6.8)]),
+            shapes("clinic-door", [onR(XW, Y0, 0.07, 0.15, 1.3, 7.2), onR(XW, Y0, 0.45, 0.53, 1.3, 7.2), onL(X, Y0 + LEN, 0.06, 0.15, 1.3, 7.2)]),
+            // a plain health cross on the back, not their mark
+            shapes("clinic-cross", [onL(X, Y0 + LEN, 0.094, 0.116, 8, 9.8), onL(X, Y0 + LEN, 0.065, 0.145, 8.6, 9.2)]),
+            // the name as their logo has it on a dark ground (supplied by the
+            // user): white on their blue-to-teal, "Bon" heavier, a yellow dot before it
+            poly("clinic-band", onR(XW, Y0, 0, LEN, 7.7, 10.6)),
+            (() => { const [cx, cy] = P(XW, Y0 + LEN - 0.04, 9.1); return el("ellipse", { class: "clinic-dot", cx: f(cx), cy: f(cy), rx: 0.55, ry: 0.6 }); })(),
+            (() => { const t = sign("clinic-sign", "", P(XW, Y0 + LEN - 0.075, 8.3), true); el("tspan", { class: "bon" }, t).textContent = "Bon"; el("tspan", {}, t).textContent = "centric"; return t; })()
+          ));
+          // the awning over the two doors and a step at each
+          clinic.push({ ...box(XW, Y0 + 0.04, 0.05, 0.52, 0.3, { z: 7.5, cls: "clinic-awning", shade: true }), d: dd + 0.003 }, { ...box(XW, Y0 + 0.07, 0.045, 0.08, 1.1, { cls: "grey" }), d: dd + 0.004 }, { ...box(XW, Y0 + 0.45, 0.045, 0.08, 1.1, { cls: "grey" }), d: dd + 0.0041 });
+          // a pull-up banner by the exit and the clinician greeting people at the entry
+          clinic.push({ ...box(14.93, 4.05, 0.015, 0.09, 5.2, { cls: "clinic-banner" }), d: 14.93 + 4.14 + 0.02 }, use("clinician", 14.77, 3.7, 0, { d: dd + 0.02 }));
+          // a parked vehicle: it stays at street level when the district comes apart
+          vol.push(...clinic.map(lo));
+        }
+        // The staff come out of Bentleys' side door, walk to the clinic's entry
+        // stooped and grey, are seen inside (out of sight), and come out of
+        // the exit door upright with their arms in the air, then walk back
+        // to work the long way round. One loop of 32 s each, eight seconds
+        // apart; the two figures of each person swap by `visibility`.
+        const staff = el("g", { class: "clinic-staff", "data-layer": "street" });
+        {
+          const STOPS = [[14.74, 3.12, 0], [14.81, 3.14, 0.03], [14.81, 3.56, 0.24], [14.73, 3.58, 0.28], [14.73, 3.95, 0.53], [14.88, 3.98, 0.57], [14.88, 3.16, 0.76], [14.74, 3.12, 0.8], [14.74, 3.12, 1]];
+          const values = STOPS.map(([x, y]) => P(x, y).map(f).join(",")).join(";"), keyTimes = STOPS.map((q) => q[2]).join(";");
+          ["#f2c14e", "#38bdf8", "#ef4444", "#8fce6a"].forEach((shirt, i) => {
+            const w = el("g", { class: "walker clinic-walker", style: dress(shirt) }, staff), begin = `${-i * 8}s`;
+            const sad = el("use", { href: "#staff-sad" }, w), happy = el("use", { href: "#staff-happy", class: "happy" }, w);
+            el("animate", { attributeName: "visibility", dur: "32s", begin, repeatCount: "indefinite", calcMode: "discrete", values: "visible;hidden", keyTimes: "0;.28" }, sad);
+            el("animate", { attributeName: "visibility", dur: "32s", begin, repeatCount: "indefinite", calcMode: "discrete", values: "hidden;visible;hidden", keyTimes: "0;.53;.8" }, happy);
+            el("animateTransform", { attributeName: "transform", type: "translate", dur: "32s", begin, repeatCount: "indefinite", values, keyTimes }, w);
+          });
+        }
+        return { decals, vol, fx: [spray, staff, ...S], cut: [{ type: "pipe", x: 12.6 }] };
       },
     },
     plant: {
@@ -2164,9 +2232,9 @@
       box(13.35, 1.55, 0.45, 0.5, 34, { win: "b", cls: "glass" }), box(10.5, 1.85, 0.3, 0.4, 20, { win: "a", cls: "glass" }),
       ...many("antenna", [[11.3, 0.9, 86], [12.95, 0.6, 138], [14.3, 2.9, 54]], { cls: "fine" }),
       cyl(13.0, 2.95, 0.1, 5, { z: 72, cls: "steel" }), cyl(14.3, 1.0, 0.09, 5, { z: 64, cls: "steel" }),
-      ...many("car-e", [[11.4, 4.45], [13.6, 4.45], [14.2, 4.45]]), ...many("car-s", [[14.8, 1.5], [14.8, 3.0]]),
+      ...many("car-e", [[11.4, 4.45], [13.6, 4.45], [14.2, 4.45]]), ...many("car-s", [[14.8, 1.5]]),
       ...many("bollard", [[10.95, 3.72], [11.2, 3.72], [11.45, 3.72], [11.7, 3.72], [11.95, 3.72]], { cls: "fine" }),
-      ...many("bin", [[11.0, 4.45], [12.4, 3.75], [13.2, 4.5]], { cls: "fine" }), ...many("sign", [[10.6, 2.3], [12.3, 1.4], [14.65, 3.4]], { cls: "fine" }),
+      ...many("bin", [[11.0, 4.45], [12.4, 3.75], [13.2, 4.5]], { cls: "fine" }), ...many("sign", [[10.6, 2.3], [12.3, 1.4]], { cls: "fine" }),
       use("bench", 11.1, 4.2, 0, { cls: "fine" }), use("bench", 11.65, 4.2, 0, { cls: "fine" }),
       ...many("flag", [[12.95, 3.7], [13.25, 3.7]], { cls: "fine" }), ...many("ac", [[12.6, 2.4, 86], [13.95, 0.75, 64], [11.0, 2.55, 46]]),
       ...[[13.0, 1.3, "s"], [14.9, 1.9, "s"], [11.5, 2.2, "s"], [13.7, 3.6, "s"]].map(([x, y, k]) => tree(x, y, k)),
