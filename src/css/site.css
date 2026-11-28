@@ -1023,6 +1023,31 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-fx .kayak { transition: opacity 1.2s var(--ease); }
 /* with a district apart its block drops through the street; the walkers step aside */
 .city-fx .walker { transition: opacity .3s var(--ease); }
+
+/* Bentleys' sign (after the logo the user supplied) and Boncentric's mobile
+   health clinic in the CBD (29 November 2026, by request) */
+.city-svg .zone .firm-band { fill: #fbfbf9; }
+.city-svg .zone .firm-band-l { fill: #d9dad8; }
+.city-svg .zone .firm-sign { font: 500 3.7px var(--font-body); fill: #55575a; letter-spacing: -.01em; }
+/* the three oranges of Bentleys' chevron: light over mid over rust */
+.city-svg .zone .firm-chev-a { fill: #f8a13c; }
+.city-svg .zone .firm-chev-b { fill: #ee6a1c; }
+.city-svg .zone .firm-chev-c { fill: #a73616; }
+.city-svg .zone .clinic-under { fill: #23272a; }
+.city-svg .zone .clinic-wheel { fill: #15181a; stroke: #8d9296; stroke-width: .35; }
+.city-svg .zone .clinic-band { fill: url(#clinic-band); }
+.city-svg .zone .clinic-glass { fill: #2b3c48; }
+.city-svg .zone .clinic-door { fill: #dfe7ea; stroke: rgba(20, 40, 60, .55); stroke-width: .3; }
+.city-svg .zone .clinic-cross { fill: #1d8f9c; }
+.city-svg .zone .clinic-sign { font: 400 2.75px var(--font-body); fill: #ffffff; letter-spacing: .01em; }
+.city-svg .zone .clinic-sign .bon { font-weight: 800; }
+.city-svg .zone .clinic-dot { fill: #f6c21c; }
+.city-svg .zone .clinic-awning { --mat: #2a7fb8; }
+.city-svg .zone .clinic-banner { --mat: #1d8f9c; }
+/* healthy and happy on the way out: a spring in the step */
+.city-fx .clinic-walker use.happy { animation: walk-hop .3s ease-out infinite alternate; }
+@keyframes walk-hop { to { translate: 0 -1.5px; } }
+.city-fx .clinic-walker use:not(.happy) { animation-duration: .62s; }
 .city-fx.is-exploded .walker { opacity: 0; }
 .city-fx.is-storm .kayak { opacity: 0; }
 .city-svg .zone .mh { fill: #06201e; stroke: var(--aqua); stroke-width: 1.2; }
