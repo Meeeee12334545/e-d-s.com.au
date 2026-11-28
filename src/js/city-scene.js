@@ -110,7 +110,7 @@
   // street trees a little smaller than they were drawn, so a crown is not as wide as a house (realism pass)
   const TREE_SIZES = [["s", 0.64], ["m", 0.88], ["l", 1.14]];
   const OUTLINES = {
-    "tree-gum": crown(-13, [-3.1, -14.6, 3.8, 2.6], [3.3, -15.6, 3.6, 2.5], [0.4, -18.6, 4.3, 3], [2.6, -13.3, 2.4, 1.7]),
+    "tree-gum": crown(-8.4, [-4.6, -14.6, 3.4, 2.2], [4.5, -14.0, 3.2, 2.1], [0.6, -18.0, 3.7, 2.4], [-1.8, -11.4, 2, 1.3], [2.6, -11.0, 1.8, 1.2]),
     "tree-jac": crown(-6, [0, -9, 7.8, 4.2], [0, -11, 7.6, 3]),
     lamp: [[[-0.5, 0], [0.5, 0], [0.5, -15.5], [-0.5, -15.5]], [[-0.5, -15], [4.4, -15], [4.4, -17.1], [-0.5, -17.1]]],
     sign: [[[-0.5, 0], [0.5, 0], [0.5, -10], [-0.5, -10]], [[-2.5, -10], [2.5, -10], [2.5, -14], [-2.5, -14]]],
@@ -137,6 +137,9 @@
       // window grids are patterns skewed to the face, over the themed face so
       // the active tint still shows through; a dark band hides the base seam
       nodes.push(poly("win", L, { style: `fill:url(#win-l-${o.win})` }), poly("win", R, { style: `fill:url(#win-r-${o.win})` }));
+      // (lifelike pass 7) no two panes quite alike: a second grid of tints on
+      // a different repeat (five bays by thirteen floors) over the first
+      if (cast) nodes.push(poly("winvar", L, { style: "fill:url(#winvar-l)" }), poly("winvar", R, { style: "fill:url(#winvar-r)" }));
       // (resolution pass, 28 November 2026) curtain walls reflect the sky,
       // paler toward the top; flats have a balcony on every floor
       if (cast && /glass/.test(o.cls || "")) nodes.push(shapes("glaze", [L, R]));
@@ -186,6 +189,16 @@
         const seams = [];
         for (let k = x + i + 0.11; k < x + w - i - 0.02; k += 0.11) seams.push([P(k, y + i + sh, t), P(k, y + d - i, t)]);
         nodes.push(strokes("seams", seams));
+        // (lifelike pass 7) a tower roof up close: water ponds dark round the
+        // drains in the low corners, and there's an access hatch with its
+        // own little shadow
+        if (h >= 30 && w * d >= 0.4) {
+          const rnd = seeded(Math.round(x * 97 + y * 31)), pond = [];
+          for (const [u, v] of [[x + w - i - 0.08, y + d - i - 0.08], [x + i + 0.1, y + d - i - 0.1]]) { const [cx, cy] = P(u, v, t); pond.push(cluster(rnd, 12, cx, cy, 5, 1.6, 0.7, 1.5)); }
+          nodes.push(el("path", { class: "pond", d: pond.join("") }));
+          const hx = x + w * 0.3, hy = y + d * 0.62;
+          nodes.push(poly("hatch-sh", [P(hx - 0.02, hy + 0.1, t), P(hx + 0.1, hy + 0.1, t), P(hx + 0.08, hy + 0.14, t), P(hx - 0.04, hy + 0.14, t)]), poly("fl hatch", onL(hx, hy + 0.1, 0, 0.1, t, t + 1.2)), poly("fr hatch", onR(hx + 0.1, hy, 0, 0.1, t, t + 1.2)), poly("ft hatch", [P(hx, hy, t + 1.2), P(hx + 0.1, hy, t + 1.2), P(hx + 0.1, hy + 0.1, t + 1.2), P(hx, hy + 0.1, t + 1.2)]));
+        }
       }
     }
     // the sun catches the near top edge it faces, the east one; the south
@@ -236,8 +249,12 @@
   const ptsOf = (n) => n.getAttribute("points").split(" ").map((q) => q.split(",").map(Number));
   function house(x, y, w, d, h, rh, o = {}) {
     const b = box(x, y, w, d, h, { ...o, noTop: true, rh, ridge: [P(x + w / 2, y + d / 2, (o.z || 0) + h + rh)] });
-    const planes = roof(x, y, w, d, (o.z || 0) + h, rh, o.roof);
+    // (lifelike pass 7) the roof overhangs the walls as real eaves do, about
+    // half a metre, with a fascia board along the two edges in view
+    const e = cast && w >= 0.4 ? 0.055 : 0, t = (o.z || 0) + h;
+    const planes = roof(x - e, y - e, w + 2 * e, d + 2 * e, t, rh, o.roof);
     b.nodes.push(...planes);
+    if (e) b.nodes.push(poly("fascia fl", onL(x - e, y + d + e, 0, w + 2 * e, t - 0.7, t)), poly("fascia fr", onR(x + w + e, y - e, 0, d + 2 * e, t - 0.7, t)), shapes("soffit", [[P(x - e, y + d + e, t - 0.7), P(x + w + e, y + d + e, t - 0.7), P(x + w, y + d, t - 0.7), P(x, y + d, t - 0.7)], [P(x + w + e, y - e, t - 0.7), P(x + w + e, y + d + e, t - 0.7), P(x + w, y + d, t - 0.7), P(x + w, y, t - 0.7)]]));
     // weathering over the roof planes (buildings pass)
     if (cast) b.nodes.push(shapes("rtex", planes.map(ptsOf)), roofLines(planes.map(ptsOf), o.roof));
     return b;
@@ -1164,11 +1181,14 @@
     sym("tree-gum", (g) => {
       const bark = "fill:none;stroke:var(--bark,#c9c1ad);stroke-linecap:round;stroke-width:";
       el("ellipse", { cx: -3.4, cy: 1, rx: 7, ry: 2.4, style: SHADE }, g);
-      g.append(pl("", [[0, 0], [0.5, -7], [0.2, -13.5]], { style: `${bark}1.4` }), seg("", [0.4, -8], [-2.8, -12.6], { style: `${bark}.9` }), seg("", [0.3, -10.5], [3, -14.2], { style: `${bark}.9` }));
+      // (lifelike pass 7) a gum forks low into crooked limbs, its pale bark
+      // patched where it sheds, under a wide, open, grey-olive crown
+      g.append(pl("", [[0, 0], [0.5, -4.5], [0.1, -8.4]], { style: `${bark}1.6` }), pl("", [[0.1, -8.4], [-1.6, -10.2], [-3.9, -12.6], [-5.2, -14]], { style: `${bark}1.05` }), pl("", [[0.2, -8.6], [1.9, -10.6], [4.1, -12.6]], { style: `${bark}1` }), pl("", [[0.1, -9], [0.9, -13], [0.5, -16.4]], { style: `${bark}.8` }));
+      g.append(seg("", [0.35, -2.4], [0.45, -4.6], { style: "stroke:#a2987f;stroke-width:.9;stroke-linecap:round" }), seg("", [-1.6, -10.2], [-2.6, -11.4], { style: "stroke:#a2987f;stroke-width:.6;stroke-linecap:round" }));
       // a gum's crown is open: separate clumps of leaves hanging off the
       // branches, with sky between them (resolution pass: each clump ragged)
       const rnd = seeded(77);
-      for (const c of [[-3.1, -14.6, 3.6, 2.5], [3.4, -15.6, 3.4, 2.4], [0.5, -18.8, 4.0, 2.7], [-0.4, -12.6, 2.4, 1.6]]) foliage(g, rnd, c, DARKM("--gum-2"), FM("--gum"), LITM("--gum", 22), LITM("--gum", 34));
+      for (const c of [[-4.6, -14.6, 3.1, 1.9], [4.5, -14.0, 2.9, 1.8], [0.6, -18.0, 3.4, 2.1], [-1.8, -11.4, 1.7, 1.0], [2.6, -11.0, 1.5, 0.9]]) foliage(g, rnd, c, DARKM("--gum-2"), FM("--gum"), LITM("--gum", 22), LITM("--gum", 34));
     });
     sym("tree-jac", (g) => {
       el("ellipse", { cx: -3, cy: 1, rx: 7, ry: 2.4, style: SHADE }, g);
@@ -1323,6 +1343,12 @@
     // 1 a lit office, 2 a brighter one.
     // (lifelike pass) eight floors before the pattern repeats, so the eye
     // doesn't find the grid, and a band of sky caught high in every pane
+    for (const side of ["l", "r"]) {
+      const p = el("pattern", { id: `winvar-${side}`, width: 35, height: 65, patternUnits: "userSpaceOnUse", patternTransform: `skewY(${side === "l" ? 26.565 : -26.565})` }, D), rnd = seeded(side === "l" ? 71 : 73);
+      const dark = [], pale = [], warm = [];
+      for (let r = 0; r < 13; r++) for (let c = 0; c < 5; c++) { const q = rnd(), cell = [[1.1 + c * 7, 0.9 + r * 5], [5.9 + c * 7, 0.9 + r * 5], [5.9 + c * 7, 4.1 + r * 5], [1.1 + c * 7, 4.1 + r * 5]]; if (q < 0.16) dark.push(cell); else if (q < 0.3) pale.push(cell); else if (q < 0.34) warm.push(cell); }
+      p.append(shapes("", dark, { style: F("rgba(8,16,24,.3)") }), shapes("", pale, { style: F("rgba(226,232,234,.22)") }), shapes("", warm, { style: F("rgba(236,214,170,.2)") }));
+    }
     const LIT = { a: "1020 0110 1001 0201 0012 1000 0201 1100", b: "0100 1002 0010 2100 0201 0010 1020 0001", c: "1101 0120 1011 0210 1110 0211 0101 1201" };
     const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
     for (const side of ["l", "r"]) for (const v of ["a", "b", "c"]) {
@@ -2051,6 +2077,11 @@
         const decals = [
           slab(13.35, 5.55, 1.5, 0.7, "yard", 0, { style: "fill:url(#bays)" }), slab(10.6, 9.35, 1.1, 0.5, "yard", 0, { style: "fill:url(#bays)" }),
           flat("zone-line fine", [P(10.42, 7.4), P(11.8, 7.4), P(11.8, 8.05), P(10.42, 8.05)]),
+          // (lifelike pass 7) the hardstand laid in saw-cut panels, a painted
+          // walkway along the shed, bay lines at the dock and oil where the
+          // trucks stand
+          lo(item(0.3, strokes("sawcut fine", [...Array.from({ length: 9 }, (_, i) => [P(10.4 + i * 0.5, 5.45), P(10.4 + i * 0.5, 9.95)]), ...Array.from({ length: 9 }, (_, i) => [P(10.45, 5.5 + i * 0.5), P(14.95, 5.5 + i * 0.5)])]))),
+          lo(item(0.5, strokes("walkline", [[P(10.85, 8.0), P(13.2, 8.0)], [P(10.85, 8.1), P(13.2, 8.1)]]), strokes("dockline", [0, 1, 2, 3].map((i) => [P(10.92 + i * 0.8, 7.42), P(10.92 + i * 0.8, 7.95)])), el("path", { class: "drip", d: [11.3, 12.3].map((x) => { const [cx, cy] = P(x, 7.7); return `${disc(cx - 2, cy, 2.6, 0.5)}${disc(cx + 3, cy + 1, 1.6, 0.5)}`; }).join("") }))),
         ];
         const vol = [
           // (lifelike pass 6) a concrete apron in front of the roller doors, scuffed by the trucks
@@ -2058,6 +2089,8 @@
           // the big shed with roof monitors and roller doors, trucks at its dock
           ribbed(box(10.8, 5.8, 2.6, 1.6, 22, { clad: true, cls: "zinc" }), 10.8, 5.8, 2.6, 1.6, 22), ...[0, 1, 2].map((i) => box(10.95 + i * 0.85, 5.95, 0.55, 1.3, 6, { z: 22, bias: 0.02 + i * 0.001, clad: true, cls: "zinc" })),
           item(10.8 + 2.6 + 5.8 + 1.6 + 0.002, ...[0, 1, 2].map((i) => { const q = [P(11.0 + i * 0.8, 7.4, 0), P(11.5 + i * 0.8, 7.4, 0), P(11.5 + i * 0.8, 7.4, 12), P(11.0 + i * 0.8, 7.4, 12)]; return [poly("door blue-door", q), poly("slats", q)]; })),
+          // (lifelike pass 7) a precast dado round the shed's foot and downpipes off its gutter
+          item(10.8 + 2.6 + 5.8 + 1.6 + 0.0015, shapes("dado", [onL(10.8, 7.4, 0, 2.6, 0, 2.4), onR(13.4, 5.8, 0, 1.6, 0, 2.4)]), strokes("splash", [[P(10.8, 7.4, 0.3), P(13.4, 7.4, 0.3), P(13.4, 5.8, 0.3)]]), strokes("dpipe", [...[0.05, 0.9, 1.75, 2.55].map((a) => [P(10.8 + a, 7.4, 21.5), P(10.8 + a, 7.4, 0.4)]), ...[0.4, 1.2].map((a) => [P(13.4, 5.8 + a, 21.5), P(13.4, 5.8 + a, 0.4)])])),
           use("truck-x", 12.3, 7.65, 0, { d: 20.1 }), use("truck-x", 11.3, 7.65, 0, { d: 19.1 }),
           // the sawtooth works and its office
           ...[0, 1, 2].map((i) => prism(13.3 + i * 0.43, 7.9, 0.43, 1.3, 16, 6, { gable: "y", skylight: true, bias: i * 0.001, cls: "brick", roof: "cb-grey" })), box(13.3, 9.2, 1.3, 0.35, 16, { win: "a", cls: "render" }),

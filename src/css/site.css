@@ -669,7 +669,7 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .road-line { stroke: rgba(242, 242, 236, .6); stroke-width: .7; stroke-dasharray: 6 9; fill: none; }
 .city-svg .pier { fill: #4c585c; }
 .city-svg .culvert-mouth { fill: #141c1f; stroke: rgba(95, 180, 166, .35); stroke-width: 1; }
-.city-svg .base .wtr { fill: #36524c; stroke: rgba(2, 10, 14, .22); stroke-width: .5; }
+.city-svg .base .wtr { fill: #46594d; stroke: rgba(2, 10, 14, .22); stroke-width: .5; }
 .city-svg .sod { fill: rgba(86, 128, 70, .5); }
 /* railings and fences in galvanised steel rather than white lines (lifelike pass 3) */
 .city-svg .rail { fill: none; stroke: rgba(198, 203, 201, .78); stroke-width: .6; }
@@ -754,10 +754,10 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
   transition: translate .55s var(--ease-spring), scale .55s var(--ease-spring), opacity .35s var(--ease), --lift .35s var(--ease), --lift-g .35s var(--ease), --detail .35s var(--ease);
 }
 /* each district's ground and its usual material */
-.city-svg .zone[data-zone="river"] { --ground: #62773f; --water: #36524c; }
-.city-svg .zone.active[data-zone="river"] { --water: #44625b; }
+.city-svg .zone[data-zone="river"] { --ground: #62773f; --water: #46594d; }
+.city-svg .zone.active[data-zone="river"] { --water: #52665a; }
 /* (lifelike pass 5) the creek darker and wet along its banks, where the bed shelves into shade */
-.city-svg .zone .wtr.river { stroke: rgba(18, 30, 26, .4); stroke-width: 1.8; stroke-linejoin: round; }
+.city-svg .zone .wtr.river { stroke: rgba(110, 104, 74, .55); stroke-width: 2.6; stroke-linejoin: round; }
 .city-svg .zone[data-zone="sewer"] { --ground: #667b43; --mat: #ece3cf; }
 .city-svg .zone[data-zone="cbd"] { --ground: #7c7f7b; --mat: #8aa3b5; }
 .city-svg .zone[data-zone="plant"] { --ground: #7b7f76; --water: #3f4834; }
@@ -963,6 +963,22 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .zone .roofin { fill: rgba(0, 0, 0, .06); stroke: rgba(255, 255, 255, .1); stroke-width: .5; }
 .city-svg .zone :is(.glass, .glass-dark, .eds).ft { --mat: #b3b6b1; }
 .city-svg .zone .psh { fill: rgba(8, 16, 28, .26); }
+
+/* lifelike pass 7 (29 November 2026): panes that vary, ponding round the
+   roof drains, roof hatches, brighter zinc roofs */
+.city-svg .zone .winvar { pointer-events: none; }
+.city-svg .zone .pond { fill: rgba(40, 44, 44, .14); pointer-events: none; }
+.city-svg .zone .hatch { --mat: #9aa0a0; }
+.city-svg .zone .hatch-sh { fill: rgba(8, 16, 28, .3); }
+.city-svg .zone .fascia { --mat: #e6e2d6; }
+.city-svg .zone .soffit { fill: rgba(10, 18, 28, .45); }
+.city-svg .zone .sawcut { fill: none; stroke: rgba(0, 0, 0, .18); stroke-width: .4; }
+.city-svg .zone .walkline { fill: none; stroke: rgba(214, 176, 58, .7); stroke-width: .7; }
+.city-svg .zone .dockline { fill: none; stroke: rgba(214, 176, 58, .6); stroke-width: .6; }
+.city-svg .zone .drip { fill: rgba(30, 30, 28, .22); }
+.city-svg .zone .dado { fill: rgba(120, 118, 110, .55); }
+.city-svg .zone .splash { fill: none; stroke: rgba(40, 36, 30, .35); stroke-width: .8; }
+.city-svg .zone polygon.ft.zinc { --mat: #d3d6d2; }
 .city-svg .zone .seams { fill: none; stroke: rgba(0, 0, 0, .08); stroke-width: .35; }
 .city-svg .zone .rf-ribs { fill: none; stroke: rgba(6, 12, 18, .17); stroke-width: .3; }
 .city-svg .zone .rf-courses { fill: none; stroke: rgba(10, 6, 4, .2); stroke-width: .34; }
