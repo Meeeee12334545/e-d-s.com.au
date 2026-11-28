@@ -356,6 +356,12 @@
     if (cast && !o.dome && !o.cap && !o.water && !o.top && r >= 0.3 && h >= 8) {
       const seams = Array.from({ length: 10 }, (_, i) => { const t = i / 10 * Math.PI * 2; return `M${f(bx + Math.cos(t) * rx * 0.12)} ${f(ty + Math.sin(t) * ry * 0.12)}L${f(bx + Math.cos(t) * rx * 0.97)} ${f(ty + Math.sin(t) * ry * 0.97)}`; }).join("");
       nodes.push(el("path", { class: "tseams", d: seams }), el("ellipse", { class: "tvent", cx: f(bx), cy: f(ty - 0.6), rx: f(rx * 0.1), ry: f(ry * 0.1) }));
+      // (lifelike pass 5) the top darker toward its rim, and rain has run
+      // grime down the shell from the roof's edge, longest where it drips
+      nodes.push(el("ellipse", { class: "tdish", cx: f(bx), cy: f(ty), rx: f(rx), ry: f(ry) }));
+      const rnd = seeded(Math.round(cx * 31 + cy * 17)), runs = [];
+      for (let i = 0; i < 9; i++) { const k = -0.92 + rnd() * 1.84, x0 = bx + rx * k, y0 = ty + ry * Math.sqrt(1 - k * k); runs.push(`M${f(x0)} ${f(y0 + 0.4)}v${f(h * (0.12 + rnd() * 0.3))}`); }
+      nodes.push(el("path", { class: "tstreak", d: runs.join("") }));
     }
     if (o.cap) nodes.push(poly("fr", [[bx - rx, ty], [bx + rx, ty], [bx, ty - rx * 0.7]]));
     if (o.water) nodes.push(el("ellipse", { class: `wtr ${o.water === true ? "" : o.water}`, cx: f(bx), cy: f(ty), rx: f(rx * 0.82), ry: f(ry * 0.82) }));
@@ -393,7 +399,7 @@
     if (!style && /^(car|hatch|suv|ute)-/.test(sym)) style = `--car:${CARS[turns.car++ % CARS.length]}`;
     if (!style && sym === "bin") style = `--lid:${LIDS[turns.bin++ % LIDS.length]}`;
     if (!style && sym === "parasol") style = `--para:${PARAS[turns.para++ % PARAS.length]}`;
-    return { ...item(o.d ?? x + y + 0.05, el("use", { href: `#${sym}`, class: o.cls, transform: `translate(${f(px)} ${f(py)})`, style })), s: z > 0.5 ? "hi" : "lo" };
+    return { ...item(o.d ?? x + y + 0.05, el("use", { href: `#${sym}`, class: o.cls, transform: `translate(${f(px)} ${f(py)})${o.k ? ` scale(${f(o.k)})` : ""}`, style })), s: z > 0.5 ? "hi" : "lo" };
   };
   const lo = (it) => ({ ...it, s: "lo" });
   // a fence or railing: the top rail at height z, a post every `posts` tiles
@@ -415,8 +421,12 @@
   const line = (cls, a, d) => item(d, pl(cls, a));
   const flat = (cls, a, d, extra) => item(d, poly(cls, a, extra));
   // every other tree takes the second crown of its size (lifelike pass 4)
-  const tree = (x, y, s = "m", o = {}) => use(`tree-${s}${Math.round(x * 7 + y * 13) % 2 ? "b" : ""}`, x, y, 0, { d: x + y + 0.1, ...o });
-  const gum = (x, y) => use("tree-gum", x, y, 0, { d: x + y + 0.1 });
+  // (lifelike pass 5) no two trees quite the same size: a scale from 0.86 to
+  // 1.08 by position, mostly smaller so a crown never outgrows the clip that
+  // hides the traffic behind it
+  const treeK = (x, y) => 0.86 + ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1 + 1) % 1 * 0.22;
+  const tree = (x, y, s = "m", o = {}) => use(`tree-${s}${Math.round(x * 7 + y * 13) % 2 ? "b" : ""}`, x, y, 0, { d: x + y + 0.1, k: treeK(x, y), ...o });
+  const gum = (x, y) => use("tree-gum", x, y, 0, { d: x + y + 0.1, k: treeK(x, y) });
   const jac = (x, y) => use("tree-jac", x, y, 0, { d: x + y + 0.1 });
   // a person, in their own --shirt
   const who = (x, y, shirt, o = {}) => use("person", x, y, o.z || 0, { d: o.d ?? x + y + 0.06, style: dress(shirt), cls: "fine" });
@@ -1411,6 +1421,7 @@
     grad("ao", "linearGradient", [[0, "rgba(255,246,226,.08)"], [0.45, "rgba(255,246,226,0)"], [0.7, "rgba(4,10,16,.08)"], [1, "rgba(4,10,16,.36)"]], { x1: 0, y1: 0, x2: 0, y2: 1 });
     grad("solar-grad", "linearGradient", [[0, "#1a2230"], [0.6, "#25324a"], [1, "#4a5d78"]]);
     // a dome lit from the upper right, shaded down its far side
+    grad("tdish", "radialGradient", [[0, "rgba(255,250,236,.1)"], [0.6, "rgba(8,18,30,0)"], [1, "rgba(8,18,30,.2)"]], { cx: 0.58, cy: 0.42, r: 0.6 });
     grad("dome-sh", "radialGradient", [[0, "rgba(255,250,236,.32)"], [0.45, "rgba(255,250,236,.06)"], [0.75, "rgba(8,18,30,.08)"], [1, "rgba(8,18,30,.3)"]], { cx: 0.64, cy: 0.3, r: 0.75 });
     // curtain-wall glass: the sky in its upper floors, the street's shade in its lower
     grad("glaze", "linearGradient", [[0, "rgba(222,236,246,.34)"], [0.35, "rgba(200,222,238,.12)"], [0.7, "rgba(200,222,238,0)"], [1, "rgba(8,16,26,.16)"]], { x1: 0, y1: 0, x2: 0, y2: 1 });
@@ -1508,7 +1519,8 @@
     // roads: a surface, kerbs, lane dashes and crossings
     for (const [x0, y0, x1, y1] of ROADS) g.append(poly("road", [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]));
     g.append(shapes("asphalt", ROADS.map(quad), { style: "fill:url(#asphalt)" }));
-    g.append(shapes("asphalt tex-photo", ROADS.map(quad).concat(PATHS.map(quad)), { style: "fill:url(#tx-grain)" }));
+    // (lifelike pass 5) the grain lighter on the roads than on the concrete, so the asphalt stays dark
+    g.append(shapes("asphalt tex-photo road-tex", ROADS.map(quad), { style: "fill:url(#tx-grain)" }), shapes("asphalt tex-photo", PATHS.map(quad), { style: "fill:url(#tx-grain)" }));
     g.append(shapes("asphalt tex-photo tex-fine", ROADS.map(quad).concat(PATHS.map(quad)), { style: "fill:url(#tx-grain-fine)" }));
     // patched and worn asphalt, so the roads aren't one flat colour up close
     g.append(shapes("patch", [[2.2, 4.74, 2.85, 4.93], [8.05, 5.08, 8.6, 5.27], [12.85, 4.72, 13.3, 4.95], [4.74, 8.35, 4.95, 8.95], [9.73, 0.75, 9.98, 1.4], [10.04, 8.8, 10.27, 9.3], [7.35, 7.2, 7.55, 7.7], [14.2, 5.05, 14.9, 5.26]].map(quad)));
@@ -1559,6 +1571,35 @@
     g.append(...rail([[4.68, 3.15], [4.68, 4.3]], 7, { posts: 0.25, cls: "bridge" }).nodes, ...rail([[5.32, 3.15], [5.32, 4.3]], 7, { posts: 0.25, cls: "bridge" }).nodes);
     // street lamps along every road, gully pits at the kerbs, puddles for the storm
     for (const [x, y] of [[1.0, 4.62], [2.6, 4.62], [6.0, 4.62], [8.0, 4.62], [11.2, 4.62], [13.6, 4.62], [4.62, 1.0], [4.62, 2.6], [4.62, 6.2], [4.62, 8.0], [4.62, 9.4], [9.62, 2.2], [9.62, 7.4], [9.62, 9.0], [13.0, 5.38], [1.6, 5.38]]) g.append(...use("lamp", x, y).nodes);
+    // (lifelike pass 5, 29 November 2026) the verge outside the city's
+    // footpath: an Australian verge is never one even green, so it has dry,
+    // straw-coloured patches; street trees along the far edges, varied in
+    // size, and low native shrubs and grasses along the near ones, which stay
+    // below the districts' edges so they never cover a block
+    {
+      const rnd = seeded(91), dry = [], wet = [];
+      const onRoad = (x, y) => ROADS.some(([x0, y0, x1, y1]) => x > x0 - 0.12 && x < x1 + 0.12 && y > y0 - 0.12 && y < y1 + 0.12);
+      const VERGES = [[S[0] + 0.05, -0.58, S[2] - 0.05, -0.26], [-0.58, S[1] + 0.05, -0.26, S[3] - 0.05], [S[0] + 0.05, 10.26, S[2] - 0.05, 10.58], [15.26, S[1] + 0.05, 15.58, S[3] - 0.05]];
+      for (const [x0, y0, x1, y1] of VERGES) {
+        const len = Math.max(x1 - x0, y1 - y0), alongX = x1 - x0 > y1 - y0;
+        for (let k = 0; k < len * 1.6; k++) {
+          const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0);
+          if (onRoad(x, y)) continue;
+          const [cx, cy] = P(x, y);
+          (rnd() < 0.7 ? dry : wet).push(cluster(rnd, 5, cx, cy, alongX ? 9 : 7, 3, 1.4, 3.2));
+        }
+      }
+      g.append(el("path", { class: "dry", d: dry.join("") }), el("path", { class: "lush", d: wet.join("") }));
+      const plants = [];
+      for (let x = 0.3; x < 15.2; x += 0.55 + rnd() * 0.5) if (!onRoad(x, -0.42)) plants.push(rnd() < 0.25 ? gum(x, -0.42 - rnd() * 0.08) : tree(x, -0.42 - rnd() * 0.08, rnd() < 0.5 ? "s" : "m"));
+      for (let y = 0.3; y < 10.2; y += 0.55 + rnd() * 0.5) if (!onRoad(-0.42, y)) plants.push(rnd() < 0.25 ? gum(-0.42 - rnd() * 0.08, y) : tree(-0.42 - rnd() * 0.08, y, rnd() < 0.5 ? "s" : "m"));
+      // shrubs in clumps of one to three, with lawn between
+      const clump = (x, y, alongX) => { for (let n = 1 + Math.floor(rnd() * 3), i = 0; i < n; i++) { const a = (rnd() - 0.5) * 0.2, b = (rnd() - 0.5) * 0.12; plants.push(use("shrub", alongX ? x + a : x + b, alongX ? y + b : y + a, 0, { cls: "fine", k: 0.75 + rnd() * 0.45 })); } };
+      for (let x = -0.2; x < 15.4; x += 0.45 + rnd() * 0.9) if (!onRoad(x, 10.42)) clump(x, 10.42, true);
+      for (let y = -0.2; y < 10.4; y += 0.45 + rnd() * 0.9) if (!onRoad(15.42, y)) clump(15.42, y, false);
+      const vg = el("g", { class: "verge" }, g);
+      plants.sort((a, b) => a.d - b.d).forEach((p) => vg.append(...p.nodes));
+    }
     for (const [x, y] of [[4.72, 1.2], [4.72, 3.0], [5.2, 6.4], [6.2, 4.72], [9.72, 7.4], [10.2, 2.0], [12.0, 4.72], [3.2, 5.2], [7.8, 7.0]]) g.append(...use("gully", x, y, 0, { cls: "gully" }).nodes);
     for (const [x, y, rx] of [[2.0, 5.05, 9], [6.6, 4.95, 7], [12.6, 5.1, 10], [4.95, 7.6, 6], [9.95, 1.4, 7], [7.6, 8.6, 5]]) { const [cx, cy] = P(x, y); el("ellipse", { class: "puddle", cx: f(cx), cy: f(cy), rx, ry: rx * 0.42 }, g); }
     // Traffic: every vehicle is a <use> in the overlay that city-traffic.js

@@ -650,7 +650,7 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .rim { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 1; }
 .city-svg .base .mh { fill: #8f8d86; stroke: rgba(40, 40, 36, .5); stroke-width: .5; }
 .city-svg .base .mh-bore { fill: #121716; stroke: rgba(95, 180, 166, .5); stroke-width: .6; }
-.city-svg .road { fill: #4b5053; }
+.city-svg .road { fill: #3c4144; }
 .city-svg .road.deck { fill: #6a6f70; }
 .city-svg .kerb { fill: none; stroke: rgba(226, 224, 214, .55); stroke-width: .7; }
 .city-svg .gutter { fill: none; stroke: rgba(10, 12, 14, .32); stroke-width: .5; }
@@ -669,7 +669,7 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .road-line { stroke: rgba(242, 242, 236, .6); stroke-width: .7; stroke-dasharray: 6 9; fill: none; }
 .city-svg .pier { fill: #4c585c; }
 .city-svg .culvert-mouth { fill: #141c1f; stroke: rgba(95, 180, 166, .35); stroke-width: 1; }
-.city-svg .base .wtr { fill: #44717d; stroke: rgba(2, 10, 14, .22); stroke-width: .5; }
+.city-svg .base .wtr { fill: #36524c; stroke: rgba(2, 10, 14, .22); stroke-width: .5; }
 .city-svg .sod { fill: rgba(86, 128, 70, .5); }
 /* railings and fences in galvanised steel rather than white lines (lifelike pass 3) */
 .city-svg .rail { fill: none; stroke: rgba(198, 203, 201, .78); stroke-width: .6; }
@@ -685,7 +685,7 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .puddle { fill: var(--water); opacity: 0; transition: opacity 1.5s var(--ease); }
 /* the fine detail: footpaths and their joints, worn and patched asphalt, the
    tram tracks, lane arrows and the lids over the instrumented chambers */
-.city-svg .footpath { fill: #a7a69d; }
+.city-svg .footpath { fill: #b8b5aa; }
 .city-svg .soil { fill: url(#soil); }
 .city-svg .joint { fill: none; stroke: rgba(40, 38, 32, .32); stroke-width: .4; }
 .city-svg .patch { fill: rgba(255, 255, 255, .05); }
@@ -754,8 +754,10 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
   transition: translate .55s var(--ease-spring), scale .55s var(--ease-spring), opacity .35s var(--ease), --lift .35s var(--ease), --lift-g .35s var(--ease), --detail .35s var(--ease);
 }
 /* each district's ground and its usual material */
-.city-svg .zone[data-zone="river"] { --ground: #62773f; --water: #44564a; }
-.city-svg .zone.active[data-zone="river"] { --water: #516656; }
+.city-svg .zone[data-zone="river"] { --ground: #62773f; --water: #36524c; }
+.city-svg .zone.active[data-zone="river"] { --water: #44625b; }
+/* (lifelike pass 5) the creek darker and wet along its banks, where the bed shelves into shade */
+.city-svg .zone .wtr.river { stroke: rgba(18, 30, 26, .4); stroke-width: 1.8; stroke-linejoin: round; }
 .city-svg .zone[data-zone="sewer"] { --ground: #667b43; --mat: #ece3cf; }
 .city-svg .zone[data-zone="cbd"] { --ground: #7c7f7b; --mat: #8aa3b5; }
 .city-svg .zone[data-zone="plant"] { --ground: #7b7f76; --water: #3f4834; }
@@ -810,6 +812,19 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .zone .dome-sh { fill: url(#dome-sh); pointer-events: none; }
 .city-svg .zone .tseams { fill: none; stroke: rgba(10, 14, 16, .16); stroke-width: .35; }
 .city-svg .zone .tvent { fill: #9aa3a4; stroke: rgba(0, 0, 0, .25); stroke-width: .3; }
+
+/* lifelike pass 5 (29 November 2026): asphalt a clear step darker than the
+   concrete, the verge in dry and lush patches, tank tops dished toward the
+   rim with grime run down the shells */
+.city-svg .base .road-tex { fill-opacity: .42; }
+/* the verge planting steps back with the rest of the city when a district is apart or the sewer shows */
+.city-svg .base .verge { transition: opacity .45s var(--ease); }
+.city-svg:is(.is-exploded, .is-underground) .base .verge { opacity: .3; }
+.city-svg .base .dry { fill: #a39a62; fill-opacity: .3; pointer-events: none; }
+.city-svg .base .lush { fill: #3f5a2c; fill-opacity: .28; pointer-events: none; }
+.city-svg .zone .tdish { fill: url(#tdish); pointer-events: none; }
+.city-svg .zone .tstreak { fill: none; stroke: rgba(110, 96, 72, .2); stroke-width: .7; stroke-linecap: round; }
+.city-svg .zone ellipse.ft:is(.white, .stone, .concrete) { fill: color-mix(in oklab, color-mix(in oklab, var(--mat), #7d7766 14%), var(--lit-mix) var(--lift)); }
 .city-svg .zone .launder { fill: none; stroke: rgba(30, 38, 34, .55); stroke-width: 1.6; }
 .city-svg .zone .weir { fill: none; stroke: rgba(236, 240, 232, .55); stroke-width: .35; }
 .city-svg .zone .feedwell { fill: color-mix(in oklab, var(--water), #fff 14%); stroke: rgba(225, 230, 222, .7); stroke-width: .5; }
