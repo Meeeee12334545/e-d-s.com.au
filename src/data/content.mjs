@@ -3457,7 +3457,7 @@ export const productPages = [
       ]],
       ["Mechanical and Environmental", [
         ["Dimensions", "218 × 79 × 37 mm, plus the cable elbow"],
-        ["Materials", "Potted engineering polymer body; PETG front, side panels and cable elbow"],
+        ["Materials", "Potted engineering polymer body"],
         ["Colour", "Black, with yellow acoustic windows"],
         ["Protection", "IP69"],
         ["Submersion", "Fully submersible: 100 kPa (about 10 m head) standard, variants to 1000 kPa"],
