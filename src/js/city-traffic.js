@@ -20,7 +20,7 @@
 (() => {
   window.CityTraffic = (sc) => {
     if (!sc.traffic) return null;
-    const { lanes, vehicles, heads, roads, span } = sc.traffic, P = CityScene.P;
+    const { lanes, vehicles, heads, roads, span, shadeAt } = sc.traffic, P = CityScene.P;
     // the signal cycle at each intersection, in seconds: the main road's
     // green, amber and all-red, then the side road's. The second intersection
     // runs the same cycle offset, so the two never change in step.
@@ -89,6 +89,8 @@
       if (a && v.s >= a.s0 + a.len) v.arc = null;
       const [px, py] = P(p[0], p[1]);
       v.el.setAttribute("transform", `translate(${px.toFixed(1)} ${py.toFixed(1)})`);
+      // (shade pass) darker while it drives through a building's shadow
+      if (shadeAt) { const sh = shadeAt(p[0], p[1]); if (v.sh !== sh) { v.sh = sh; v.el.classList.toggle("in-sh", sh); } }
       if (!v.slot) return;
       const r = roads[l.road], k = Math.max(0, Math.min(r.n - 1, Math.floor((p[l.ax] - r.from) / span)));
       if (v.k !== k) { v.k = k; v.slot.setAttribute("clip-path", `url(#clip-${l.road}-${k})`); }

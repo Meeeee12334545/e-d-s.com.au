@@ -57,6 +57,11 @@
   // one path under it, so they cost one node per district.
   const SUN = [-0.35, 1], LEN = 0.016;
   let cast = null, soft = null, blocks = null;
+  // (shade pass, 29 November 2026) what stands on the ground and can be
+  // seen to stand in a shadow: trees, vehicles, people and street furniture,
+  // with the height at which it is judged (a tree by its crown)
+  let shady = [];
+  const SHADY = /^(tree|shrub|car|hatch|suv|ute|merc|m3|atto|van|truck|police|person|crew|clinician|dog|bench|bin|cone|lamp|sign|flag|swing|slide|goal|tank-rw|parasol|bike|rider)/;
   const castOf = (foot, h) => {
     // (lifelike pass 3) a mid-morning sun: a tower's shadow reaches across the street
     const s = 0.04 + LEN * h;
@@ -264,6 +269,23 @@
     }
     for (const R of list) if (R.n && !R.n.getAttribute("d")) R.n.remove();
   }
+  // The shadow of a block at height z: the part of it above z, pushed along
+  // the sun's rays down to z, as a convex outline in tiles with its bounds
+  const shadowAt = (B, z) => {
+    const top = B.z + B.h;
+    if (top <= z) return null;
+    const q = [];
+    for (const bx of [B.x, B.x + B.w]) for (const by of [B.y, B.y + B.d]) for (const bz of [Math.max(B.z, z), top]) { const t = bz - z; q.push([bx + SUN[0] * LEN * t, by + SUN[1] * LEN * t]); }
+    const poly = hull(q);
+    return { poly, box: boxOf(poly) };
+  };
+  const inside = (s, x, y) => {
+    if (x < s.box[0] || x > s.box[2] || y < s.box[1] || y > s.box[3]) return false;
+    const a = s.poly;
+    for (let i = 0; i < a.length; i++) { const p = a[i], q = a[(i + 1) % a.length]; if ((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) < 0) return false; }
+    return true;
+  };
+  const shaded = (list, x, y, z) => list.some((B) => { const s = shadowAt(B, z); return s && inside(s, x, y); });
   // A hipped roof: four planes named for the way they face, so site.css can
   // light the north and east planes and shade the south and west ones from
   // one roof colour (`m`: tile, slate, cb-grey and so on).
@@ -484,7 +506,9 @@
     if (!style && /^(car|hatch|suv|ute)-/.test(sym)) style = `--car:${CARS[turns.car++ % CARS.length]}`;
     if (!style && sym === "bin") style = `--lid:${LIDS[turns.bin++ % LIDS.length]}`;
     if (!style && sym === "parasol") style = `--para:${PARAS[turns.para++ % PARAS.length]}`;
-    return { ...item(o.d ?? x + y + 0.05, el("use", { href: `#${sym}`, class: o.cls, transform: `translate(${f(px)} ${f(py)})${o.k ? ` scale(${f(o.k)})` : ""}`, style })), s: z > 0.5 ? "hi" : "lo" };
+    const n = el("use", { href: `#${sym}`, class: o.cls, transform: `translate(${f(px)} ${f(py)})${o.k ? ` scale(${f(o.k)})` : ""}`, style });
+    if (shady && z < 0.5 && SHADY.test(sym)) shady.push({ x, y, n, z: /^tree-gum/.test(sym) ? 14 : /^tree-jac/.test(sym) ? 9 : /^tree-l/.test(sym) ? 11 : /^tree-m/.test(sym) ? 8.5 : /^tree/.test(sym) ? 6 : 2.5 });
+    return { ...item(o.d ?? x + y + 0.05, n), s: z > 0.5 ? "hi" : "lo" };
   };
   const lo = (it) => ({ ...it, s: "lo" });
   // a fence or railing: the top rail at height z, a post every `posts` tiles
@@ -3037,7 +3061,7 @@
     const zoneFxLayer = el("g", { class: "zones-fx" }, fx), linkLayer = el("g", { class: "links" }, fx), packetLayer = el("g", { class: "packets" }, fx), heliLayer = el("g", { class: "heli" }, fx), labelLayer = el("g", { class: "labels" }, fx);
     // the police helicopter flies over everything but the labels
     traffic.heli.air = heliLayer;
-    const zones = {}, zoneFx = {}, labels = {}, links = {}, shadows = {}, anchors = {}, slots = {}, zoneSolids = {};
+    const zones = {}, zoneFx = {}, labels = {}, links = {}, shadows = {}, anchors = {}, slots = {}, zoneSolids = {}, allBlocks = [];
     Object.entries(ZONES)
       .sort((a, b) => a[1].rect[2] + a[1].rect[3] - (b[1].rect[2] + b[1].rect[3]))
       .forEach(([id, z], order) => {
@@ -3078,6 +3102,7 @@
         parts.decals.forEach((p) => p.nodes.forEach((n) => dec.appendChild(n)));
         parts.vol.sort((a, b) => a.d - b.d).forEach((p) => p.nodes.forEach((n) => { n.setAttribute("data-s", p.s || "hi"); vol.appendChild(n); }));
         shadeBlocks(blk);
+        allBlocks.push(...blk);
         cutaway(z, parts.cut).forEach((n) => cut.appendChild(n));
         // the overlay keeps one group per layer, so a district taken apart
         // can move its moving parts with the layer they belong to
@@ -3104,6 +3129,18 @@
         el("text", { x: f(a[0]), y: f(a[1] + 3.5), "text-anchor": "middle" }, lg).textContent = text;
         labels[id] = lg;
       });
+    // (shade pass, 29 November 2026) trees, parked cars and people standing
+    // in a block's shadow go darker, and so does the traffic as it drives
+    // through one (city-traffic.js asks `shadeAt` as it moves each vehicle)
+    for (const u of shady) if (shaded(allBlocks, u.x, u.y, u.z)) u.n.classList.add("in-sh");
+    shady = null;
+    if (traffic) {
+      // only the shadows that reach a lane; with the sun where it is none
+      // does, so the traffic asks nothing until a block casts across a road
+      const lanes = Object.values(traffic.lanes).map((l) => boxOf([l.from, l.to]));
+      const at = allBlocks.map((B) => shadowAt(B, 3)).filter((s) => s && lanes.some((b) => s.box[0] < b[2] + 0.3 && s.box[2] > b[0] - 0.3 && s.box[1] < b[3] + 0.3 && s.box[3] > b[1] - 0.3));
+      if (at.length) traffic.shadeAt = (x, y) => at.some((s) => inside(s, x, y));
+    }
 
     // Life (28 November 2026): the shadows of fair-weather clouds drift
     // across the city on a westerly, and now and then a flock of birds

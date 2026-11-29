@@ -800,6 +800,8 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .zone .cast-soft { fill: rgba(8, 16, 30, .15); }
 /* (light pass, 29 November 2026) one block's shadow on another's sunlit wall or roof */
 .city-svg .zone .rsh { fill: rgba(10, 18, 34, .34); pointer-events: none; }
+/* (shade pass, 29 November 2026) trees, vehicles and people standing in a block's shadow */
+.city-svg .in-sh { filter: brightness(.66) saturate(.88); }
 /* the light falling off down every wall, and the photographic ground */
 .city-svg .zone .ao { fill: url(#ao); pointer-events: none; }
 .city-svg .tex-photo { pointer-events: none; }
