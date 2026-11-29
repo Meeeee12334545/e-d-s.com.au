@@ -51,9 +51,13 @@ async function start() {
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
+  // The studio is captured at 1024 px a face, so reflections in the dome, the
+  // gold and the clear coat stay crisp rather than PMREM's default 256
   const studio = studioScene(THREE);
-  scene.environment = pmrem.fromScene(studio, 0.02).texture;
-  pmrem.dispose();
+  const cubeRT = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType });
+  new THREE.CubeCamera(0.1, 100, cubeRT).update(renderer, studio);
+  scene.environment = pmrem.fromCubemap(cubeRT.texture).texture;
+  cubeRT.dispose(); pmrem.dispose();
   const key = new THREE.DirectionalLight(0xffffff, 1.6);
   key.position.set(-3, 5, 6);
   const rim = new THREE.DirectionalLight(0xffffff, 2.4);
@@ -127,9 +131,9 @@ async function start() {
   function layout() {
     const W = canvas.clientWidth, H = canvas.clientHeight;
     if (!W || !H) return;
-    // Supersampled (2x to 3x), within a budget of about 8 million pixels so a big
+    // Supersampled (2x to 3x), within a budget of about 10 million pixels so a big
     // canvas stays smooth
-    renderer.setPixelRatio(Math.min(clamp((window.devicePixelRatio || 1) * 1.5, 2, 3), Math.sqrt(8e6 / (W * H))));
+    renderer.setPixelRatio(Math.min(clamp((window.devicePixelRatio || 1) * 1.5, 2, 3), Math.sqrt(10e6 / (W * H))));
     renderer.setSize(W, H, false);
     const c = canvas.getBoundingClientRect(), s = stage.getBoundingClientRect();
     const sx = s.left - c.left + s.width / 2, sy = s.top - c.top + s.height / 2;
@@ -365,7 +369,7 @@ function buildModel(THREE) {
   // The lid: a rounded slab in plan, its top the mounting face
   const L = 6.6, W = 2.6, R = 1.1, lidH = 0.78, lb = 0.2;
   const plan = roundedRect(THREE, L, W, R);
-  const lidGeo = new THREE.ExtrudeGeometry(plan, { depth: lidH - 2 * lb, bevelEnabled: true, bevelThickness: lb, bevelSize: lb * 0.9, bevelSegments: 10, curveSegments: 64 });
+  const lidGeo = new THREE.ExtrudeGeometry(plan, { depth: lidH - 2 * lb, bevelEnabled: true, bevelThickness: lb, bevelSize: lb * 0.9, bevelSegments: 14, curveSegments: 96 });
   lidGeo.rotateX(-Math.PI / 2);   // extrude up the y axis
   lidGeo.computeBoundingBox();
   lidGeo.translate(0, -lidGeo.boundingBox.max.y, 0);
@@ -450,9 +454,9 @@ function buildModel(THREE) {
   // The pressure port beneath the nose: a stainless disc with its holes
   const portX = 2.3, portY = C[1] + (D[1] - C[1]) * ((portX - C[0]) / (D[0] - C[0])) - bb;
   const holes = document.createElement("canvas");
-  holes.width = holes.height = 512;
+  holes.width = holes.height = 1024;
   const hc = holes.getContext("2d");
-  hc.scale(2, 2); hc.fillStyle = "#c4c8cb"; hc.fillRect(0, 0, 256, 256);
+  hc.scale(4, 4); hc.fillStyle = "#c4c8cb"; hc.fillRect(0, 0, 256, 256);
   hc.fillStyle = "#111";
   for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { if (i * i + j * j > 10) continue; hc.beginPath(); hc.arc(128 + i * 30, 128 + j * 30, 9, 0, Math.PI * 2); hc.fill(); }
   const holeTex = new THREE.CanvasTexture(holes); holeTex.colorSpace = THREE.SRGBColorSpace;
@@ -474,7 +478,14 @@ function buildModel(THREE) {
   const fc = fade.getContext("2d"), fg = fc.createLinearGradient(0, 0, 256, 0);
   fg.addColorStop(0, "#fff"); fg.addColorStop(0.55, "#fff"); fg.addColorStop(1, "#000");
   fc.fillStyle = fg; fc.fillRect(0, 0, 256, 1);
-  const cableMat = new THREE.MeshStandardMaterial({ color: 0x111213, roughness: 0.55, alphaMap: new THREE.CanvasTexture(fade), transparent: true });
+  const print = document.createElement("canvas"); print.width = 2048; print.height = 64;
+  const pc = print.getContext("2d");
+  pc.fillStyle = "#151617"; pc.fillRect(0, 0, 2048, 64);
+  pc.fillStyle = "#6d7173"; pc.font = '600 22px "Helvetica Neue", Arial, sans-serif'; pc.textBaseline = "middle";
+  for (let i = 0; i < 4; i++) pc.fillText("EDS  E-FLOW 3  SENSOR CABLE  PUR", 40 + i * 520, 32);
+  const printTex = new THREE.CanvasTexture(print); printTex.colorSpace = THREE.SRGBColorSpace; printTex.anisotropy = 16;
+  printTex.wrapS = printTex.wrapT = THREE.RepeatWrapping; printTex.repeat.set(1, 1);
+  const cableMat = new THREE.MeshPhysicalMaterial({ map: printTex, roughness: 0.5, sheen: 0.4, sheenRoughness: 0.6, sheenColor: 0x555a5e, alphaMap: new THREE.CanvasTexture(fade), transparent: true });
   const cable = new THREE.Mesh(new THREE.TubeGeometry(cablePath, 160, 0.14, 32), cableMat);
   group.add(cable);
   const cableStart = add(along(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 32)), new THREE.MeshStandardMaterial({ color: 0x111213, roughness: 0.55 })); cableStart.position.set(gx + 1.4, gy, 0);
@@ -486,9 +497,23 @@ function buildModel(THREE) {
   const pos = lgeo.attributes.position, uv = lgeo.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - lab.x0) / (lab.x1 - lab.x0), (pos.getY(i) - lab.y0) / (lab.y1 - lab.y0));
   const labelCanvas = document.createElement("canvas");
-  labelCanvas.width = 2048; labelCanvas.height = Math.round(2048 * (lab.y1 - lab.y0) / (lab.x1 - lab.x0));
+  labelCanvas.width = 4096; labelCanvas.height = Math.round(4096 * (lab.y1 - lab.y0) / (lab.x1 - lab.x0));
   const labelTex = new THREE.CanvasTexture(labelCanvas);
   labelTex.colorSpace = THREE.SRGBColorSpace; labelTex.anisotropy = 16; holeTex.anisotropy = 16;
+  // Moulded lettering on the far side, raised from the housing like the real moulding
+  const mould = document.createElement("canvas"); mould.width = 2048; mould.height = 512;
+  const mc = mould.getContext("2d");
+  mc.fillStyle = "#000"; mc.fillRect(0, 0, 2048, 512);
+  mc.fillStyle = "#fff"; mc.textAlign = "center"; mc.textBaseline = "middle";
+  mc.font = '700 210px "Helvetica Neue", Arial, sans-serif'; mc.fillText("E-FLOW 3", 1024, 200);
+  mc.font = '600 80px "Helvetica Neue", Arial, sans-serif'; mc.fillText("ENVIRONMENTAL DATA SERVICES", 1024, 400);
+  mc.filter = "blur(3px)"; mc.drawImage(mould, 0, 0);
+  const mouldTex = new THREE.CanvasTexture(mould);
+  const mouldMat = housing.clone();
+  Object.assign(mouldMat, { bumpMap: mouldTex, bumpScale: 3, transparent: true, alphaMap: mouldTex, normalMap: null, map: null, polygonOffset: true, polygonOffsetFactor: -2 });
+  const mouldPlate = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), mouldMat);
+  mouldPlate.position.set(1.65, -1.25, -zFace - 0.003); mouldPlate.rotation.y = Math.PI;
+  group.add(mouldPlate);
   const label = new THREE.Mesh(lgeo, new THREE.MeshPhysicalMaterial({ map: labelTex, roughness: 0.42, metalness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.25 }));
   label.position.z = zFace + 0.004; label.receiveShadow = true;
   group.add(label);
@@ -701,7 +726,7 @@ async function drawLabel(cv, cut) {
 // A fine, random grain as a normal map and a roughness map, tiled small, so
 // the moulded plastic holds detail up close instead of looking airbrushed
 function grainMaps(THREE) {
-  const N = 512, h = new Float32Array(N * N);
+  const N = 1024, h = new Float32Array(N * N);
   for (let i = 0; i < h.length; i++) h[i] = Math.random();
   for (let pass = 0; pass < 2; pass++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {   // soften to a satin grain
     const i = y * N + x; h[i] = (h[i] * 2 + h[y * N + (x + 1) % N] + h[((y + 1) % N) * N + x]) / 4;
