@@ -1,4 +1,4 @@
-// E-Flow 3 in 3D: the "Four sensors, one unit" figure on products/e-flow-3.html
+// E-Flow 3 in 3D: the "Four Sensors in One" figure on products/e-flow-3.html
 // turns into a model the visitor can drag round, with the four numbered pins
 // riding on their sensors. Picking a sensor (a pin or its line in the key)
 // turns the model to face it and shows what that sensor sends out.
