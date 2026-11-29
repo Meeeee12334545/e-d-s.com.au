@@ -139,7 +139,9 @@ async function start() {
     const sx = s.left - c.left + s.width / 2, sy = s.top - c.top + s.height / 2;
     camera.aspect = W / H;
     camera.setViewOffset(W, H, W / 2 - sx, H / 2 - sy, W, H);
-    const fitPx = Math.min(s.width * (s.width < 700 ? 1.05 : 0.86), s.height * 1.3);   // on-screen diameter of the body's sphere
+    // On-screen diameter of the body's sphere, from the stage's width alone, so the
+    // model is the same size in any window of the same width, whatever its height
+    const fitPx = s.width * (s.width < 700 ? 1.05 : 0.7);
     baseDist = (M.radius * H) / (fitPx * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     camera.updateProjectionMatrix();
     wake();
