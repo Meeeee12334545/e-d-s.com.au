@@ -2123,14 +2123,14 @@ export const diagrams = {
     labels: { surface: "Surface velocity", profile: "Velocity profile", mean: "Mean", flow: "Flow", above: "Free surface present", full: "Pipe full: radar stands by", head: ["Pressure", "head"] },
   },
   eflowObvert: {
-    alt: "Illustration of two sewer pipes in section. In the first, a conventional flow sensor sits on the invert, and rag, grease and silt carried by the flow have built up around it. In the second, E-Flow 3 sits at the obvert above the water, reading the surface by radar, while the same solids pass beneath it.",
+    alt: "Illustration of two sewer pipes in section. In the first, a conventional flow sensor sits on the invert, with rag, grease and silt carried past it by the flow. In the second, E-Flow 3 sits at the obvert above the water, reading the surface by radar, while the same solids pass beneath it.",
     caption: "Illustration: where the sensor sits decides how often someone has to visit it.",
     panels: [
       ["A conventional sensor on the invert", "In the path of everything the sewer carries"],
       ["E-Flow 3 at the obvert", "Above the flow, and in the water only when the pipe runs full"],
     ],
     legend: [["solid", "Rag, grease and silt"], ["radar", "Radar beam"]],
-    labels: { invert: "Sensor on the invert", fouled: ["Rag and grease build up,", "and the reading drifts"], obvert: "E-Flow 3 at the obvert", clear: ["Solids pass beneath,", "with nothing to foul"], flow: "Flow" },
+    labels: { invert: "Sensor on the invert", fouled: ["Rag, grease and silt", "pass over it"], obvert: "E-Flow 3 at the obvert", clear: ["Solids pass beneath,", "with nothing to foul"], flow: "Flow" },
   },
   eflowProfile: {
     alt: "Illustration in two parts. Along the pipe, E-Flow 3's velocity radar reads the water surface, and arrows show velocity through the depth, fastest near the surface and slowing to nothing at the bed. A dashed line marks the mean, and the depth radar measures the depth. Across the pipe, the wetted area below the surface is shaded by velocity, lighter where the water moves faster, with the depth marked.",
@@ -2166,15 +2166,15 @@ export const diagrams = {
     ],
   },
   eflowCompare: {
-    alt: "Illustration of one storm recorded by three kinds of flow meter. Each row shows the flow that actually passed as a dashed line, with the time the pipe ran full shaded. A non-contact radar alone records the flow until the pipe surcharges, then has a gap until the surface returns. A wetted sensor on the invert records through the surcharge, but its reading drifts low as rag and grease build up. E-Flow 3 records the whole storm, by radar before and after the surcharge and by ultrasonic and pressure through it, with no gap.",
+    alt: "Illustration of one storm recorded by three kinds of flow meter. Each row shows the flow that actually passed as a dashed line, with the time the pipe ran full shaded. A non-contact radar alone records the flow until the pipe surcharges, then has a gap until the surface returns. A sensor on the invert records through the surcharge, though its reading can drift low if rag and grease build up on it. E-Flow 3 records the whole storm, by radar before and after the surcharge and by ultrasonic and pressure through it, with no gap.",
     caption: "Illustration: the same storm, recorded three ways. A record with a gap, or one that drifts, has to be corrected or discarded.",
     rows: [
       ["radar", "Non-contact radar alone", "A gap when the pipe runs full"],
-      ["wetted", "Wetted sensor on the invert", "Drifts as rag and grease build up"],
+      ["wetted", "Sensor on the invert", "Can drift if rag and grease build up"],
       ["eflow", "E-Flow 3", "The whole storm, with no gap"],
     ],
     gap: "No reading",
-    legend: [["truth", "What actually flowed"], ["band", "Pipe running full"], ["recr", "Recorded by radar"], ["recu", "Recorded by ultrasonic and pressure"], ["recw", "Recorded by a wetted sensor"]],
+    legend: [["truth", "What actually flowed"], ["band", "Pipe running full"], ["recr", "Recorded by radar"], ["recu", "Recorded by ultrasonic and pressure"], ["recw", "Recorded by a sensor on the invert"]],
   },
   rainfall: {
     alt: "Illustration of a catchment in section during a storm. A tipping bucket rain gauge on a post records the rain, with a logger strapped to the post. Below ground, rain reaches the sewer two ways: quickly, straight in at a manhole, and slowly, through the groundwater and a cracked joint. A flow meter sits on the invert. A chart beneath shows the storm's rainfall above the flow: inflow arrives quickly, in a sharp peak soon after the rain, then infiltration builds slowly and lingers above dry weather flow.",
@@ -2327,7 +2327,7 @@ export const productPages = [
     intro: [
       "E-Flow 3 is an area velocity flow meter built for sewers and the worst they can throw at it. Four sensors share one body at the top of the pipe (the obvert): non-contact radar for normal flow, and Doppler ultrasonic with a pressure depth sensor for surcharge.",
       "In normal flow the radars measure from above the water, so there's nothing in the flow for grease, rag and silt to foul. When the sewer surcharges, the ultrasonic and pressure pair takes over on its own, then hands back as the level drops. It's the only flow meter of its type to measure accurately in both conditions with a single sensor.",
-      "That's why E-Flow 3 needs less maintenance than any other type of open channel flow meter, while keeping unmatched accuracy. And it keeps measuring through the storms that matter most, just when a wetted sensor is most likely to be fouled.",
+      "That's why E-Flow 3 needs less maintenance than any other type of open channel flow meter, while keeping unmatched accuracy. And it keeps measuring through the storms that matter most, when the sewer carries the most debris.",
     ],
     anatomy: {
       model: true,
@@ -2361,14 +2361,13 @@ export const productPages = [
     why: {
       nav: "Why E-Flow 3",
       heading: "Other flow meters do half the job.\nE-Flow 3 does both.",
-      lede: "A radar alone loses its reading the moment the pipe surcharges. A wetted sensor on the bottom of the pipe keeps measuring, but fouls with rag and grease, and drifts. E-Flow 3 uses each technology where it works best and switches seamlessly. That makes it better than any other sewer flow meter on the market.",
+      lede: "A radar alone loses its reading the moment the pipe surcharges. A sensor on the bottom of the pipe keeps measuring, but sits in the path of rag and grease, so it needs more looking after. E-Flow 3 uses each technology where it works best and switches seamlessly. That makes it better than any other sewer flow meter on the market.",
       diagram: "eflowCompare",
-      columns: ["Radar alone", "Wetted sensor on the invert", "E-Flow 3"],
+      columns: ["Radar alone", "Sensor on the invert", "E-Flow 3"],
       rows: [
         ["Measures without touching the flow", "yes", "no", "yes"],
         ["Keeps measuring when the pipe runs full", "no", "yes", "yes"],
-        ["Nothing on the invert for rag and grease to foul", "yes", "no", "yes"],
-        ["One continuous record through a storm", "no", "Until it fouls", "yes"],
+        ["One continuous record through a storm", "no", "yes", "yes"],
       ],
     },
     accuracy: {
@@ -2389,7 +2388,7 @@ export const productPages = [
     upkeep: {
       nav: "Maintenance",
       heading: "Less maintenance than any other open channel flow meter.",
-      lede: "Most open channel flow meters sit on the bottom of the pipe (the invert), in the path of everything the sewer carries. E-Flow 3 sits at the top, and only touches the water when the pipe runs full. So there's far less to clean, with no loss of accuracy.",
+      lede: "Many open channel flow meters sit on the bottom of the pipe (the invert), with everything the sewer carries passing over them. E-Flow 3 sits at the top, and only touches the water when the pipe runs full. So there's less to clean, with no loss of accuracy.",
       diagram: "eflowObvert",
       items: [
         ["No cleaning visits in normal service", "The radars have nothing in the water to foul, and the sealed body sheds material once a surcharge drains. Site visits become checks, not clean-outs."],
