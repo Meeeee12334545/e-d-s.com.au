@@ -1049,11 +1049,11 @@ function eflowSurcharge(t) {
 }
 
 /* ---- eflowObvert: a sensor on the invert, against E-Flow 3 at the obvert ---- */
-// The same sewer twice, in long section. In the first a wetted sensor sits
-// on the invert and the flow has wound rag round it, caught grease in the
-// rag and banked grit against it; strands keep arriving and stopping there.
+// The same sewer twice, in long section. In the first a sensor sits on the
+// invert, in the path of the rag, grease and grit the flow carries past it.
 // In the second E-Flow 3 is at the crown and the same strands, grease and
-// grit pass beneath it.
+// grit pass beneath it. Softened 30 Nov 2026 at the user's request (EDS also
+// makes EVO AV, an invert sensor): no build-up is drawn on the invert sensor.
 const OB = { w: 480, h: 196, crown: 42, inv: 168, wall: 10, surf: 116 };
 function obvertScene(p, inner, { moving }) {
   const { w, h, crown, inv, wall, surf } = OB;
@@ -1071,11 +1071,10 @@ function invertPanel(t) {
   const sc = obvertScene(p, `
   ${cable(`M0 ${inv - 2}H228`, { w: 1.3 })}
   ${avSensor(p, 228, inv, 30)}
-  ${fouling(p, 214, inv, 74, 22, "eoa")}
   ${[[150, 0], [340, 1], [420, 2]].map(([x, k]) => grease(p, x, surf + 1.2, 6 + k * 1.5, 1.8)).join("")}
   ${tag(16, 70, L.invert, { bold: true })}${lead([[118, 74], [236, inv - 12]])}
   ${tag(300, 70, L.fouled)}${lead([[318, 92], [284, inv - 16]])}
-  ${flowMark(388, inv - 8, L.flow)}`, { moving: carried(p, "sc-stop") });
+  ${flowMark(388, inv - 8, L.flow)}`, { moving: carried(p, "sc-pass") });
   return stack(OB.w, OB.h, sc.body, sc.fx, `${efDefs(p, { k: 0.8 })}${sc.grad}`);
 }
 function obvertPanel(t) {
