@@ -3434,6 +3434,38 @@ a.card:hover > .card-media img { scale: 1.04; }
 .anat-pair small { display: block; margin-top: 2px; font-size: var(--text-3); line-height: var(--lh-snug); color: var(--muted); }
 .anat figcaption { display: flex; gap: 10px; align-items: baseline; margin-top: 16px; font-size: var(--text-3); line-height: var(--lh-read); color: var(--muted); }
 .anat figcaption::before { content: ""; flex: none; width: 18px; height: 2px; border-radius: 2px; background: var(--brand); translate: 0 -4px; }
+/* E-Flow 3 in 3D (eflow-3d.js): the canvas covers the plate, the stage keeps
+   its proportions and takes the drag, the pins ride on their sensors. The
+   photograph stays until the model is ready, and comes back if it fails. */
+.anat.is-3d .anat-plate { overflow: hidden; transition: background .6s, border-color .6s; }
+/* In 3D the plate goes: the model floats on the page itself, over a faint shadow */
+.anat.is-ready .anat-plate { background: none; border-color: transparent; box-shadow: none; color: var(--ink); overflow: visible; }
+.anat.is-ready .anat-plate::before { opacity: 0; }
+.anat.is-ready .anat-img:focus-visible { box-shadow: inset 0 0 0 2px rgba(61, 153, 145, .6); }
+.anat-canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; transition: opacity .9s var(--ease-out, cubic-bezier(.22, 1, .36, 1)); }
+.anat.is-3d .anat-img { width: 100%; aspect-ratio: 16 / 9; z-index: 2; cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; outline: none; border-radius: var(--radius); }
+.anat.is-3d .anat-img:active { cursor: grabbing; }
+.anat.is-3d .anat-img:focus-visible { box-shadow: inset 0 0 0 2px rgba(127, 209, 196, .6); }
+.anat.is-3d .anat-img img { width: 100%; height: 100%; object-fit: contain; transition: opacity .5s; }
+.anat.is-3d:not(.is-ready) .anat-pin { opacity: 0; }
+.anat.is-ready .anat-canvas { opacity: 1; }
+.anat.is-ready .anat-img img { opacity: 0; pointer-events: none; -webkit-user-drag: none; }
+.anat.is-ready .anat-pin { left: 0; top: 0; translate: none; cursor: pointer; opacity: 0; scale: .3; transition: opacity .22s, scale .38s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s; will-change: transform; }
+.anat.is-ready .anat-pin.is-placed { opacity: 1; scale: 1; }
+.anat.is-ready .anat-pin.is-behind { opacity: 0; scale: .3; pointer-events: none; transition: opacity .18s, scale .22s ease-in, box-shadow .2s; }
+.anat.is-ready .anat-pin.is-on { box-shadow: 0 0 0 3px #fff, 0 0 0 7px rgba(255, 255, 255, .25); }
+.anat-hint { position: relative; z-index: 2; margin: 8px 0 0; text-align: center; font-size: var(--text-2); color: var(--on-dark-soft); opacity: 0; transition: opacity .6s .4s; pointer-events: none; }
+.anat.is-ready .anat-hint { opacity: .85; color: var(--muted); }
+.anat.is-ready.is-touched .anat-hint { opacity: 0; transition-delay: 0s; }
+.anat-pick { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; width: 100%; margin: -6px; padding: 6px; border-radius: var(--radius); cursor: pointer; transition: background-color .2s; }
+.anat-pair li:has(.anat-pick) { display: block; }
+@media (max-width: 640px) {
+  .anat.is-3d .anat-img { aspect-ratio: 4 / 3; }
+  .anat.is-ready .anat-pin { width: 22px; height: 22px; font-size: var(--text-1); box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(6, 48, 44, .25); }
+}
+.anat-pick:hover { background: rgba(61, 153, 145, .08); }
+.anat-pick:focus-visible { outline: 2px solid var(--brand); outline-offset: 0; }
+.anat-pick[aria-pressed="true"] { background: rgba(61, 153, 145, .12); }
 
 /* upkeep and accuracy */
 .deliv.ef-upkeep { margin-top: clamp(32px, 4vw, 48px); }

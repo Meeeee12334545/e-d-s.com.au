@@ -633,7 +633,7 @@ ${searchDialog()}${["contact", "enquire"].includes(current) ? "" : askPanel(r)}$
 <script src="${asset(r, "js/search.js")}" defer></script>
 <script src="${asset(r, "js/quote.js")}" defer></script>
 <script src="${asset(r, "js/enquiry.js")}" defer></script>
-${scripts.map((s) => `<script src="${asset(r, `js/${s}`)}" defer></script>`).join("\n")}${tracker(r, file)}
+${scripts.map((s) => s.startsWith("module:") ? `<script type="module" src="${asset(r, `js/${s.slice(7)}`)}"></script>` : `<script src="${asset(r, `js/${s}`)}" defer></script>`).join("\n")}${tracker(r, file)}
 </body>
 </html>
 `.replaceAll("@root/", r)
@@ -2426,7 +2426,7 @@ const questionsBand = (q) => `<div class="split-band">${bandHead(q)}<div data-re
 // The product shot with its sensors numbered, and a key in their pairs
 // (`anatomy`): beside the opening text, under it.
 const anatomyFigure = (a, src) => `
-<figure class="anat" data-reveal>
+<figure class="anat"${a.model ? " data-model3d" : ""} data-reveal>
   <p class="anat-h">${esc(a.heading)}</p>
   <div class="anat-plate"><div class="anat-img"><img src="${src}" alt="${esc(a.alt)}" width="963" height="471" loading="lazy">${a.pairs.flatMap(([pair, , items]) => items.map(([n, , , x, y]) => `<span class="anat-pin ${pair}" style="--x:${x};--y:${y}" aria-hidden="true">${n}</span>`)).join("")}</div></div>
   <div class="anat-key">${a.pairs.map(([pair, label, items]) => `<div class="anat-pair ${pair}"><p>${esc(label)}</p><ol>${items.map(([n, t, d]) => `<li><span class="anat-n" aria-hidden="true">${n}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></li>`).join("")}</ol></div>`).join("")}</div>
@@ -2607,7 +2607,7 @@ for (const pg of C.productPages) {
     title: pg.title,
     description: pg.description,
     current: "products",
-    scripts: pg.demo ? ["widgets.js"] : pg.problem?.answer.figure ? ["sensor-fort.js"] : [],
+    scripts: [...(pg.demo ? ["widgets.js"] : pg.problem?.answer.figure ? ["sensor-fort.js"] : []), ...(pg.anatomy?.model ? ["module:eflow-3d.js"] : [])],
     body: (r) => `
 ${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products/${b.slug}.html`], [pg.name]], iconName: pg.icon, eyebrow: pg.tag, title: pg.name, lede: pg.lede, patent: pg.patent, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${quoteBtn(quoteItem(products.find((p) => p.href === `products/${pg.slug}.html`)), "btn-lg")}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`, visual: pg.hero ? eflowHero(pg) : heroProduct(pg.image, pg.name, pg.heroCaption || (pg.built ? b.tag : ""), pg.heroShape || (pg.heroCaption ? "wide" : "")) })}
 <div class="secbar-scope">${bar(r)}
@@ -3434,6 +3434,11 @@ await mkdir(path.join(DIST, "assets/fonts"), { recursive: true });
 await mkdir(path.join(DIST, "assets/css"), { recursive: true });
 for (const f of readdirSync(path.join(ROOT, "src/css"))) await writeFile(path.join(DIST, "assets/css", f), (await readFile(path.join(ROOT, "src/css", f), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n\s*\n+/g, "\n"));
 await cp(path.join(ROOT, "src/js"), path.join(DIST, "assets/js"), { recursive: true });
+// Three.js for the E-Flow 3 model (eflow-3d.js), self-hosted from the pinned
+// package. Its RoomEnvironment addon imports "three" by name, so point it at the copy.
+await mkdir(path.join(DIST, "assets/js/vendor"), { recursive: true });
+await cp(path.join(ROOT, "node_modules/three/build/three.module.min.js"), path.join(DIST, "assets/js/vendor/three.module.min.js"));
+await writeFile(path.join(DIST, "assets/js/vendor/RoomEnvironment.js"), (await readFile(path.join(ROOT, "node_modules/three/examples/jsm/environments/RoomEnvironment.js"), "utf8")).replace("from 'three'", "from './three.module.min.js'"));
 await cp(path.join(ROOT, "src/assets/img"), path.join(DIST, "assets/img"), { recursive: true });
 await cp(path.join(ROOT, "src/assets/docs"), path.join(DIST, "assets/docs"), { recursive: true });
 await cp(path.join(ROOT, "src/assets/video"), path.join(DIST, "assets/video"), { recursive: true });
