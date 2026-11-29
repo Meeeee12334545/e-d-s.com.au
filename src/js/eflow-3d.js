@@ -476,22 +476,29 @@ function buildModel(THREE) {
   const boot = [];
   for (let i = 0; i <= 240; i++) { const t = i / 240; boot.push(new THREE.Vector2(0.26 + (0.16 - 0.26) * t + 0.028 * Math.max(0, Math.sin(t * Math.PI * 18)), t * 1.05)); }
   const bootM = add(along(new THREE.LatheGeometry(boot, 64)), rubber); bootM.position.set(gx + 0.46, gy, 0);
-  const cablePath = new THREE.CatmullRomCurve3([[gx + 1.4, gy], [gx + 2.0, gy + 0.05], [gx + 2.5, gy + 0.35], [gx + 2.75, gy + 1.0], [gx + 2.85, gy + 1.9]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
-  const fade = document.createElement("canvas"); fade.width = 256; fade.height = 1;
-  const fc = fade.getContext("2d"), fg = fc.createLinearGradient(0, 0, 256, 0);
-  fg.addColorStop(0, "#fff"); fg.addColorStop(0.55, "#fff"); fg.addColorStop(1, "#000");
-  fc.fillStyle = fg; fc.fillRect(0, 0, 256, 1);
+  // The cable, coiled neatly beside the sensor as it is photographed before it
+  // goes in: a lead out of the boot, then a helix of loops stepping back behind
+  // the housing, its cut end tucked in behind them
+  const coil = { x: gx + 1.45, y: gy - 0.7, r: 0.66, turns: 3.2, pitch: 0.29 };
+  const helix = (phi) => new THREE.Vector3(coil.x + coil.r * Math.cos(phi), coil.y + coil.r * Math.sin(phi), -coil.pitch * (Math.PI / 2 - phi) / (Math.PI * 2));
+  const pts = [new THREE.Vector3(gx + 1.38, gy, 0), new THREE.Vector3(gx + 1.62, gy + 0.08, 0)];
+  for (let k = 0; k <= 90; k++) pts.push(helix(Math.PI / 2 - 0.25 - (k / 90) * coil.turns * Math.PI * 2));
+  { const end = Math.PI / 2 - 0.25 - coil.turns * Math.PI * 2; for (const d of [0.35, 0.7]) { const p = helix(end - d); p.z -= d * 0.45; pts.push(p); } }   // the end runs on round, behind the loops
+  const cablePath = new THREE.CatmullRomCurve3(pts);
   const print = document.createElement("canvas"); print.width = 2048; print.height = 64;
   const pc = print.getContext("2d");
   pc.fillStyle = "#151617"; pc.fillRect(0, 0, 2048, 64);
-  pc.fillStyle = "#6d7173"; pc.font = '600 22px "Helvetica Neue", Arial, sans-serif'; pc.textBaseline = "middle";
-  for (let i = 0; i < 4; i++) pc.fillText("EDS  E-FLOW 3  SENSOR CABLE  PUR", 40 + i * 520, 32);
+  pc.fillStyle = "#3f4345"; pc.font = '600 18px "Helvetica Neue", Arial, sans-serif'; pc.textBaseline = "middle";
+  for (let i = 0; i < 4; i++) pc.fillText("EDS  E-FLOW 3  SENSOR CABLE", 40 + i * 520, 32);
   const printTex = new THREE.CanvasTexture(print); printTex.colorSpace = THREE.SRGBColorSpace; printTex.anisotropy = 16;
-  printTex.wrapS = printTex.wrapT = THREE.RepeatWrapping; printTex.repeat.set(1, 1);
-  const cableMat = new THREE.MeshPhysicalMaterial({ map: printTex, roughness: 0.5, sheen: 0.4, sheenRoughness: 0.6, sheenColor: 0x555a5e, alphaMap: new THREE.CanvasTexture(fade), transparent: true });
-  const cable = new THREE.Mesh(new THREE.TubeGeometry(cablePath, 160, 0.14, 32), cableMat);
-  group.add(cable);
-  const cableStart = add(along(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 32)), new THREE.MeshStandardMaterial({ color: 0x111213, roughness: 0.55 })); cableStart.position.set(gx + 1.4, gy, 0);
+  printTex.wrapS = printTex.wrapT = THREE.RepeatWrapping; printTex.repeat.set(4, 1);
+  const cableMat = new THREE.MeshPhysicalMaterial({ map: printTex, roughness: 0.5, sheen: 0.4, sheenRoughness: 0.6, sheenColor: 0x555a5e });
+  add(new THREE.TubeGeometry(cablePath, 520, 0.14, 32), cableMat);
+  const cableStart = add(along(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 32)), cableMat); cableStart.position.set(gx + 1.4, gy, 0);
+  // The cut end, tucked inside the last loop: jacket, then the screen and cores
+  const endT = cablePath.getTangentAt(1), endP = cablePath.getPointAt(1);
+  const endCap = add(new THREE.CircleGeometry(0.14, 32), new THREE.MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.8 }));
+  endCap.position.copy(endP); endCap.lookAt(endP.clone().add(endT));
 
   // The label on the labelled side, its upstream edge cut parallel to the slope
   const lab = { x0: -0.35, x1: 2.95, y0: -2.18, y1: -0.82 };
