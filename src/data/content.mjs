@@ -95,7 +95,7 @@ export const proof = [
 // shots on transparent backgrounds only. `text` and `specs` are the longer
 // line and two facts the shelf showed until November 2026.
 export const shelf = {
-  heading: "The instruments our crews put their name to.",
+  heading: "Instruments we build, supply and service.",
   lede: "We build our own loggers and flow meters, and represent Detectronic, Hach, ORI, Beadedstream and others. Buy or hire, and we'll install and service them.",
   items: [
     { name: "MSFM S2 with LIDoTT", kind: "Area velocity flow meter", maker: "Detectronic", href: "products/msfm-s2-5t.html", image: img("detectronic-msfm-s2-lidott.png"), fit: 100,
@@ -136,10 +136,10 @@ export const stats = [
 // say what the page offers. Keep it between about 120 and 155 characters and
 // to claims the page already makes.
 export const serviceGroups = [
-  { id: "sewer", photo: { photo: "manhole-shaft-deep", pos: "50% 46%" }, icon: "waves", title: "Sewer Networks", heading: "Know what is in the pipe, and what should not be.", lede: "Measure what flows through the network, find where the water gets in, and prove the fixes worked.", proof: "Intrinsically safe instruments certified for Zone 0, from the company awarded the largest sewer monitoring project in Australia in recent years." },
-  { id: "water", photo: { photo: "stormwater-culvert", pos: "40% 50%" }, icon: "droplets", title: "Water & Environment", heading: "Quality, sampling and rainfall, measured properly.", lede: "For utilities, industry and environmental projects, from a single sampler on hire to a whole trade waste program.", proof: "The widest range of automatic samplers in Australia, from ORI and MicroLevel." },
-  { id: "data", photo: { photo: "site-cabinet-gazebo", pos: "50% 45%" }, icon: "chart-spline", title: "Real-Time Data & Analysis", heading: "From a reading to a decision.", lede: "Data that arrives as it happens, reaches the systems you already run, and ends in a report you can act on." },
-  { id: "field", photo: { photo: "crew-solar-pole", pos: "62% 60%" }, icon: "hard-hat", title: "Field Services & Support", heading: "The people and equipment behind every program.", lede: "Calibration, hire, facility management and training, from four offices across Australia and crews who travel." },
+  { id: "sewer", photo: { photo: "manhole-shaft-deep", pos: "50% 46%" }, icon: "waves", title: "Sewer Networks", heading: "Sewer flow, infiltration and model calibration.", lede: "Measure what flows through the network, find where the water gets in, and prove the fixes worked.", proof: "Intrinsically safe instruments certified for Zone 0, from the company awarded the largest sewer monitoring project in Australia in recent years." },
+  { id: "water", photo: { photo: "stormwater-culvert", pos: "40% 50%" }, icon: "droplets", title: "Water & Environment", heading: "Water quality, sampling and rainfall.", lede: "For utilities, industry and environmental projects, from a single sampler on hire to a whole trade waste program.", proof: "The widest range of automatic samplers in Australia, from ORI and MicroLevel." },
+  { id: "data", photo: { photo: "site-cabinet-gazebo", pos: "50% 45%" }, icon: "chart-spline", title: "Real-Time Data & Analysis", heading: "Real-time data, integration and reporting.", lede: "Data that arrives as it happens, reaches the systems you already run, and ends in a report you can act on." },
+  { id: "field", photo: { photo: "crew-solar-pole", pos: "62% 60%" }, icon: "hard-hat", title: "Field Services & Support", heading: "Calibration, hire, facilities and training.", lede: "Calibration, hire, facility management and training, from four offices across Australia and crews who travel." },
 ];
 
 // "At a glance" in each service and solution page hero: [icon, fact, line].
@@ -442,7 +442,7 @@ export const services = [
         },
       },
       {
-        heading: "Monitoring Done Properly",
+        heading: "How we monitor",
         nav: "How we monitor",
         list: [
           "High-resolution logging, typically every 1 to 5 minutes, to capture storms and the daily pattern",
@@ -453,7 +453,7 @@ export const services = [
         ],
       },
       {
-        heading: "From Data to Action",
+        heading: "Where to repair first",
         shot: { name: "heat-map", alt: "The FlowSense I/I heat map: severity painted along the sewer network over aerial imagery, with the inspection priority list of the pipes most likely to be sources.", caption: "The I/I heat map in FlowSense, from the platform's demonstration account: severity along the pipes, and a ranked list of those worth sending a camera down." },
         nav: "Data to Action",
         lede: "In our experience, and across the water industry, about 20% of a sewer network typically carries 80% of its I&I. Finding that 20% is what makes a program pay back.",
@@ -516,7 +516,7 @@ export const services = [
         },
       },
       {
-        heading: "The Meter Behind It",
+        heading: "The Meter We Use",
         lede: "EDS runs the Detectronic MSFM in its own monitoring fleet, so the advice you get comes from people who install it.",
         items: [
           ["Detectronic MSFM area velocity flow meter", "The MSFM S2.5T measures velocity from 0.03 to 4 m/s and depth to 3.5 m. It logs every 1 to 60 minutes, and lasts more than 15 weeks on one battery at 2-minute logging."],
@@ -2258,7 +2258,7 @@ export const alarm2 = {
     ["Low maintenance", "No external sensors or wiring. Battery life of over five years means fewer site visits."],
   ],
   scene: {
-    heading: "One unit, looking down.",
+    heading: "Radar level and alarms in one unit.",
     diagram: "alarm2",
     list: [
       "Reads the level by radar from above, without touching the water",
@@ -2332,7 +2332,7 @@ export const productPages = [
     anatomy: {
       model: true,
       nav: "In 3D",
-      heading: "Four sensors, one unit",
+      heading: "Four Sensors in One",
       lede: "Turn it over and see where each sensor sits. Pick one to see what it measures.",
       alt: "E-Flow 3 seen from the side, with its four sensors numbered: the velocity radar behind the sloping face, the depth radar in the dome, the ultrasonic transducers on the front of the nose and the pressure port beneath it",
       caption: "E-Flow 3 as it hangs: body against the top of the pipe, nose towards the water, upstream to the left.",
@@ -2426,7 +2426,7 @@ export const productPages = [
     },
     system: {
       nav: "System",
-      heading: "From the manhole to your desk.",
+      heading: "One system, from sensor to report.",
       lede: "E-Flow 3 is part of one EDS system: the sensor, the Hawk logger in the manhole, 4G telemetry and FlowSense. One team looks after all of it, from the sensor to the report.",
       nodes: [
         { kind: "product", name: "E-Flow 3", line: "Velocity, depth, flow, temperature and diagnostics, in the manhole", image: img("e-flow-3.png") },
@@ -2489,7 +2489,7 @@ export const productPages = [
       ["products/hawk.html", "Hawk 4G logger", "Powers and polls E-Flow 3 over RS485 and reports over 4G."],
       ["flowsense.html", "EDS FlowSense", "Hydrographs, surcharge and reverse flow alarms, and export to hydraulic models."],
     ],
-    cta: { title: "Put E-Flow 3 in your network.", lede: "Tell us the pipe size, the depth and what you need from the data. We'll size the bracket and cable, recommend the logger and telemetry, and can install and commission it for you." },
+    cta: { title: "Ask us about E-Flow 3.", lede: "Tell us the pipe size, the depth and what you need from the data. We'll size the bracket and cable, recommend the logger and telemetry, and can install and commission it for you." },
   },
   {
     slug: "hawk",
@@ -2529,7 +2529,7 @@ export const productPages = [
     ],
     scene: {
       nav: "In the manhole",
-      heading: "Everything below the lid.",
+      heading: "Hangs in the shaft, reports over 4G.",
       diagram: "hawk",
       list: [
         "Hangs from its stainless wall bracket inside the shaft",
@@ -2594,7 +2594,7 @@ export const productPages = [
       ["products/e-flow-3.html", "E-Flow 3 flow meter", "Dual-mode sewer flow meter, radar with surcharge backup."],
       ["flowsense.html", "EDS FlowSense", "Hosted data, hydrographs, alarms, quality auditing and export."],
     ],
-    cta: { title: "Put a Hawk in the manhole.", lede: "Tell us the sites and the data you need. We'll size the battery, install and commission from the surface, and deliver the data through FlowSense. Hawk is in our rental fleet for temporary surveys too." },
+    cta: { title: "Ask us about Hawk.", lede: "Tell us the sites and the data you need. We'll size the battery, install and commission from the surface, and deliver the data through FlowSense. Hawk is in our rental fleet for temporary surveys too." },
   },
   {
     slug: "metalog-4g",
@@ -2633,7 +2633,7 @@ export const productPages = [
       ["Compact and panel mounted", "An 88 × 60 × 25 mm IP58 body that fixes to a flat wall or panel through keyhole slots in its side flanges."],
     ],
     terminals: {
-      heading: "One terminal block, every connection.",
+      heading: "All the wiring on one terminal block.",
       lede: "Power, analogue and RS485 wiring all land on one 8-way terminal block, with the USB port and power switch on the same face.",
       groups: [
         { label: "RS485", kind: "rs485", pins: [[8, "A+", "RS485 data A+"], [7, "B−", "RS485 data B−"]],
@@ -2699,7 +2699,7 @@ export const productPages = [
       ["services/pump-station-monitoring.html", "Pump Station Monitoring", "Wet well levels, pump runs and alarms, watched around the clock."],
       ["services/real-time-monitoring.html", "Real-Time Monitoring", "Rugged wireless monitoring for the SCADA systems you already run."],
     ],
-    cta: { title: "Put your instruments on 4G.", lede: "Tell us the site, the instruments and the supply you have. Our team can match transmitters, antennas and enclosures to your site." },
+    cta: { title: "Ask us about Metalog 4G.", lede: "Tell us the site, the instruments and the supply you have. Our team can match transmitters, antennas and enclosures to your site." },
   },
   {
     slug: "ilab-901",
@@ -2737,7 +2737,7 @@ export const productPages = [
     ],
     measurements: {
       nav: "Measurements",
-      heading: "Thirteen measurements. Fit up to seven.",
+      heading: "Choose up to seven of thirteen sensors.",
       lede: "Each iLab 901 is fitted with the sensors your program needs. Conductivity also gives salinity and total dissolved solids.",
       columns: ["Measurement", "Method", "Range", "Resolution", "Accuracy"],
       groups: [
@@ -2869,7 +2869,7 @@ export const productPages = [
     anatomy: {
       src: img("sensor-fort-parts.jpg"),
       size: [956, 971],
-      heading: "One smooth U. Nothing facing the flow.",
+      heading: "Shaped so nothing faces the flow.",
       alt: "Sensor Fort seen from upstream: a teal U-shaped channel with a dark flexible boot at its nose, grey flexible lips along both top edges, and walls that rise at the far end into two stern blocks, where the cables leave. Five parts are numbered.",
       key: ["Flexible feather edge", "One smooth U, every corner a fillet", "Flexible lips seal the top edges", "Stern blocks: nothing spans the chase", "Cables leave above the water"],
       caption: "The SF 150 from upstream. Water runs through the U from the feather edge to the stern, and the sensors lie inside the walls.",
@@ -2911,7 +2911,7 @@ export const productPages = [
     },
     works: {
       nav: "How it works",
-      heading: "It lives in the chase, where you can see it.",
+      heading: "It sits in the manhole chase.",
       lede: "Sensor Fort lies in the chase with its stern blocks against the wall above the outgoing pipe. The flow holds it there, and stainless ballast in the walls keeps it seated. Its shape does the rest.",
       figure: {
         src: img("sensor-fort-lid.jpg"),
@@ -2999,7 +2999,7 @@ export const productPages = [
     },
     sensors: {
       nav: "Sensors",
-      heading: "Your sensors. Your network.",
+      heading: "Fits the sensors you choose.",
       lede: "Choose the sensors that suit your site and your zone. Sensor Fort holds them in the flow, and EDS can log them.",
       figure: {
         src: img("sensor-fort-stern.jpg"),
@@ -3183,7 +3183,7 @@ export const productPages = [
     ],
     scene: {
       nav: "In the manhole",
-      heading: "High in the shaft, low in the pipe.",
+      heading: "Logger in the shaft, sensor in the pipe.",
       diagram: "msfm",
       list: [
         "The meter hangs high in the shaft, on the step irons or a fixing spike",
@@ -3288,7 +3288,7 @@ export const productPages = [
       ["flowsense.html", "EDS FlowSense", "Hosted data, hydrographs, alarms and export."],
       ["open-channel-flow-calculator.html", "Open channel flow calculator", "Flow from depth and velocity, for six shapes."],
     ],
-    cta: { title: "Put an MSFM in your sewer.", lede: "Buy it, hire it, or have our crews run it for you. Tell us about your sites and we'll come back with pricing and a plan." },
+    cta: { title: "Ask us about the MSFM.", lede: "Buy it, hire it, or have our crews run it for you. Tell us about your sites and we'll come back with pricing and a plan." },
   },
   // EVO AV, from EVO AV DS 001 and BR 001 Rev E (November 2026, the datasheet
   // still a draft for review). Unlisted until EDS releases it: the page is
@@ -3482,7 +3482,7 @@ export const productPages = [
 /* FlowSense                                                           */
 /* ------------------------------------------------------------------ */
 export const flowsense = {
-  title: "The whole network. Understood.",
+  title: "Your whole sewer network, on one platform.",
   lede: "Live operations, infiltration and inflow, pump stations and calibrated hydraulic models, all on one validated record.",
   // The Network Overview under the hero, and the key figures beneath it.
   stage: {
@@ -3507,7 +3507,7 @@ export const flowsense = {
   },
   // Three products in one, and the purchase each one takes the place of.
   layers: {
-    heading: "Three products in one, and one record underneath them.",
+    heading: "Three products, one database.",
     lede: "Each layer is normally bought separately, with a spreadsheet in between. In FlowSense they share one database, one set of units and one timeline. The figure in the board paper is the reading in the chamber, and you can trace one to the other in your browser.",
     items: [
       ["activity", "Monitor", "Live fleet status, site detail, alarms, telemetry and battery health, rainfall context, and early warning of blockages weeks before a pipe surcharges.", "Replaces the logger vendor's portal"],
@@ -3523,7 +3523,7 @@ export const flowsense = {
   // copy) or `tall` (a phone beside the copy).
   tour: [
     {
-      id: "monitor", group: "Monitor", heading: "Every site, every minute. Worst first.",
+      id: "monitor", group: "Monitor", heading: "Sites that need attention, listed first.",
       lede: "The Overview opens with the sites that need attention, listed beside a map that shows where they are. Point at a row and its site is ringed on the map. Filter the map by what is wrong, then click through to the site.",
       points: [
         ["Six figures across the top", "Five open their own list. Alarms to acknowledge are kept apart from any still breaching."],
@@ -3534,7 +3534,7 @@ export const flowsense = {
       layout: "single", shots: [["network-map", "The FlowSense network map on aerial imagery, with the Layers panel narrowing it to alarms, telemetry, battery and hydraulic risk."]],
     },
     {
-      id: "forecast", heading: "Tomorrow's overflow, named today.",
+      id: "forecast", heading: "Overflows forecast before the storm.",
       lede: "FlowSense reads the rain forecast for each site against what that site did in past storms. It names the pipe the rain will take past its capacity, how many hours away that is, and how much water will have nowhere to go.",
       points: [
         ["An overflow, with its lead time", "The site forecast past capacity comes first: its peak, the hours of warning and the volume to absorb."],
@@ -3545,7 +3545,7 @@ export const flowsense = {
       layout: "single", shots: [["forecast", "The FlowSense 72-hour forecast: the site expected to overflow first, with its peak, lead time and volume, then sites with little headroom and each site's own rain trigger."]],
     },
     {
-      id: "usual", heading: "Every site, judged against its own usual.",
+      id: "usual", heading: "Each site compared with its usual pattern.",
       lede: "FlowSense compares each site's latest hour with its usual pattern for that day and time, learnt from its own record. It says plainly when a site is running above or below.",
       points: [
         ["Small departures stay quiet", "A move under 10% isn't called out, so the list isn't a wall of amber."],
@@ -3556,7 +3556,7 @@ export const flowsense = {
       layout: "single", shots: [["flow-analytics", "The FlowSense Flow Analytics page: a card for every site with its 24-hour trend, latest readings and status."]],
     },
     {
-      id: "sites", heading: "Whatever the site measures, in the form that suits it.",
+      id: "sites", heading: "One page per site, laid out for what it measures.",
       lede: "A gravity sewer, a pump station, a trade waste discharge and an overflow chamber each get one page, laid out for what that site measures. Every chart zooms, pans and exports, and the link you send a colleague opens the same view.",
       points: [
         ["A tile for each measurement", "Set against this time yesterday, with the daily volume, the hours it is based on, and the logger."],
@@ -3567,7 +3567,7 @@ export const flowsense = {
       layout: "stack", shots: [["site-page", "A FlowSense site page: the verdict against usual beside the site's name, then tiles for flow, depth, velocity and temperature."], ["site-month", "A month of flow, depth, velocity and temperature on one time axis in FlowSense, with a storm and its alarm flagged on the trace."]],
     },
     {
-      id: "fleet", heading: "The failing logger, named before it goes quiet.",
+      id: "fleet", heading: "Failing loggers flagged before they stop.",
       lede: "A monitoring program fails quietly. A battery flattens, a modem stops answering, and the quarter's report is already wrong. FlowSense watches the fleet itself, and puts what needs attention first.",
       points: [
         ["A replace-by date for every battery", "Projected from the site's own discharge trend and battery chemistry. A dying logger becomes a planned visit."],
@@ -3589,7 +3589,7 @@ export const flowsense = {
       layout: "beside", shots: [["blockage-watch", "FlowSense Blockage Watch: the sites needing a decision first, each with its score, mechanism and case, and clear sites folded below."], ["blockage-case", "A Blockage Watch case file in FlowSense: the verdict on its score ladder, the key numbers, and every night of evidence behind it."]],
     },
     {
-      id: "pump-condition", heading: "The pump that is slipping, and where to look.",
+      id: "pump-condition", heading: "Pumps that are slipping, and why.",
       lede: "PSM measures what each pump delivers on every cycle. A pump that is slipping, or running long past its usual time, is named with its likeliest cause and a drawing of the station.",
       points: [
         ["What is wrong, in words", "Here Pump 1 is delivering 72% of its rating, and its output has fallen 16% since August."],
@@ -3611,7 +3611,7 @@ export const flowsense = {
       layout: "column", shots: [["ii-figures", "The infiltration and inflow figures for one site in FlowSense: peak inflow, volume in kilolitres, percentage over dry weather flow, lag, dry weather flow and night baseline."], ["rdii-hydrograph", "An RDII hydrograph in FlowSense: measured flow in blue, the modelled dry weather baseline dashed beneath it, and the rainfall-derived inflow in red."]],
     },
     {
-      id: "data-quality", heading: "Check the instrument before you trust the number.",
+      id: "data-quality", heading: "Data checked before it's used.",
       lede: "Every figure in FlowSense rests on the record being sound. So it scores the record first, names the weak channel, and shows its working when it repairs anything.",
       points: [
         ["Depth against velocity", "Every depth and velocity pair over the window, coloured by flow. Silt, surcharge, backwater and a failing meter each leave a different shape."],
@@ -3622,7 +3622,7 @@ export const flowsense = {
       layout: "beside", shots: [["scattergraph", "A FlowSense scattergraph of depth against velocity, coloured by flow, with the correlation, ranges and sample count beneath it."], ["site-diagnostics", "FlowSense site diagnostics: operator health, telemetry and anomaly scores, with each channel's completeness, gaps and last reading."]],
     },
     {
-      id: "engineer", group: "Engineer", heading: "Severity painted onto the real network.",
+      id: "engineer", group: "Engineer", heading: "Infiltration and inflow mapped pipe by pipe.",
       lede: "FlowSense traces infiltration and inflow along the gravity network, by catchment and flow direction, and fades what rests on thin evidence. The result: a ranked list of pipes worth sending a camera down.",
       points: [
         ["Seven methods", "You choose, and the platform says where your data can't support one. One reads level alone."],
@@ -3633,7 +3633,7 @@ export const flowsense = {
       layout: "wide", shots: [["heat-map", "The FlowSense I/I heat map: severity painted along the sewer network over aerial imagery, with the inspection priority list of the pipes most likely to be sources."]],
     },
     {
-      id: "modelling", heading: "A calibrated model you keep, not a report you file.",
+      id: "modelling", heading: "Calibrated sewer models you can run again.",
       lede: "FlowSense runs calibration, validation and a dynamic wave network model as a project your engineers keep. When the question comes back next year, you run it again instead of commissioning it again.",
       points: [
         ["Every storm scored on its own", "Simulated peak within 15% below to 25% above observed, and event volume within 10% below to 20% above, to the CIWEM Code of Practice."],
@@ -3646,7 +3646,7 @@ export const flowsense = {
       layout: "single", shots: [["rtk-calibration", "A rainfall response (RTK) calibration scored in FlowSense: the fit score beside the best score available on this record, and each storm scored separately."]],
     },
     {
-      id: "reports", group: "Deliver", heading: "The board paper, from the record your operators use.",
+      id: "reports", group: "Deliver", heading: "Seven report templates, from the same record.",
       lede: "Seven templates, each written for a different reader and generated from the same validated record, under your logo. The quarterly pack stops being a fortnight of copying charts.",
       points: [
         ["A template for every reader", "Executive summary, flow totals, flow analysis, engineering diagnostic, site investigation, network performance, and pump stations."],
@@ -3657,7 +3657,7 @@ export const flowsense = {
       layout: "beside", shots: [["report-builder", "The FlowSense report builder: template, sections, sites and period, previewed before anything is exported."], ["report", "A generated FlowSense executive summary: headline figures, the network's daily volume stacked by site, and telemetry health for every site."]],
     },
     {
-      id: "ask", heading: "Ask in plain words. Then check its working.",
+      id: "ask", heading: "Ask questions in plain words, with the working shown.",
       lede: "The assistant answers from your own record, in sentences. FlowSense does the arithmetic and the assistant only writes, so every figure in an answer is matched to the data before you read it.",
       points: [
         ["Only your record", "It reads what your login can see: sites, alarms, pump stations, blockage cases, rain and logger health."],
@@ -3668,7 +3668,7 @@ export const flowsense = {
       layout: "single", shots: [["ask", "The FlowSense assistant answering which pump stations need attention and why, with a line saying every figure in the answer matches the data below it."]],
     },
     {
-      id: "field", heading: "The office and the manhole see the same thing.",
+      id: "field", heading: "Works on a phone, with field notes beside the data.",
       lede: "Your account works on a phone, with nothing to install and no second licence. What the crew finds sits beside the data it explains, where next year's engineer will find it.",
       points: [
         ["Notes with photographs", "Observation, maintenance and calibration notes, with photos and video from the phone in the crew's pocket."],
@@ -3685,7 +3685,7 @@ export const flowsense = {
   // check them after the brochure is replaced.
   psm: {
     eyebrow: "Pump Station Manager",
-    heading: "Station flow from the pumps you already run. No flow meter.",
+    heading: "Pump station flow without a flow meter.",
     lede: "A wet well fills as sewage arrives and empties as the pumps move it. So its level, the pump run states and its size make a flow record. EDS has built PSM on that idea since 1991. Today it's one of the most used tools in FlowSense.",
     shot: ["psm", "The FlowSense Pump Station Manager: the station's figures across the top, the wet well drawn to scale with its set-points, a briefing in words, and each pump's delivery against its rating on a dial."],
     pins: [
@@ -3708,7 +3708,7 @@ export const flowsense = {
     link: ["services/pump-station-monitoring.html", "Pump station monitoring by EDS"],
   },
   connect: {
-    heading: "Bring the fleet you own and the SCADA you run.",
+    heading: "Works with your loggers and SCADA.",
     lede: "Nothing here asks you to replace an instrument or start your record again. Several logger brands, two SCADA systems and a decade of spreadsheets land in one account and read as one network.",
     in: ["Your loggers, collected by EDS, from several manufacturers", "Your SCADA sends, by HTTPS push or MQTT, with nothing installed on it", "We read your system by API, on a schedule", "We collect your files from your SFTP or FTPS server", "You drop files into an SFTP folder we host for you", "Reviewed CSV import, staged and checked before it lands"],
     record: ["Field time kept, never the time it was collected", "Duplicates dropped, so anything can be safely re-sent", "All or nothing: no half loaded day, ever", "Unknown tags wait for a person to map them, not a guess"],
@@ -3730,7 +3730,7 @@ export const flowsense = {
     ],
   },
   standards: {
-    heading: "Built to the published standards, and tested against them.",
+    heading: "Every calculation cites its standard.",
     lede: "Each calculation in FlowSense cites the standard it follows, where your reviewer can read it. The list comes from the running software, so a standard nothing uses can't appear on it. Tests against the code check it on every release.",
     items: [
       ["drafting-compass", "CIWEM UDG Code of Practice (2017)", "Storm-by-storm calibration acceptance bands, and dry weather flow as a daily pattern for each type of day."],
@@ -3838,7 +3838,7 @@ export const about = {
   // one).
   sitePhoto: { photo: "crew-confined-space", alt: "Two crew in hi-vis beside an entry tripod set over an open manhole on a gravel track in bushland, with a confined space warning sign in the foreground", caption: "A crew set up for a confined space entry, with the tripod over the manhole and the warning sign out.", pos: "42% 50%" },
   field: {
-    heading: "The work, as it is.",
+    heading: "Our crews on site.",
     lede: "Sewers, chambers, cabinets and poles: the sites our crews instrument, visit and keep reporting.",
     photos: [
       { photo: "sewer-av-meter", alt: "An area velocity flow meter on a mounting band at the invert of a sewer, seen from the manhole above, with wastewater flowing over it", caption: "An area velocity flow meter in the channel of a sewer." },

@@ -1,5 +1,5 @@
 // Product models in 3D. On products/e-flow-3.html (data-model3d="eflow") the
-// "Four sensors, one unit" figure
+// "Four Sensors in One" figure
 // turns into a model the visitor can drag round, with the four numbered pins
 // riding on their sensors. Picking a sensor (a pin or its line in the key)
 // turns the model to face it and shows what that sensor sends out.

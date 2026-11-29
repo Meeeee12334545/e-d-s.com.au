@@ -724,7 +724,7 @@ const heroFacts = () => heroPanel("EDS at a glance", `<dl class="hero-facts">${C
 // Three steps, each an icon, a name and a line: [icon, name, line].
 const heroSteps = (title, steps) => heroPanel(title, `<ol class="hero-steps">${steps.map(([ic, t, d]) => `<li><span class="card-icon">${icon(ic, false)}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></li>`).join("")}</ol>`);
 
-const ctaSection = (r, { title = "Talk to the people who measure it.", lede = "Tell us about your network, site or project. A real person from our team will come back to you.", topic, product, video } = {}) => `
+const ctaSection = (r, { title = "Tell us about your project.", lede = "Tell us about your network, site or project. A real person from our team will come back to you.", topic, product, video } = {}) => `
 <section class="section dark cta${video ? " has-video" : ""}">
   ${video ? ambientVideo(video, "cta-video") : `<canvas data-flowfield aria-hidden="true"></canvas>`}
   <div class="wrap">
@@ -1759,7 +1759,7 @@ const homeBody = (r) => {
 <section class="section hm-band hm-fsband" id="flowsense">
   <div class="wrap fs-grid">
     <div>
-      <h2 class="h-lg" data-reveal>The platform behind every reading.</h2>
+      <h2 class="h-lg" data-reveal>Every site on one map, in FlowSense.</h2>
       <p class="lede" data-reveal style="--i:1">EDS FlowSense, built and supported in Australia. Every site we measure on one map, refreshed every 60 seconds.</p>
       <div class="fs-list hm-fs" role="group" aria-label="FlowSense tools" data-auto data-reveal style="--i:2">
         ${[["flame", "I/I Heat Map"], ["chart-spline", "Blockage Watch"], ["fan", "Pump Station Manager"], ["bell-ring", "Alarms that reach people"]]
@@ -1779,7 +1779,7 @@ ${citySection(r)}
 <section class="section hm-band" id="about">
   <div class="wrap hm-about">
     <div>
-      <h2 class="h-lg" data-reveal><span>Australian owned.</span> <span>Family&nbsp;founded.</span> <span>Still&nbsp;measuring.</span></h2>
+      <h2 class="h-lg" data-reveal><span>Australian owned</span> <span>and family&nbsp;founded,</span> <span>since&nbsp;1991.</span></h2>
       <p data-reveal style="--i:1">${esc(C.about.homeIntro)}</p>
       <p class="hm-offices" data-reveal style="--i:2">Crews from <a href="${r}contact.html#offices">four offices</a>: ${C.offices.map((o) => o.city).join(", ").replace(/, ([^,]+)$/, " and $1")}. One number, <a href="${site.phoneHref}">${site.phone}</a>.</p>
       <a class="link-arrow" href="${r}about.html" data-reveal style="--i:3">The EDS story ${icon("arrow-right")}</a>
@@ -2075,10 +2075,10 @@ add({
   current: "solutions",
   menuTab: "solutions",
   body: (r) => `
-${pageHero(r, { crumbs: [["Solutions"]], title: "Monitoring applied to the problem in front of you.", lede: "Instruments, crews and data from Australia's largest service contractor for water and wastewater monitoring studies.", actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r)}">Start an enquiry</a>`, visual: heroSteps("How a solution comes together", [["cpu", "Instruments", "Our own, and ranges from Detectronic, Hach, ORI and more: one of Australia's largest portfolios."], ["hard-hat", "Field crews", "Installed, maintained and calibrated by trained EDS crews from four offices."], ["chart-line", "Data you can act on", "Delivered to FlowSense, your SCADA system or a report."]]) })}
+${pageHero(r, { crumbs: [["Solutions"]], title: "Monitoring matched to your problem.", lede: "Instruments, crews and data from Australia's largest service contractor for water and wastewater monitoring studies.", actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r)}">Start an enquiry</a>`, visual: heroSteps("How a solution comes together", [["cpu", "Instruments", "Our own, and ranges from Detectronic, Hach, ORI and more: one of Australia's largest portfolios."], ["hard-hat", "Field crews", "Installed, maintained and calibrated by trained EDS crews from four offices."], ["chart-line", "Data you can act on", "Delivered to FlowSense, your SCADA system or a report."]]) })}
 <section class="section alt proof-band" aria-label="Why EDS"><div class="wrap">${proofRow()}</div></section>
 <section class="section"><div class="wrap">
-  <div class="section-head"><h2 class="h-lg" data-reveal>Start with the problem you are solving.</h2><p class="lede" data-reveal style="--i:1">Each solution page sets out what we look for, how we measure it, and the instruments and crews we bring.</p></div>
+  <div class="section-head"><h2 class="h-lg" data-reveal>Choose the problem you're solving.</h2><p class="lede" data-reveal style="--i:1">Each solution page sets out what we look for, how we measure it, and the instruments and crews we bring.</p></div>
   <div class="grid c3">
   ${C.solutions.map((s, n) => {
     // Each card shows the photograph its page opens with, or `cardPhoto`
@@ -2105,7 +2105,7 @@ ${pageHero(r, { crumbs: [["Solutions", "solutions/index.html"], [s.title]], titl
 <div class="secbar-scope">${sectionBar(r, s)}
 ${detailBody(r, s, {
   related: [["Solutions", solLinks(r, s.related)], ["Services", svcLinks(r, C.services.filter((x) => x.solutions?.includes(s.slug)).map((x) => x.slug))], ["Instruments We Use", brandLinks(r, s.productLinks)]],
-  demo: s.widget === "eas" ? `<section class="section dark band" id="asset-score"><div class="wrap"><div class="section-head"><h2 class="h-lg" data-reveal>One score, watched around the clock.</h2></div>${easDemo()}</div></section>` : "",
+  demo: s.widget === "eas" ? `<section class="section dark band" id="asset-score"><div class="wrap"><div class="section-head"><h2 class="h-lg" data-reveal>Try the EDS Asset Score.</h2></div>${easDemo()}</div></section>` : "",
 })}</div>
 ${ctaSection(r, { topic: s.title })}`,
   });
@@ -2130,7 +2130,7 @@ add({
       <div class="cat-group" role="group" aria-labelledby="cat-h-docs" data-cat-filter="docs"><p class="cat-h" id="cat-h-docs">Documents</p><ul>${opt("", "Any", products.length)}${opt("1", "Datasheet or manual", products.filter((p) => (p.docs || []).length || (p.brand.docs || []).length).length)}</ul></div>
     </aside>`;
     return `
-${pageHero(r, { crumbs: [["Products"]], title: "Instruments built for the field, backed by the people who use them.", compact: true, after: `
+${pageHero(r, { crumbs: [["Products"]], title: "Instruments we supply, install and service.", compact: true, after: `
     <div class="finder-bar" id="finder" data-reveal style="--i:2">
       <label class="finder-search">${icon("search", false)}<input type="search" placeholder="Try “flow”, “Hach” or “level”" aria-label="Search ${products.length} instruments by name, range or what they measure" autocomplete="off" spellcheck="false"></label>
       <p class="finder-live" hidden><span data-finder-live></span> <a class="link-arrow" href="#instruments">See them ${icon("arrow-right")}</a></p>
@@ -2248,7 +2248,7 @@ ${pageHero(r, { crumbs: [["Products", "products/index.html"], ["Detectronic", "p
   </aside>
 </div></section>
 ${specBand("LIDoTT Alarm", alarmSpecs(C.lidott.specs), C.lidott.datasheet, " alt")}
-${ctaSection(r, { title: "Deploy LIDoTT Alarm across your network.", lede: "Simple to install and zero maintenance by design. Ask us for pricing and a deployment plan.", topic: "Product pricing", product: "LIDoTT Alarm (Detectronic)" })}`,
+${ctaSection(r, { title: "Ask us about LIDoTT Alarm.", lede: "Simple to install and zero maintenance by design. Ask us for pricing and a deployment plan.", topic: "Product pricing", product: "LIDoTT Alarm (Detectronic)" })}`,
 });
 
 add({
@@ -2272,7 +2272,7 @@ ${pageHero(r, { crumbs: [["Products", "products/index.html"], ["Detectronic", "p
 </div></section>
 ${C.alarm2.scene ? `<section class="section band alt" id="in-place"><div class="wrap">${figBand(C.alarm2.scene)}</div></section>` : ""}
 ${specBand("Alarm2", alarmSpecs(C.alarm2.specs), C.alarm2.datasheet, C.alarm2.scene ? "" : " alt")}
-${ctaSection(r, { title: "Deploy Alarm2 across your network.", lede: "Tell us about your sites and how you want to be alerted. We'll come back with pricing and support.", topic: "Product pricing", product: "Alarm2 (Detectronic)" })}`,
+${ctaSection(r, { title: "Ask us about Alarm2.", lede: "Tell us about your sites and how you want to be alerted. We'll come back with pricing and support.", topic: "Product pricing", product: "Alarm2 (Detectronic)" })}`,
 });
 
 /* ---- EDS instruments with a page of their own ---- */
@@ -2831,7 +2831,7 @@ ${second.map(fsStop).join("")}
     ${FS.docs.map((d, n) => `<li data-reveal style="--i:${n}"><a href="${d.href}" rel="noopener"><span class="card-icon">${icon("file-text")}</span><span>${esc(d.label)}<small>${esc(d.note)}</small><em>${docType(d.href)} · ${docSize(docFile(d.href))}</em></span>${icon("download")}</a></li>`).join("")}
   </ul>
 </div></section>
-${ctaSection(r, { title: "See it on your own network.", lede: "Book a live demonstration on your own sites, and bring your hardest question about how a figure was calculated. We'll show you the working behind every number on the screen.", topic: "EDS FlowSense" })}`;
+${ctaSection(r, { title: "Book a demonstration.", lede: "Book a live demonstration on your own sites, and bring your hardest question about how a figure was calculated. We'll show you the working behind every number on the screen.", topic: "EDS FlowSense" })}`;
   },
 });
 
@@ -2865,7 +2865,7 @@ ${aboutBar(r)}
   </aside>
 </div>
 <div class="wrap"><div class="about-industries" id="industries">
-  <div class="about-block"><h2 class="h-md" data-reveal>Built for critical infrastructure.</h2><p data-reveal style="--i:1">Government, utilities and industry have relied on EDS for operational monitoring for more than thirty years.</p></div>
+  <div class="about-block"><h2 class="h-md" data-reveal>Who we work for.</h2><p data-reveal style="--i:1">Government, utilities and industry have relied on EDS for operational monitoring for more than thirty years.</p></div>
   <ul class="mini-grid" data-reveal style="--i:1">
     ${C.industries.map(([ic, t, d]) => `<li><span class="card-icon">${icon(ic)}</span><span><b>${t}</b><span>${d}</span></span></li>`).join("")}
   </ul>
@@ -3251,7 +3251,7 @@ add({
   current: "contact",
   scripts: ["widgets.js"],
   body: (r) => `
-${pageHero(r, { crumbs: [["Contact"]], title: "Give us a call or drop in. We'd love to hear about your project.", lede: `${site.hours}, with one number for every state.`, visual: heroPanel("Quickest ways to reach us", `
+${pageHero(r, { crumbs: [["Contact"]], title: "Call us, email us or drop in.", lede: `${site.hours}, with one number for every state.`, visual: heroPanel("Quickest ways to reach us", `
   <a class="hero-call" href="${site.phoneHref}">${icon("phone")}<span><small>Call from anywhere in Australia</small><b>${site.phone}</b></span></a>
   <ul class="hero-links">
     <li><a href="#enquiry">${icon("message-square-text")}<span>Start an enquiry</span>${icon("arrow-down")}</a></li>
@@ -3297,7 +3297,7 @@ add({
   description: "This page could not be found.",
   current: "",
   body: (r) => `
-${pageHero(r, { crumbs: [["Page not found"]], title: "This pipe leads nowhere.", lede: "The page you were looking for has moved or no longer exists. Search for it, or try one of these instead.", actions: `<button class="btn btn-primary btn-lg" type="button" data-search-open>${icon("search")} Search the site</button><a class="btn btn-ghost btn-lg" href="${r}index.html">Home</a>`, after: `<div class="range-grid nf-grid" data-reveal style="--i:3">${[["Services", "services/index.html", `${C.services.length} services, in four groups`], ["Products", "products/index.html", `All ${products.length} instruments`], ["FlowSense", "flowsense.html", "The platform behind every reading"], ["Resources", "resources.html", "White papers, downloads and support"]].map(([t, h, s]) => `<a class="range-link" href="${r}${h}"><span><b>${t}</b><small>${s}</small></span><span class="go" aria-hidden="true">${icon("arrow-right", false)}</span></a>`).join("")}</div>` })}`,
+${pageHero(r, { crumbs: [["Page not found"]], title: "Page not found.", lede: "The page you were looking for has moved or no longer exists. Search for it, or try one of these instead.", actions: `<button class="btn btn-primary btn-lg" type="button" data-search-open>${icon("search")} Search the site</button><a class="btn btn-ghost btn-lg" href="${r}index.html">Home</a>`, after: `<div class="range-grid nf-grid" data-reveal style="--i:3">${[["Services", "services/index.html", `${C.services.length} services, in four groups`], ["Products", "products/index.html", `All ${products.length} instruments`], ["FlowSense", "flowsense.html", "The platform behind every reading"], ["Resources", "resources.html", "White papers, downloads and support"]].map(([t, h, s]) => `<a class="range-link" href="${r}${h}"><span><b>${t}</b><small>${s}</small></span><span class="go" aria-hidden="true">${icon("arrow-right", false)}</span></a>`).join("")}</div>` })}`,
 });
 
 /* ---- client project pages ---- */
@@ -3416,7 +3416,7 @@ function searchIndex() {
   put("Pages", C.flowCalc.title, C.flowCalc.card, "open-channel-flow-calculator.html", { i: "calculator", b: text(C.flowCalc.shapes.map((x) => x.name), C.flowCalc.method.items, "calculator flow rate discharge depth velocity area velocity partially part full pipe sewer culvert wetted area perimeter hydraulic radius froude litres per second") });
   put("Pages", "Contact EDS", `${site.hours}. ${site.phone} from anywhere in Australia.`, "contact.html", { i: "messages-square", b: text(site.address, "enquiry form quote") });
   put("Pages", "All services", "Specialised services for water and wastewater networks.", "services/index.html", { i: "layout-grid" });
-  put("Pages", "All solutions", "Monitoring applied to the problem in front of you.", "solutions/index.html", { i: "layout-grid" });
+  put("Pages", "All solutions", "Monitoring matched to your problem.", "solutions/index.html", { i: "layout-grid" });
   put("Pages", "Home", site.tagline, "index.html", { i: "house" });
   put("Pages", "Privacy policy", "How EDS handles personal information.", "privacy.html", { i: "lock" });
   for (const p of C.papers) put("Documents", p.title, [p.kind || "White paper", p.date].filter((x, i, a) => x && a.indexOf(x) === i).join(" · "), plain(p.href), { i: "file-text", d: 1, b: p.text });
