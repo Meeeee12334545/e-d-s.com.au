@@ -99,6 +99,50 @@ async function start() {
   holder.position.copy(M.centre).add(new THREE.Vector3(0.5, 0, 0)).multiplyScalar(-1);   // a touch right of the body, to balance the cable rising beside it
   shadow.scale.set(M.radius * 1.9, M.radius * 0.55, 1);
   shadow.position.set(0, -M.radius * 0.8, -0.5);
+  shadow.material.opacity = 0.45;   // a faint ambient pool; the contact shadow below carries the shape
+  // A contact shadow, as in a product shot: each frame the sensor's outline seen
+  // from above is drawn into a small texture and blurred, and that lies under
+  // the sensor, so the shadow has its shape and turns with it
+  const SS = 512, CW = M.radius * 1.4, CD = M.radius * 0.9;   // with room round the outline, so the blur never meets an edge
+  const rtA = new THREE.WebGLRenderTarget(SS, SS), rtB = new THREE.WebGLRenderTarget(SS, SS);
+  const topCam = new THREE.OrthographicCamera(-CW, CW, CD * 1.8, -CD * 1.8, 0.1, 40);   // drawn deeper than the plane, so the shadow is foreshortened front to back and stays on the canvas
+  topCam.up.set(0, 0, -1);
+  const silhouette = new THREE.MeshBasicMaterial({ color: 0xffffff });   // white: an alpha map reads the green channel
+  const blur = new THREE.ShaderMaterial({
+    uniforms: { tex: { value: null }, dir: { value: new THREE.Vector2() } },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: "uniform sampler2D tex; uniform vec2 dir; varying vec2 vUv; void main(){ float w[5]; w[0]=0.227027; w[1]=0.1945946; w[2]=0.1216216; w[3]=0.054054; w[4]=0.016216; vec4 c = texture2D(tex, vUv) * w[0]; for (int i = 1; i < 5; i++) { c += texture2D(tex, vUv + dir * float(i)) * w[i]; c += texture2D(tex, vUv - dir * float(i)) * w[i]; } gl_FragColor = c; }",
+    depthTest: false, depthWrite: false,
+  });
+  const quadScene = new THREE.Scene(), quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blur));
+  const contact = new THREE.Mesh(new THREE.PlaneGeometry(CW * 2, CD * 2), new THREE.MeshBasicMaterial({ color: 0x0e1716, transparent: true, opacity: 0.2, depthWrite: false }));
+  contact.material.alphaMap = rtA.texture;   // the silhouette's coverage is the shadow
+  contact.rotation.x = -Math.PI / 2 + 0.16;   // a floor seen from near eye level, so it lies flat
+  scene.add(contact);
+  const clearColour = new THREE.Color();
+  function drawContact() {
+    contact.position.set(panX, panY - M.radius * 0.74, -0.5);
+    topCam.position.set(panX, 20, 0); topCam.lookAt(panX, 0, 0);
+    const hidden = [shadow, contact, ...Object.values(M.beams)].map((o) => [o, o.visible]);
+    hidden.forEach(([o]) => { o.visible = false; });
+    renderer.getClearColor(clearColour); const alpha = renderer.getClearAlpha();
+    renderer.setClearColor(0x000000, 0);
+    scene.overrideMaterial = silhouette;
+    renderer.shadowMap.autoUpdate = false;   // the outline needs no shadows: don't redraw the shadow maps for it
+    renderer.setRenderTarget(rtA); renderer.clear(); renderer.render(scene, topCam);
+    scene.overrideMaterial = null;
+    for (const spread of [3, 6, 11]) {   // widening passes: a soft, deep blur from a cheap kernel
+      blur.uniforms.tex.value = rtA.texture; blur.uniforms.dir.value.set(spread / SS, 0);
+      renderer.setRenderTarget(rtB); renderer.render(quadScene, quadCam);
+      blur.uniforms.tex.value = rtB.texture; blur.uniforms.dir.value.set(0, spread / SS);
+      renderer.setRenderTarget(rtA); renderer.render(quadScene, quadCam);
+    }
+    renderer.setRenderTarget(null);
+    renderer.shadowMap.autoUpdate = true;
+    renderer.setClearColor(clearColour, alpha);
+    hidden.forEach(([o, v]) => { o.visible = v; });
+  }
 
   // Views, as [pitch, yaw]: how the model sits by default and to face each sensor
   const VIEWS = { 0: [-0.16, 0.42], 1: [-0.45, 0.7], 2: [-0.9, 0.3], 3: [-0.22, 0.82], 4: [-0.95, -0.4] };
@@ -205,6 +249,7 @@ async function start() {
       if (b.visible) b.userData.update(b.userData.w, beamT);
     }
 
+    drawContact();
     renderer.render(scene, camera);
     placePins();
     if (visible && !dead && !document.hidden) raf = requestAnimationFrame(tick);
@@ -364,8 +409,9 @@ function buildModel(THREE) {
   const lid = new THREE.MeshPhysicalMaterial({ color: 0x1f2124, map: grain.tone, roughness: 0.48, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4, normalMap: grain.normal, normalScale: new THREE.Vector2(0.14, 0.14), roughnessMap: grain.rough , clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.35, 0.35) });
   const face = new THREE.MeshStandardMaterial({ color: 0x4a4f53, roughness: 0.7, metalness: 0 });
   const dome = new THREE.MeshPhysicalMaterial({ color: 0x0f1011, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xd2a94f, roughness: 0.28, metalness: 1 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0xb9bec2, roughness: 0.3, metalness: 1 });
+  // Brushed: the highlight stretches along the grain, as on real plated and machined parts
+  const gold = new THREE.MeshPhysicalMaterial({ color: 0xd2a94f, roughness: 0.3, metalness: 1, anisotropy: 0.7, anisotropyRotation: Math.PI / 2 });
+  const steel = new THREE.MeshPhysicalMaterial({ color: 0xb9bec2, roughness: 0.28, metalness: 1, anisotropy: 0.6 });
   const darkSteel = new THREE.MeshStandardMaterial({ color: 0x5a5f63, roughness: 0.35, metalness: 1 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.72, normalMap: grain.normal, normalScale: new THREE.Vector2(0.3, 0.3) });
 
@@ -521,7 +567,7 @@ function buildModel(THREE) {
   const mouldPlate = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), mouldMat);
   mouldPlate.position.set(1.65, -1.25, -zFace - 0.003); mouldPlate.rotation.y = Math.PI;
   group.add(mouldPlate);
-  const label = new THREE.Mesh(lgeo, [new THREE.MeshPhysicalMaterial({ map: labelTex, roughness: 0.42, metalness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.25, clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.15, 0.15) }), new THREE.MeshStandardMaterial({ color: 0xb9bdbd, roughness: 0.5 })]);
+  const label = new THREE.Mesh(lgeo, [new THREE.MeshPhysicalMaterial({ map: labelTex, roughness: 0.42, metalness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.25, clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.15, 0.15), normalMap: grain.normal, normalScale: new THREE.Vector2(0.06, 0.06) }), new THREE.MeshStandardMaterial({ color: 0xb9bdbd, roughness: 0.5 })]);
   label.position.z = zFace + 0.001; label.receiveShadow = label.castShadow = true;
   group.add(label);
   const labelReady = drawLabel(labelCanvas, (1.0 - lab.x0) / (lab.x1 - lab.x0)).then(() => { labelTex.needsUpdate = true; });
