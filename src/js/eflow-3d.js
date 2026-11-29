@@ -96,7 +96,7 @@ async function start() {
   spin.add(holder); pivot.add(spin); scene.add(pivot);
   const M = buildModel(THREE);
   holder.add(M.group);
-  holder.position.copy(M.centre).multiplyScalar(-1);
+  holder.position.copy(M.centre).add(new THREE.Vector3(0.5, 0, 0)).multiplyScalar(-1);   // a touch right of the body, to balance the cable rising beside it
   shadow.scale.set(M.radius * 1.9, M.radius * 0.55, 1);
   shadow.position.set(0, -M.radius * 0.8, -0.5);
 
@@ -141,7 +141,7 @@ async function start() {
     camera.setViewOffset(W, H, W / 2 - sx, H / 2 - sy, W, H);
     // On-screen diameter of the body's sphere, from the stage's width alone, so the
     // model is the same size in any window of the same width, whatever its height
-    const fitPx = s.width * (s.width < 700 ? 1.05 : 0.7);
+    const fitPx = s.width * (s.width < 700 ? 0.86 : 0.7);
     baseDist = (M.radius * H) / (fitPx * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     camera.updateProjectionMatrix();
     wake();
@@ -476,23 +476,27 @@ function buildModel(THREE) {
   const boot = [];
   for (let i = 0; i <= 240; i++) { const t = i / 240; boot.push(new THREE.Vector2(0.26 + (0.16 - 0.26) * t + 0.028 * Math.max(0, Math.sin(t * Math.PI * 18)), t * 1.05)); }
   const bootM = add(along(new THREE.LatheGeometry(boot, 64)), rubber); bootM.position.set(gx + 0.46, gy, 0);
-  const cablePath = new THREE.CatmullRomCurve3([[gx + 1.4, gy], [gx + 2.0, gy + 0.05], [gx + 2.5, gy + 0.35], [gx + 2.75, gy + 1.0], [gx + 2.85, gy + 1.9]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
-  const fade = document.createElement("canvas"); fade.width = 256; fade.height = 1;
-  const fc = fade.getContext("2d"), fg = fc.createLinearGradient(0, 0, 256, 0);
-  fg.addColorStop(0, "#fff"); fg.addColorStop(0.55, "#fff"); fg.addColorStop(1, "#000");
-  fc.fillStyle = fg; fc.fillRect(0, 0, 256, 1);
+  // The cable as installed: out of the boot, a smooth bend, then straight up
+  // past the lid towards the logger at the top of the manhole. It thins out
+  // softly above the sensor, well before the edge of the canvas
+  const cablePath = new THREE.CatmullRomCurve3([
+    [gx + 1.38, gy, 0], [gx + 1.78, gy + 0.06, 0], [gx + 2.08, gy + 0.32, 0], [gx + 2.22, gy + 0.8, 0], [gx + 2.26, gy + 1.6, 0], [gx + 2.27, gy + 2.6, 0], [gx + 2.28, gy + 3.7, 0],
+  ].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+  const fade = document.createElement("canvas"); fade.width = 512; fade.height = 1;
+  const fc = fade.getContext("2d"), fg = fc.createLinearGradient(0, 0, 512, 0);
+  for (let k = 0; k <= 10; k++) { const t = k / 10, a = t < 0.5 ? 1 : 1 - Math.pow((t - 0.5) / 0.5, 1.4); fg.addColorStop(t, `rgb(${Math.round(a * 255)},${Math.round(a * 255)},${Math.round(a * 255)})`); }
+  fc.fillStyle = fg; fc.fillRect(0, 0, 512, 1);
   const print = document.createElement("canvas"); print.width = 2048; print.height = 64;
   const pc = print.getContext("2d");
   pc.fillStyle = "#151617"; pc.fillRect(0, 0, 2048, 64);
-  pc.fillStyle = "#6d7173"; pc.font = '600 22px "Helvetica Neue", Arial, sans-serif'; pc.textBaseline = "middle";
-  for (let i = 0; i < 4; i++) pc.fillText("EDS  E-FLOW 3  SENSOR CABLE  PUR", 40 + i * 520, 32);
+  pc.fillStyle = "#3f4345"; pc.font = '600 18px "Helvetica Neue", Arial, sans-serif'; pc.textBaseline = "middle";
+  for (let i = 0; i < 4; i++) pc.fillText("EDS  E-FLOW 3  SENSOR CABLE", 40 + i * 520, 32);
   const printTex = new THREE.CanvasTexture(print); printTex.colorSpace = THREE.SRGBColorSpace; printTex.anisotropy = 16;
-  printTex.wrapS = printTex.wrapT = THREE.RepeatWrapping; printTex.repeat.set(1, 1);
-  const cableMat = new THREE.MeshPhysicalMaterial({ map: printTex, roughness: 0.5, sheen: 0.4, sheenRoughness: 0.6, sheenColor: 0x555a5e, alphaMap: new THREE.CanvasTexture(fade), transparent: true });
-  const cable = new THREE.Mesh(new THREE.TubeGeometry(cablePath, 160, 0.14, 32), cableMat);
-  group.add(cable);
-  const cableStart = add(along(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 32)), new THREE.MeshStandardMaterial({ color: 0x111213, roughness: 0.55 })); cableStart.position.set(gx + 1.4, gy, 0);
-
+  printTex.wrapS = printTex.wrapT = THREE.RepeatWrapping; printTex.repeat.set(2, 1);
+  const cableMat = new THREE.MeshPhysicalMaterial({ map: printTex, roughness: 0.5, sheen: 0.4, sheenRoughness: 0.6, sheenColor: 0x555a5e, alphaMap: new THREE.CanvasTexture(fade), transparent: true, depthWrite: false });
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(cablePath, 240, 0.14, 32), cableMat);
+  cable.castShadow = true; group.add(cable);
+  const cableStart = add(along(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 32)), new THREE.MeshPhysicalMaterial({ map: printTex, roughness: 0.5 })); cableStart.position.set(gx + 1.4, gy, 0);
   // The label on the labelled side, its upstream edge cut parallel to the slope
   const lab = { x0: -0.35, x1: 2.95, y0: -2.18, y1: -0.82 };
   const lshape = roundedPoly(THREE, [[[lab.x0, lab.y1], 0.05], [[lab.x1, lab.y1], 0.06], [[lab.x1, lab.y0], 0.06], [[1.0, lab.y0], 0.05]]);
