@@ -3399,16 +3399,16 @@ export const productPages = [
     system: {
       nav: "System",
       heading: "From the sewer to your desk.",
-      lede: "EVO AV does its own sums in the manhole. An EDS logger reads it over RS485 and sends the data by cellular to FlowSense. Or wire it to your own RTU, PLC or SCADA host.",
+      lede: "EVO AV does its own sums in the manhole. A Hawk logger reads it over RS485 and sends the data by cellular to FlowSense. Once EMS-Flow has set it up, any RS485 logger or RTU can read it too.",
       nodes: [
         { kind: "product", name: "EVO AV", line: "Velocity, depth, flow, temperature and optional conductivity, on the invert", image: img("evo-av.png") },
-        { kind: "product tall", name: "EDS data logger", line: "Powers and reads the sensor, and sends the data over cellular", image: img("hawk.png") },
+        { kind: "product tall", name: "Hawk 4G logger", line: "Powers and reads the sensor, and sends the data over cellular", image: img("hawk.png") },
         { kind: "screen", name: "EDS FlowSense", line: "Data, hydrographs, alarms, auditing, export and API", shot: "overview" },
         { kind: "team", name: "Your team", line: "Engineers, operators, modelling and reporting" },
       ],
       links: ["RS485 Modbus", "Cellular", "Web and API"],
       alt: "The FlowSense network overview screen, with alarms, a site list and a map of the network",
-      ems: ["EMS-Flow", "connects directly to the sensor for setup, datum, site profiling and live readings."],
+      ems: ["EMS-Flow", "on Windows or Mac, connects directly to the sensor for setup, datum, site profiling and live readings."],
       caption: "Open by design: there's no proprietary link between the sensor and the logger, and no licence fees. EVO AV connects to any instrument with an RS485 Modbus input.",
     },
     fitting: {
@@ -3419,7 +3419,7 @@ export const productPages = [
         ["1. Mount", "Bolt it from underneath to the plate or ring, fix it on the centreline facing upstream, and seal the toe to the pipe."],
         ["2. Route the cable", "Lead it across the flow and flat along the band, then up the manhole wall in conduit, with some slack at the sensor."],
         ["3. Connect", "Power on red and black, RS485 on blue and green. Keep the vent tube open to air, dry and pointing down."],
-        ["4. Set up", "Connect EMS-Flow to the sensor, pick the channel shape, and enter its size, the installation height and the averaging period."],
+        ["4. Set up", "Connect EMS-Flow (Windows or Mac) to the sensor, pick the channel shape, and enter its size, the installation height and the averaging period."],
         ["5. Profile the site", "Run the site profile in EMS-Flow so the readings match the site's hydraulics. Where there's silt, set a silt offset."],
         ["6. Verify", "Check depth against a staff gauge at low and high flow, confirm velocity on site, and keep the readings with the site record."],
       ],
@@ -3453,7 +3453,8 @@ export const productPages = [
         ["Data format", "32-bit IEEE 754 float, big endian, two registers per value"],
         ["Cable run", "Up to 200 m on shielded twisted pair"],
         ["Open access", "No proprietary link and no licensing fees"],
-        ["Commissioning", "EMS-Flow, connected directly to the sensor"],
+        ["Setup", "EMS-Flow on Windows or Mac, connected directly to the sensor"],
+        ["Loggers", "Hawk 4G, or any RS485 logger or RTU once set up in EMS-Flow"],
       ]],
       ["Mechanical and Environmental", [
         ["Dimensions", "218 × 79 × 37 mm, plus the cable elbow"],
