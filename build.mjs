@@ -67,6 +67,10 @@ const typeOf = (id) => C.productTypes.find((t) => t.id === id);
 // groups are headed with a prompt ("Select Your Technology") rather than a
 // name, so those products have no `range` to show.
 const NAMELESS = new Set(["Select Your Technology", "Product Range", "The Analyser"]);
+// Product pages marked `unlisted` (built but not yet released) stay out of the
+// menu, search and llms.txt; layout() gives them noindex and the sitemap and
+// IndexNow leave them out, so only someone with the address finds them.
+const listedPages = C.productPages.filter((pg) => !pg.unlisted);
 const products = C.brands.flatMap((b) => b.groups.flatMap((g) => g.items.map((p) => ({ ...p, id: slugify(p.name), brand: b, group: g.name, range: NAMELESS.has(g.name) ? "" : g.name }))));
 
 // Links to the enquiry form with the topic (and product, and way of working)
@@ -282,7 +286,7 @@ function header(r, current, menuTab, file) {
         </div>
       </div>`;
   const pRanges = C.brands.map((b) => ({ href: `products/${b.slug}.html`, icon: b.icon, label: b.name, desc: b.tag }));
-  const pInstruments = [...C.productPages.map((pg) => ({ href: `products/${pg.slug}.html`, icon: pg.icon, label: pg.name, desc: pg.tag })), { href: "products/lidott-alarm.html", icon: "bell", label: "LIDoTT Alarm", desc: C.lidott.tag }, { href: "products/alarm2.html", icon: "bell-ring", label: "Alarm2", desc: C.alarm2.tag }];
+  const pInstruments = [...listedPages.map((pg) => ({ href: `products/${pg.slug}.html`, icon: pg.icon, label: pg.name, desc: pg.tag })), { href: "products/lidott-alarm.html", icon: "bell", label: "LIDoTT Alarm", desc: C.lidott.tag }, { href: "products/alarm2.html", icon: "bell-ring", label: "Alarm2", desc: C.alarm2.tag }];
   const productsMenu = `
       <div class="nav-item has-mega">
         ${navSplit("Products", "products/index.html", ["products"])}
@@ -2303,6 +2307,12 @@ const measureBand = (m) => `${bandHead(m)}
 const applicationsBand = (a) => `<div class="section-head"><h2 class="h-lg" data-reveal>${esc(a.heading)}</h2></div>
   <div class="grid c4">${a.items.map(([ic, t, d], i) => `<div class="card holder" data-reveal style="--i:${i}"><span class="card-icon">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("")}</div>`;
 
+// A band of pictures cut from a product's own documents, with the points they
+// make and a note under them (EVO AV's `streamline`, `measure` and `fitting`).
+const shotsBand = (b) => `${bandHead(b)}${(b.figures || []).map((f) => sfShot(f, { wide: true })).join("")}
+  <ul class="deliv n${b.items.length}${b.figures ? " sf-gap" : ""}">${b.items.map(([t, d], n) => `<li data-reveal style="--i:${n % 3}"><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ul>
+  ${b.note ? `<p class="sf-note" data-reveal><b>${esc(b.note[0])}</b> ${esc(b.note[1])}</p>` : ""}`;
+
 /* ---- Sensor Fort: the case for the mount, in its own pictures ---- */
 // The renders are cut from EDS's Sensor Fort brochure by tools/sensor_fort.py,
 // numbered call-outs and all; the page sets the key to each as text (sfShot).
@@ -2426,9 +2436,9 @@ const questionsBand = (q) => `<div class="split-band">${bandHead(q)}<div data-re
 // The product shot with its sensors numbered, and a key in their pairs
 // (`anatomy`): beside the opening text, under it.
 const anatomyFigure = (a, src) => `
-<figure class="anat"${a.model ? " data-model3d" : ""} data-reveal>
+<figure class="anat"${a.model ? ` data-model3d="${a.model === true ? "eflow" : a.model}"` : ""} data-reveal>
   ${a.model ? `<h2 class="h-lg anat-h">${esc(a.heading)}</h2>${a.lede ? `<p class="lede anat-lede">${esc(a.lede)}</p>` : ""}` : `<p class="anat-h">${esc(a.heading)}</p>`}
-  <div class="anat-plate"><div class="anat-img"><img src="${src}" alt="${esc(a.alt)}" width="963" height="471" loading="lazy">${a.pairs.flatMap(([pair, , items]) => items.map(([n, , , x, y]) => `<span class="anat-pin ${pair}" style="--x:${x};--y:${y}" aria-hidden="true">${n}</span>`)).join("")}</div></div>
+  <div class="anat-plate"><div class="anat-img"><img src="${src}" alt="${esc(a.alt)}" width="${(a.size || [963])[0]}" height="${(a.size || [, 471])[1]}" loading="lazy">${a.pairs.flatMap(([pair, , items]) => items.map(([n, , , x, y]) => `<span class="anat-pin ${pair}" style="--x:${x};--y:${y}" aria-hidden="true">${n}</span>`)).join("")}</div></div>
   <div class="anat-key">${a.pairs.map(([pair, label, items]) => `<div class="anat-pair ${pair}"><p>${esc(label)}</p><ol>${items.map(([n, t, d]) => `<li><span class="anat-n" aria-hidden="true">${n}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></li>`).join("")}</ol></div>`).join("")}</div>
   <figcaption>${esc(a.caption)}</figcaption>
 </figure>`;
@@ -2568,6 +2578,7 @@ for (const pg of C.productPages) {
   const specs = pg.built ? pg.specs.map(([g, rows], i) => [g, i === originAt ? [...rows, ["Origin", b.tag]] : rows]) : pg.specs;
   const pricing = { topic: "Product pricing", product: `${pg.name} (${b.name})` };
   const datasheet = pg.docs.find((d) => d.label === "Datasheet");
+  const listed = products.find((p) => p.href === `products/${pg.slug}.html`);   // an unlisted page has no card in a range, so no quote button
   // optional bands between the overview (white) and the specifications: the
   // light ones alternate grey and white, and the demo sits on the deep teal
   const extra = [
@@ -2581,6 +2592,8 @@ for (const pg of C.productPages) {
     pg.sensors && ["sensors", pg.sensors.nav, sensorsBand(pg.sensors)],
     pg.measurements && ["measurements", pg.measurements.nav, measureBand(pg.measurements)],
     pg.modes && ["how-it-measures", pg.modes.nav, diagramBand(pg.modes)],
+    pg.streamline && ["stays-clear", pg.streamline.nav, shotsBand(pg.streamline)],
+    pg.measure && ["how-it-measures", pg.measure.nav, shotsBand(pg.measure)],
     pg.demo && ["changeover", pg.demo.nav, `<div class="section-head"><h2 class="h-lg" data-reveal>${esc(pg.demo.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(pg.demo.lede)}</p></div>${eflowDemo()}`, "dark"],
     pg.why && ["why-e-flow-3", pg.why.nav, whyBand(pg.why)],
     pg.accuracy && ["accuracy", pg.accuracy.nav, accuracyBand(pg.accuracy)],
@@ -2590,6 +2603,7 @@ for (const pg of C.productPages) {
     pg.terminals && ["connections", "", terminalBand(pg.terminals)],
     pg.applications && ["applications", pg.applications.nav || "", applicationsBand(pg.applications)],
     pg.system && ["system", pg.system.nav, systemBand(pg.system)],
+    pg.fitting && ["installation", pg.fitting.nav, shotsBand(pg.fitting)],
     pg.faq && ["questions", pg.faq.nav, questionsBand(pg.faq), "", "band-split"],
   ].filter(Boolean);
   let light = 0;
@@ -2604,12 +2618,13 @@ for (const pg of C.productPages) {
 </div></nav>` : "";
   add({
     file: `products/${pg.slug}.html`,
+    unlisted: pg.unlisted,
     title: pg.title,
     description: pg.description,
     current: "products",
     scripts: [...(pg.demo ? ["widgets.js"] : pg.problem?.answer.figure ? ["sensor-fort.js"] : []), ...(pg.anatomy?.model ? ["module:eflow-3d.js"] : [])],
     body: (r) => `
-${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products/${b.slug}.html`], [pg.name]], iconName: pg.icon, eyebrow: pg.tag, title: pg.name, lede: pg.lede, patent: pg.patent, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${quoteBtn(quoteItem(products.find((p) => p.href === `products/${pg.slug}.html`)), "btn-lg")}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`, visual: pg.hero ? eflowHero(pg) : heroProduct(pg.image, pg.name, pg.heroCaption || (pg.built ? b.tag : ""), pg.heroShape || (pg.heroCaption ? "wide" : "")) })}
+${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products/${b.slug}.html`], [pg.name]], iconName: pg.icon, eyebrow: pg.tag, title: pg.name, lede: pg.lede, patent: pg.patent, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${listed ? quoteBtn(quoteItem(listed), "btn-lg") : ""}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`, visual: pg.hero ? eflowHero(pg) : heroProduct(pg.image, pg.name, pg.heroCaption || (pg.built ? b.tag : ""), pg.heroShape || (pg.heroCaption ? "wide" : "")) })}
 <div class="secbar-scope">${bar(r)}${pg.anatomy?.model ? `
 <section class="section anat-band" id="model"><div class="wrap">${anatomyFigure(pg.anatomy, pg.image)}</div></section>` : ""}
 <section class="section hl-band"><div class="wrap">
@@ -2633,7 +2648,7 @@ ${extra.map(([id, , html, , cls], i) => `<section class="section band${tones[i]}
 </div></section>`).join("\n")}
 <section class="section band${specTone}" id="specifications"><div class="wrap">
   <div class="section-head"><p class="eyebrow">Specifications</p><h2 class="h-lg" data-reveal>${esc(pg.name)} in detail.</h2></div>
-  ${pg.drawing ? drawingFigure(pg.drawing) : ""}
+  ${pg.drawing ? drawingFigure(pg.drawing) : pg.dims ? sfShot(pg.dims, { wide: true }) : ""}
   ${specGroups(specs)}
   <p class="note spec-note" data-reveal>${esc(pg.specNote)} Full details are in the <a href="${datasheet.href}" rel="noopener">${esc(pg.name)} datasheet</a>.</p>
 </div></section></div>
@@ -3388,7 +3403,7 @@ function searchIndex() {
   for (const s of C.solutions) put("Solutions", s.title, s.summary, `solutions/${s.slug}.html`, { i: s.icon, b: text(s.intro, blockText(s.blocks)) });
   put("Products", "LIDoTT Alarm", `Detectronic · ${C.lidott.lede}`, "products/lidott-alarm.html", { img: plain(C.lidott.image), b: text("level radar alarm", C.lidott.description, C.lidott.sections, C.lidott.specs) });
   put("Products", "Alarm2", `Detectronic · ${C.alarm2.tag}`, "products/alarm2.html", { img: plain(C.alarm2.image), b: text("radar level alarm LoRaWAN 4G", C.alarm2.description, C.alarm2.sections, C.alarm2.highlights.map(([, t, d]) => [t, d]), C.alarm2.specs) });
-  for (const pg of C.productPages) put("Products", pg.name, `${brand(pg.brand || "eds").name} · ${pg.tag}`, `products/${pg.slug}.html`, { img: plain(pg.image), b: text(pg.keywords, pg.lede, pg.intro, pg.features, [pg.scene, pg.field, pg.modes, pg.why, pg.accuracy, pg.upkeep, pg.install, pg.tough, pg.system, pg.problem, pg.works, pg.flow, pg.fit, pg.fastening, pg.service, pg.range].map((x) => x && [x.heading, x.lede, x.items, x.list, x.methods, x.rules, x.steps, x.notes]), pg.faq?.items, pg.specs.map(([g, rows]) => [g, rows])) });
+  for (const pg of listedPages) put("Products", pg.name, `${brand(pg.brand || "eds").name} · ${pg.tag}`, `products/${pg.slug}.html`, { img: plain(pg.image), b: text(pg.keywords, pg.lede, pg.intro, pg.features, [pg.scene, pg.field, pg.modes, pg.why, pg.accuracy, pg.upkeep, pg.install, pg.tough, pg.system, pg.problem, pg.works, pg.flow, pg.fit, pg.fastening, pg.service, pg.range].map((x) => x && [x.heading, x.lede, x.items, x.list, x.methods, x.rules, x.steps, x.notes]), pg.faq?.items, pg.specs.map(([g, rows]) => [g, rows])) });
   for (const p of products) {
     if (p.href) continue; // has a page of its own, listed above
     put("Products", p.name, `${p.brand.name} · ${p.note || p.range || typeOf(p.type).label}`, `products/${p.brand.slug}.html#${p.id}`, { img: plain(p.image), b: text(typeOf(p.type).label, p.group) });
@@ -3439,6 +3454,8 @@ await cp(path.join(ROOT, "src/js"), path.join(DIST, "assets/js"), { recursive: t
 await mkdir(path.join(DIST, "assets/js/vendor"), { recursive: true });
 await cp(path.join(ROOT, "node_modules/three/build/three.module.min.js"), path.join(DIST, "assets/js/vendor/three.module.min.js"));
 await cp(path.join(ROOT, "src/assets/img"), path.join(DIST, "assets/img"), { recursive: true });
+// Packed product models for the 3D bands (tools/evo_model.py)
+await cp(path.join(ROOT, "src/assets/models"), path.join(DIST, "assets/models"), { recursive: true });
 await cp(path.join(ROOT, "src/assets/docs"), path.join(DIST, "assets/docs"), { recursive: true });
 await cp(path.join(ROOT, "src/assets/video"), path.join(DIST, "assets/video"), { recursive: true });
 await cp(path.join(ROOT, "src/assets/projects"), path.join(DIST, "assets/projects"), { recursive: true });
@@ -3562,7 +3579,7 @@ ${C.solutions.map((s) => llmsLink(`solutions/${s.slug}.html`, s.title)).join("\n
 
 ${llmsLink("products/index.html", "All instruments")}
 ${C.brands.map((b) => llmsLink(`products/${b.slug}.html`, b.title)).join("\n")}
-${C.productPages.map((pg) => llmsLink(`products/${pg.slug}.html`, pg.name)).join("\n")}
+${listedPages.map((pg) => llmsLink(`products/${pg.slug}.html`, pg.name)).join("\n")}
 
 ## About EDS
 
