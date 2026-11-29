@@ -357,8 +357,9 @@ function buildModel(THREE) {
   const add = (geo, mat, parent = group) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; parent.add(m); solids.push(m); return m; };
 
   const grain = grainMaps(THREE);   // fine satin grain on the moulding, for close-up definition
-  const housing = new THREE.MeshPhysicalMaterial({ color: 0x272a2d, map: grain.tone, roughness: 0.58, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.55, normalMap: grain.normal, normalScale: new THREE.Vector2(0.2, 0.2), roughnessMap: grain.rough });
-  const lid = new THREE.MeshPhysicalMaterial({ color: 0x1f2124, map: grain.tone, roughness: 0.48, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4, normalMap: grain.normal, normalScale: new THREE.Vector2(0.14, 0.14), roughnessMap: grain.rough });
+  const scuff = scratchMap(THREE);   // faint micro-scratches in the clear coat, seen only where it catches the light
+  const housing = new THREE.MeshPhysicalMaterial({ color: 0x272a2d, map: grain.tone, roughness: 0.58, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.55, normalMap: grain.normal, normalScale: new THREE.Vector2(0.2, 0.2), roughnessMap: grain.rough , clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.35, 0.35) });
+  const lid = new THREE.MeshPhysicalMaterial({ color: 0x1f2124, map: grain.tone, roughness: 0.48, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4, normalMap: grain.normal, normalScale: new THREE.Vector2(0.14, 0.14), roughnessMap: grain.rough , clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.35, 0.35) });
   const face = new THREE.MeshStandardMaterial({ color: 0x4a4f53, roughness: 0.7, metalness: 0 });
   const dome = new THREE.MeshPhysicalMaterial({ color: 0x0f1011, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xd2a94f, roughness: 0.28, metalness: 1 });
@@ -493,7 +494,7 @@ function buildModel(THREE) {
   // The label on the labelled side, its upstream edge cut parallel to the slope
   const lab = { x0: -0.35, x1: 2.95, y0: -2.18, y1: -0.82 };
   const lshape = roundedPoly(THREE, [[[lab.x0, lab.y1], 0.05], [[lab.x1, lab.y1], 0.06], [[lab.x1, lab.y0], 0.06], [[1.0, lab.y0], 0.05]]);
-  const lgeo = new THREE.ShapeGeometry(lshape, 12);
+  const lgeo = new THREE.ExtrudeGeometry(lshape, { depth: 0.012, bevelEnabled: false, curveSegments: 12 });   // a real label has an edge
   const pos = lgeo.attributes.position, uv = lgeo.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - lab.x0) / (lab.x1 - lab.x0), (pos.getY(i) - lab.y0) / (lab.y1 - lab.y0));
   const labelCanvas = document.createElement("canvas");
@@ -514,8 +515,8 @@ function buildModel(THREE) {
   const mouldPlate = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), mouldMat);
   mouldPlate.position.set(1.65, -1.25, -zFace - 0.003); mouldPlate.rotation.y = Math.PI;
   group.add(mouldPlate);
-  const label = new THREE.Mesh(lgeo, new THREE.MeshPhysicalMaterial({ map: labelTex, roughness: 0.42, metalness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.25 }));
-  label.position.z = zFace + 0.004; label.receiveShadow = true;
+  const label = new THREE.Mesh(lgeo, [new THREE.MeshPhysicalMaterial({ map: labelTex, roughness: 0.42, metalness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.25, clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.15, 0.15) }), new THREE.MeshStandardMaterial({ color: 0xb9bdbd, roughness: 0.5 })]);
+  label.position.z = zFace + 0.001; label.receiveShadow = label.castShadow = true;
   group.add(label);
   const labelReady = drawLabel(labelCanvas, (1.0 - lab.x0) / (lab.x1 - lab.x0)).then(() => { labelTex.needsUpdate = true; });
 
@@ -775,7 +776,46 @@ function studioScene(THREE) {
   panel(1.4, 10, 7, [-9, 1, 3], [0, 0, 0]);     // key strip, left front
   panel(1.2, 10, 4, [9, 1, 2], [0, 0, 0]);      // fill strip, right
   panel(12, 1.2, 6, [0, 3, -9], [0, 0, 0]);     // rim strip behind
-  panel(14, 6, 1.1, [0, 0, 10], [0, 0, 0]);     // camera side fill
+  // Graded softboxes, bright at one end and falling away, so flat faces pick up
+  // the soft gradients of a real product shot rather than a flat sheen
+  const ramp = (horizontal) => {
+    const c = document.createElement("canvas"); c.width = horizontal ? 256 : 1; c.height = horizontal ? 1 : 256;
+    const x = c.getContext("2d"), g = horizontal ? x.createLinearGradient(0, 0, 256, 0) : x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, "#fff"); g.addColorStop(0.35, "#9a9a9a"); g.addColorStop(1, "#050505");
+    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  const graded = (w, h, k, pos, look, horizontal) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: ramp(horizontal), color: new THREE.Color().setScalar(k) }));
+    m.position.set(...pos); m.lookAt(...look);
+    scene.add(m);
+  };
+  graded(16, 7, 2.2, [0, 1, 10], [0, 0, 0], true);     // camera side, brighter to the left
+  graded(9, 12, 1.6, [-7, 2, -6], [0, 0, 0], false);   // behind left, brighter at the top
   panel(16, 16, 0.9, [0, -9, 0], [0, 0, 0]);    // pale floor bounce, as off a white page
   return scene;
+}
+
+// Fine, random hairline scratches as a normal map for the clear coat: the
+// light handling leaves on moulded plastic, invisible until a highlight runs over it
+function scratchMap(THREE) {
+  const N = 1024, c = document.createElement("canvas"); c.width = c.height = N;
+  const x = c.getContext("2d");
+  x.fillStyle = "#000"; x.fillRect(0, 0, N, N);
+  x.strokeStyle = "rgba(255, 255, 255, .5)"; x.lineCap = "round";
+  for (let i = 0; i < 260; i++) {
+    const sx = Math.random() * N, sy = Math.random() * N, a = Math.random() * Math.PI, l = 20 + Math.random() * 120, bend = (Math.random() - 0.5) * 30;
+    x.lineWidth = 0.6 + Math.random() * 1.2;
+    x.beginPath(); x.moveTo(sx, sy);
+    x.quadraticCurveTo(sx + Math.cos(a) * l / 2 + bend, sy + Math.sin(a) * l / 2 - bend, sx + Math.cos(a) * l, sy + Math.sin(a) * l);
+    x.stroke();
+  }
+  const h = x.getImageData(0, 0, N, N).data, out = x.createImageData(N, N), H = (px, py) => h[(((py + N) % N) * N + (px + N) % N) * 4] / 255;
+  for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+    const dx = (H(px + 1, py) - H(px - 1, py)) * 2, dy = (H(px, py + 1) - H(px, py - 1)) * 2, len = Math.hypot(dx, dy, 1), o = (py * N + px) * 4;
+    out.data[o] = (-dx / len * 0.5 + 0.5) * 255; out.data[o + 1] = (-dy / len * 0.5 + 0.5) * 255; out.data[o + 2] = (1 / len * 0.5 + 0.5) * 255; out.data[o + 3] = 255;
+  }
+  x.putImageData(out, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.6, 0.6); t.anisotropy = 16;
+  return t;
 }
