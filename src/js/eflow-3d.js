@@ -1,4 +1,5 @@
-// E-Flow 3 in 3D: the "Four sensors, one unit" figure on products/e-flow-3.html
+// Product models in 3D. On products/e-flow-3.html (data-model3d="eflow") the
+// "Four sensors, one unit" figure
 // turns into a model the visitor can drag round, with the four numbered pins
 // riding on their sensors. Picking a sensor (a pin or its line in the key)
 // turns the model to face it and shows what that sensor sends out.
@@ -10,6 +11,11 @@
 // whenever WebGL fails, the figure keeps the photograph with its CSS pins.
 // After the MotionSites "real 3D model hero" recipe: pivot > spin > holder rig,
 // drag about the screen axes with inertia, idle sway, paused off screen.
+//
+// On products/evo-av.html (data-model3d="evo") the same viewer shows EVO AV,
+// whose outer form is EDS's CAD packed by tools/evo_model.py into
+// assets/models/evo-av.bin (fetched with Three.js); its cable elbow and cable
+// are drawn here. Each model brings its own views, hint and accessible name.
 
 const fig = document.querySelector("[data-model3d]");
 const stage = fig?.querySelector(".anat-img");
@@ -21,7 +27,7 @@ if (fig && stage && hasGL && !navigator.connection?.saveData) {
   const io = new IntersectionObserver((entries) => {
     if (!entries.some((e) => e.isIntersecting)) return;
     io.disconnect();
-    start().catch((err) => { console.warn("E-Flow 3 model:", err); fig.classList.remove("is-3d"); });
+    start().catch((err) => { console.warn("3D model:", err); fig.classList.remove("is-3d"); });
   }, { rootMargin: "600px 0px" });
   io.observe(fig);
 }
@@ -94,11 +100,13 @@ async function start() {
   // > holder (centred on the body) > model.
   const pivot = new THREE.Group(), spin = new THREE.Group(), holder = new THREE.Group();
   spin.add(holder); pivot.add(spin); scene.add(pivot);
-  const M = buildModel(THREE);
+  const M = fig.dataset.model3d === "evo" ? await buildEvo(THREE) : buildModel(THREE);
   holder.add(M.group);
-  holder.position.copy(M.centre).add(new THREE.Vector3(0.5, 0, 0)).multiplyScalar(-1);   // a touch right of the body, to balance the cable rising beside it
+  holder.position.copy(M.centre).add(new THREE.Vector3(M.offset ?? 0.5, 0, 0)).multiplyScalar(-1);   // E-Flow 3 sits a touch right of the body, to balance the cable rising beside it
+  // How far below the centre the floor lies: a flat sensor sits much nearer it
+  const floorY = M.floor ?? M.radius * 0.74;
   shadow.scale.set(M.radius * 1.9, M.radius * 0.55, 1);
-  shadow.position.set(0, -M.radius * 0.8, -0.5);
+  shadow.position.set(0, -floorY - M.radius * 0.06, -0.5);
   shadow.material.opacity = 0.45;   // a faint ambient pool; the contact shadow below carries the shape
   // A contact shadow, as in a product shot: each frame the sensor's outline seen
   // from above is drawn into a small texture and blurred, and that lies under
@@ -122,7 +130,7 @@ async function start() {
   scene.add(contact);
   const clearColour = new THREE.Color();
   function drawContact() {
-    contact.position.set(panX, panY - M.radius * 0.74, -0.5);
+    contact.position.set(panX, panY - floorY, -0.5);
     topCam.position.set(panX, 20, 0); topCam.lookAt(panX, 0, 0);
     const hidden = [shadow, contact, ...Object.values(M.beams)].map((o) => [o, o.visible]);
     hidden.forEach(([o]) => { o.visible = false; });
@@ -145,7 +153,7 @@ async function start() {
   }
 
   // Views, as [pitch, yaw]: how the model sits by default and to face each sensor
-  const VIEWS = { 0: [-0.16, 0.42], 1: [-0.45, 0.7], 2: [-0.9, 0.3], 3: [-0.22, 0.82], 4: [-0.95, -0.4] };
+  const VIEWS = M.views || { 0: [-0.16, 0.42], 1: [-0.45, 0.7], 2: [-0.9, 0.3], 3: [-0.22, 0.82], 4: [-0.95, -0.4] };
   const viewQ = (n) => new THREE.Quaternion().setFromEuler(new THREE.Euler(VIEWS[n][0], VIEWS[n][1], 0, "XYZ"));
   spin.quaternion.copy(viewQ(0));
   let target = null;     // quaternion the spin is easing to, if any
@@ -158,7 +166,8 @@ async function start() {
   // Hint
   const hint = document.createElement("p");
   hint.className = "anat-hint";
-  hint.textContent = matchMedia("(pointer: coarse)").matches ? "Drag to turn, two fingers to move or zoom. Tap a sensor to see it work." : "Drag to turn, right-drag to move. Pick a sensor to see it work.";
+  const [tapHint, pickHint] = M.hint || ["Tap a sensor to see it work.", "Pick a sensor to see it work."];
+  hint.textContent = matchMedia("(pointer: coarse)").matches ? `Drag to turn, two fingers to move or zoom. ${tapHint}` : `Drag to turn, right-drag to move. ${pickHint}`;
   plate.after(hint);
 
   // State
@@ -237,7 +246,7 @@ async function start() {
     const amp = rm ? 0.5 : 1, t = now / 1000 * 0.55;
     pivot.rotation.set(swayW * amp * 0.05 * Math.sin(t * 1.3 + 1), (1 - intro) * (rm ? -0.4 : -0.9) + swayW * amp * 0.2 * Math.sin(t), 0);
     pivot.position.set(panX, panY + swayW * amp * 0.06 * Math.sin(t * 1.7), 0);
-    shadow.position.x = panX; shadow.position.y = panY - M.radius * 0.8;
+    shadow.position.x = panX; shadow.position.y = panY - floorY - M.radius * 0.06;
     pivot.scale.setScalar(0.92 + 0.08 * intro);
 
     // Beams for the chosen sensor fade in and pulse
@@ -290,7 +299,7 @@ async function start() {
   stage.addEventListener("dragstart", (e) => e.preventDefault());
   stage.tabIndex = 0;
   stage.setAttribute("role", "group");
-  stage.setAttribute("aria-label", "3D model of E-Flow 3. Drag, or use the arrow keys, to turn it. Right-drag or shift-drag to move it, double-click to reset. Pick a sensor in the list to turn the model to it.");
+  stage.setAttribute("aria-label", M.label || "3D model of E-Flow 3. Drag, or use the arrow keys, to turn it. Right-drag or shift-drag to move it, double-click to reset. Pick a sensor in the list to turn the model to it.");
   const pointers = new Map();
   let lastX = 0, lastY = 0, lastT = 0, pinch = 0, pinchMid = null, travel = 0;
   // Moving it: screen pixels to world units at the model's distance, kept on the plate
@@ -595,6 +604,104 @@ function buildModel(THREE) {
   [lidGeo, upper, bodyGeo].forEach((g) => { g.computeBoundingBox(); box.union(g.boundingBox); });
   const sphere = box.getBoundingSphere(new THREE.Sphere());
   return { group, solids, anchors, beams, centre: sphere.center, radius: sphere.radius, labelReady };
+}
+
+// ---- EVO AV ------------------------------------------------------------------
+// The outer form from EDS's CAD (tools/evo_model.py), in millimetres: x along
+// the body with the nose at -x, y up from the underside, z across. The cad
+// group scales it to model units; anchors and beams sit in model units.
+async function buildEvo(THREE) {
+  const res = await fetch(new URL("../models/evo-av.bin", import.meta.url));
+  if (!res.ok) throw new Error(`EVO AV model: ${res.status}`);
+  const buf = await res.arrayBuffer(), dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0x314f5645) throw new Error("EVO AV model: not an EVO1 file");
+  const hl = dv.getUint32(4, true);
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl)).replace(/\0+$/, ""));
+  let at = 8 + hl;
+  const take = (Type, n) => { const a = new Type(buf, at, n); at += Math.ceil(a.byteLength / 4) * 4; return a; };
+
+  const S = 0.03;   // millimetres to model units: the body is about 6.5 long
+  const w = (x, y, z) => new THREE.Vector3(x * S, y * S, z * S);
+  const group = new THREE.Group(), cad = new THREE.Group();
+  cad.scale.setScalar(S); group.add(cad);
+  const solids = [];
+  const add = (geo, mat, parent = cad) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; parent.add(m); solids.push(m); return m; };
+
+  // Gloss black mouldings and the yellow acoustic windows, as in EDS's renders
+  const body = new THREE.MeshPhysicalMaterial({ color: 0x18191b, roughness: 0.42, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25 });
+  const front = new THREE.MeshPhysicalMaterial({ color: 0x141516, roughness: 0.32, metalness: 0, clearcoat: 0.75, clearcoatRoughness: 0.16 });
+  const yellow = new THREE.MeshPhysicalMaterial({ color: 0xf2d61c, roughness: 0.5, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.45 });
+  const mats = { body, front, windows: yellow };
+  const parts = {};
+  for (const p of head.parts) {
+    const pos = take(Float32Array, p.vertices * 3), nor = take(Int8Array, p.vertices * 3), idx = take(p.index32 ? Uint32Array : Uint16Array, p.indices);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(nor, 3, true));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    parts[p.name] = add(g, mats[p.name] || body);
+  }
+
+  // The cable gland and elbow at the rear, then the cable leaving across the
+  // flow (to -z, the side in view) and settling on the invert
+  const rearX = parts.body.geometry.boundingBox.max.x, gy = 16, side = -1;
+  const along = (geo) => { geo.rotateZ(-Math.PI / 2); return geo; };
+  const boss = add(along(new THREE.CylinderGeometry(9.5, 9.5, 6, 48)), front); boss.position.set(rearX + 3, gy, 0);
+  const elbowPath = new THREE.CatmullRomCurve3([[rearX + 5, gy, 0], [rearX + 11, gy, 0], [rearX + 17.5, gy, side * 3], [rearX + 20.5, gy, side * 10], [rearX + 21, gy, side * 17]].map((p) => new THREE.Vector3(...p)));
+  add(new THREE.TubeGeometry(elbowPath, 48, 8.4, 40), front);
+  const cap = add(new THREE.SphereGeometry(8.4, 40, 20), front); cap.position.set(rearX + 5, gy, 0);
+  const lip = add(new THREE.CylinderGeometry(6, 8.4, 5, 40), front); lip.rotation.x = side * Math.PI / 2; lip.position.set(rearX + 21, gy, side * 19.5);
+  const cablePath = new THREE.CatmullRomCurve3([[rearX + 21, gy, side * 20], [rearX + 21, gy - 1, side * 40], [rearX + 22, 6, side * 70], [rearX + 30, 4, side * 105], [rearX + 52, 4, side * 135], [rearX + 90, 4, side * 155], [rearX + 140, 4, side * 165]].map((p) => new THREE.Vector3(...p)));
+  const fade = document.createElement("canvas"); fade.width = 512; fade.height = 1;
+  const fc = fade.getContext("2d"), fg = fc.createLinearGradient(0, 0, 512, 0);
+  for (let k = 0; k <= 10; k++) { const t = k / 10, a = t < 0.45 ? 1 : 1 - Math.pow((t - 0.45) / 0.55, 1.3); fg.addColorStop(t, `rgb(${Math.round(a * 255)},${Math.round(a * 255)},${Math.round(a * 255)})`); }
+  fc.fillStyle = fg; fc.fillRect(0, 0, 512, 1);
+  const cableMat = new THREE.MeshPhysicalMaterial({ color: 0x1c1d1f, roughness: 0.55, sheen: 0.4, sheenRoughness: 0.6, sheenColor: 0x4a4f52, alphaMap: new THREE.CanvasTexture(fade), transparent: true, depthWrite: false });
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(cablePath, 200, 4, 24), cableMat);
+  cable.castShadow = true; cad.add(cable);
+
+  // Where the pins ride
+  const win = parts.windows.geometry, wn = win.attributes.normal, n = new THREE.Vector3();
+  for (let i = 0; i < wn.count; i++) n.x += wn.getX(i), n.y += wn.getY(i);   // the windows face up and upstream
+  n.z = 0; n.normalize();
+  const wc = win.boundingBox.getCenter(new THREE.Vector3());
+  const anchor = (p) => { const o = new THREE.Object3D(); o.position.copy(p); group.add(o); return o; };
+  const bb = parts.body.geometry.boundingBox;
+  // A point just above the surface, found by dropping a ray on to the mouldings
+  cad.updateMatrixWorld(true);
+  const drop = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+  const onTop = (x, z, lift) => { drop.set(w(x, 200, z), down); const hit = drop.intersectObjects([parts.body, parts.front], false)[0]; return w(x, (hit ? hit.point.y / S : 30) + lift, z); };
+  const anchors = {
+    1: anchor(w(wc.x + n.x * 6, wc.y + n.y * 6, 0)),
+    2: anchor(w(10, -6, 0)),
+    3: anchor(onTop(22, 0, 5)),   // where the front runs up into the top
+    4: anchor(w(70, 9, side * (bb.max.z + 2))),
+    5: anchor(w(rearX + 22, gy + 10, side * 12)),
+  };
+
+  // What the sensor sends out: the twin beams up and upstream through the flow,
+  // and the head of water read by the pressure port
+  const up = new THREE.Vector3(n.x, n.y, 0).normalize();
+  const beams = {
+    1: beamPair(THREE, group, [-10, 10].map((z) => w(wc.x + n.x * 3, wc.y + n.y * 3, z)), new THREE.Vector3(-0.82, 0.57, 0).lerp(up, 0.25).normalize(), 5.2, 3.5, SONIC),
+    2: ripple(THREE, group, w(10, -2, 0), SONIC),
+  };
+  beams[2].scale.set(0.65, -0.65, 0.65);   // the rings rise: it reads the water above it
+
+  // Frame on the sensor alone, so the trailing cable doesn't shrink it
+  const box = new THREE.Box3();
+  for (const m of Object.values(parts)) box.union(m.geometry.boundingBox);
+  box.max.x = rearX + 26;
+  box.min.multiplyScalar(S); box.max.multiplyScalar(S);
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  return {
+    group, solids, anchors, beams, centre: sphere.center, radius: sphere.radius,
+    offset: 0, floor: sphere.radius * 0.3,
+    views: { 0: [0.36, 2.5], 1: [0.24, 1.9], 2: [-0.75, 1.95], 3: [0.14, 2.95], 4: [0.4, 3.35], 5: [0.42, -1.95] },   // as [pitch, yaw]: it sits on the invert, so a positive pitch looks down on it
+    hint: ["Tap a part to look closer.", "Pick a part to look closer."],
+    label: "3D model of EVO AV. Drag, or use the arrow keys, to turn it. Right-drag or shift-drag to move it, double-click to reset. Pick a part in the list to turn the model to it.",
+  };
 }
 
 // A rounded rectangle centred on the origin

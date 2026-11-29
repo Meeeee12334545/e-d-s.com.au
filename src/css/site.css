@@ -3430,6 +3430,10 @@ a.card:hover > .card-media img { scale: 1.04; }
 .anat-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; margin-top: 18px; }
 .anat-pair > p { padding-bottom: 8px; margin-bottom: 10px; border-bottom: 2px solid #f08c2b; font-family: var(--font-display); font-weight: 620; font-size: var(--text-5); color: var(--ink); }
 .anat-pair.us > p { border-color: #2b9bd0; }
+/* EVO AV's build points: the logo teal */
+.anat-pair.body .anat-n, .anat-pin.body { background: #2c7a73; }
+.anat-pin.body::after { border-color: #3d9991; }
+.anat-pair.body > p { border-color: #3d9991; }
 .anat-pair ol { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .anat-pair li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
 .anat-pair b { display: block; font-weight: 600; color: var(--ink); font-size: var(--text-5); }
