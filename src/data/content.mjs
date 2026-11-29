@@ -2332,7 +2332,7 @@ export const productPages = [
     anatomy: {
       model: true,
       nav: "In 3D",
-      heading: "Four sensors, one body",
+      heading: "Four sensors, one unit",
       lede: "Turn it over and see where each sensor sits. Pick one to see what it measures.",
       alt: "E-Flow 3 seen from the side, with its four sensors numbered: the velocity radar behind the sloping face, the depth radar in the dome, the ultrasonic transducers on the front of the nose and the pressure port beneath it",
       caption: "E-Flow 3 as it hangs: body against the top of the pipe, nose towards the water, upstream to the left.",
