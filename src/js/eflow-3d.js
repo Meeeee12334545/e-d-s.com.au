@@ -32,7 +32,6 @@ const RADAR = 0xf6a04d, SONIC = 0x38bdf8;
 
 async function start() {
   const THREE = await import("./vendor/three.module.min.js");
-  const { RoomEnvironment } = await import("./vendor/RoomEnvironment.js");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
   const plate = fig.querySelector(".anat-plate");
@@ -52,8 +51,8 @@ async function start() {
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  const studio = studioScene(THREE);
+  scene.environment = pmrem.fromScene(studio, 0.02).texture;
   pmrem.dispose();
   const key = new THREE.DirectionalLight(0xffffff, 1.6);
   key.position.set(-3, 5, 6);
@@ -63,12 +62,20 @@ async function start() {
   under.position.set(0, -6, 2);
   // Real shadows from the key light: the lid shades the body, the nose shades the port
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.VSMShadowMap;   // soft-edged, so creases darken gently like real occlusion
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 30 });
-  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.025; key.shadow.radius = 4;
-  scene.add(key, rim, under);
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.025; key.shadow.radius = 5; key.shadow.blurSamples = 8;
+  // A broad overhead light whose very soft shadow fills the creases: under the
+  // lid overhang, where the keel meets the body, round the dome and the gland
+  const top = new THREE.DirectionalLight(0xffffff, 0.9);
+  top.position.set(0.6, 9, 1.2);
+  top.castShadow = true;
+  top.shadow.mapSize.set(1024, 1024);
+  Object.assign(top.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 30 });
+  top.shadow.bias = -0.0004; top.shadow.normalBias = 0.03; top.shadow.radius = 7; top.shadow.blurSamples = 10;
+  scene.add(key, top, rim, under);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
   // A soft shadow on the light ground beneath, which stays put as the model turns
   const sh = document.createElement("canvas"); sh.width = sh.height = 256;
@@ -120,13 +127,15 @@ async function start() {
   function layout() {
     const W = canvas.clientWidth, H = canvas.clientHeight;
     if (!W || !H) return;
-    renderer.setPixelRatio(clamp((window.devicePixelRatio || 1) * 2, 3, 4));   // supersampled: at least 3x, up to 4x
+    // Supersampled (2x to 3x), within a budget of about 8 million pixels so a big
+    // canvas stays smooth
+    renderer.setPixelRatio(Math.min(clamp((window.devicePixelRatio || 1) * 1.5, 2, 3), Math.sqrt(8e6 / (W * H))));
     renderer.setSize(W, H, false);
     const c = canvas.getBoundingClientRect(), s = stage.getBoundingClientRect();
     const sx = s.left - c.left + s.width / 2, sy = s.top - c.top + s.height / 2;
     camera.aspect = W / H;
     camera.setViewOffset(W, H, W / 2 - sx, H / 2 - sy, W, H);
-    const fitPx = Math.min(s.width * 0.96, s.height * 1.2);   // on-screen diameter of the body's sphere
+    const fitPx = Math.min(s.width * (s.width < 700 ? 1.05 : 0.86), s.height * 1.3);   // on-screen diameter of the body's sphere
     baseDist = (M.radius * H) / (fitPx * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     camera.updateProjectionMatrix();
     wake();
@@ -344,14 +353,14 @@ function buildModel(THREE) {
   const add = (geo, mat, parent = group) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; parent.add(m); solids.push(m); return m; };
 
   const grain = grainMaps(THREE);   // fine satin grain on the moulding, for close-up definition
-  const housing = new THREE.MeshPhysicalMaterial({ color: 0x202326, roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.5, normalMap: grain.normal, normalScale: new THREE.Vector2(0.18, 0.18), roughnessMap: grain.rough });
-  const lid = new THREE.MeshPhysicalMaterial({ color: 0x17191b, roughness: 0.36, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.35, normalMap: grain.normal, normalScale: new THREE.Vector2(0.12, 0.12) });
+  const housing = new THREE.MeshPhysicalMaterial({ color: 0x272a2d, map: grain.tone, roughness: 0.58, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.55, normalMap: grain.normal, normalScale: new THREE.Vector2(0.2, 0.2), roughnessMap: grain.rough });
+  const lid = new THREE.MeshPhysicalMaterial({ color: 0x1f2124, map: grain.tone, roughness: 0.48, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4, normalMap: grain.normal, normalScale: new THREE.Vector2(0.14, 0.14), roughnessMap: grain.rough });
   const face = new THREE.MeshStandardMaterial({ color: 0x4a4f53, roughness: 0.7, metalness: 0 });
   const dome = new THREE.MeshPhysicalMaterial({ color: 0x0f1011, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xd2a94f, roughness: 0.28, metalness: 1 });
   const steel = new THREE.MeshStandardMaterial({ color: 0xb9bec2, roughness: 0.3, metalness: 1 });
   const darkSteel = new THREE.MeshStandardMaterial({ color: 0x5a5f63, roughness: 0.35, metalness: 1 });
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.7 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.72, normalMap: grain.normal, normalScale: new THREE.Vector2(0.3, 0.3) });
 
   // The lid: a rounded slab in plan, its top the mounting face
   const L = 6.6, W = 2.6, R = 1.1, lidH = 0.78, lb = 0.2;
@@ -369,12 +378,12 @@ function buildModel(THREE) {
   group.add(seam);
 
   // Screw heads along the top
-  const screw = new THREE.CylinderGeometry(0.11, 0.12, 0.05, 40);
-  const recess = new THREE.CylinderGeometry(0.16, 0.16, 0.012, 32), slot = new THREE.BoxGeometry(0.15, 0.02, 0.03);
+  const screw = new THREE.CylinderGeometry(0.11, 0.125, 0.05, 48);
+  const recess = new THREE.CylinderGeometry(0.16, 0.16, 0.012, 32), slot = new THREE.CylinderGeometry(0.045, 0.045, 0.02, 6);
   const recessMat = new THREE.MeshStandardMaterial({ color: 0x080909, roughness: 0.8 });
   for (const x of [-1.9, -0.65, 0.65, 1.9]) for (const z of [-0.88, 0.88]) {
     add(recess, recessMat).position.set(x, 0.001, z);
-    add(screw, darkSteel).position.set(x, 0.015, z);
+    add(screw, steel).position.set(x, 0.015, z);
     const sl = new THREE.Mesh(slot, recessMat); sl.position.set(x, 0.035, z); sl.rotation.y = (x * 7 + z) % Math.PI; group.add(sl);
   }
 
@@ -403,7 +412,7 @@ function buildModel(THREE) {
   const slope = Math.atan2(B[1] - A[1], B[0] - A[0]);
   const nSlope = new THREE.Vector3(Math.sin(slope), -Math.cos(slope), 0);   // outward, down and upstream
   const slopeLen = Math.hypot(B[0] - A[0], B[1] - A[1]);
-  const panel = add(new THREE.BoxGeometry(slopeLen * 0.84, 0.05, BW * 0.8), face);
+  const panel = add(roundedBox(THREE, slopeLen * 0.84, 0.06, BW * 0.8, 0.06), face);
   panel.position.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0).addScaledVector(nSlope, bb + 0.005);
   panel.rotation.z = slope;
   // Rebates either side of it
@@ -428,12 +437,12 @@ function buildModel(THREE) {
   const qNose = new THREE.Quaternion().setFromUnitVectors(up, nNose);
   const usPos = [];
   const noseLen = Math.hypot(C[0] - B[0], C[1] - B[1]);
-  const nosePanel = add(new THREE.BoxGeometry(noseLen * 0.9, 0.04, BW * 0.82), face);
+  const nosePanel = add(roundedBox(THREE, noseLen * 0.9, 0.05, BW * 0.82, 0.05), face);
   nosePanel.position.copy(noseMid).setY((B[1] + C[1]) / 2); nosePanel.rotation.z = nose;
   for (const z of [-0.36, 0.36]) {
-    const seat = add(new THREE.BoxGeometry(0.72, 0.05, 0.34), rubber);
+    const seat = add(roundedBox(THREE, 0.72, 0.05, 0.34, 0.04), rubber);
     seat.rotation.z = nose; seat.position.copy(noseMid).setZ(z).addScaledVector(nNose, 0.02);
-    const el = add(new THREE.BoxGeometry(0.6, 0.05, 0.22), gold);
+    const el = add(roundedBox(THREE, 0.6, 0.05, 0.22, 0.03), gold);
     el.rotation.z = nose; el.position.copy(noseMid).setZ(z).addScaledVector(nNose, 0.04);
     usPos.push(el.position.clone());
   }
@@ -472,19 +481,18 @@ function buildModel(THREE) {
 
   // The label on the labelled side, its upstream edge cut parallel to the slope
   const lab = { x0: -0.35, x1: 2.95, y0: -2.18, y1: -0.82 };
-  const lshape = new THREE.Shape();
-  lshape.moveTo(lab.x0, lab.y1); lshape.lineTo(lab.x1, lab.y1); lshape.lineTo(lab.x1, lab.y0); lshape.lineTo(1.0, lab.y0); lshape.closePath();
-  const lgeo = new THREE.ShapeGeometry(lshape);
+  const lshape = roundedPoly(THREE, [[[lab.x0, lab.y1], 0.05], [[lab.x1, lab.y1], 0.06], [[lab.x1, lab.y0], 0.06], [[1.0, lab.y0], 0.05]]);
+  const lgeo = new THREE.ShapeGeometry(lshape, 12);
   const pos = lgeo.attributes.position, uv = lgeo.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - lab.x0) / (lab.x1 - lab.x0), (pos.getY(i) - lab.y0) / (lab.y1 - lab.y0));
   const labelCanvas = document.createElement("canvas");
   labelCanvas.width = 2048; labelCanvas.height = Math.round(2048 * (lab.y1 - lab.y0) / (lab.x1 - lab.x0));
   const labelTex = new THREE.CanvasTexture(labelCanvas);
   labelTex.colorSpace = THREE.SRGBColorSpace; labelTex.anisotropy = 16; holeTex.anisotropy = 16;
-  const label = new THREE.Mesh(lgeo, new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.5, metalness: 0 }));
+  const label = new THREE.Mesh(lgeo, new THREE.MeshPhysicalMaterial({ map: labelTex, roughness: 0.42, metalness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.25 }));
   label.position.z = zFace + 0.004; label.receiveShadow = true;
   group.add(label);
-  const labelReady = drawLabel(labelCanvas).then(() => { labelTex.needsUpdate = true; });
+  const labelReady = drawLabel(labelCanvas, (1.0 - lab.x0) / (lab.x1 - lab.x0)).then(() => { labelTex.needsUpdate = true; });
 
   // Where the pins ride, each just proud of its sensor
   const anchor = (p) => { const o = new THREE.Object3D(); o.position.copy(p); group.add(o); return o; };
@@ -621,28 +629,73 @@ function gradientTex(THREE) {
   return (gradCache = new THREE.CanvasTexture(c));
 }
 
-// The rating label, after the one on the product
-async function drawLabel(cv) {
+// The rating plate, after the one on the product: a teal header with the
+// logo and name, ruled fields from the datasheet, the serial with its barcode.
+// `cut` is where the upstream edge meets the bottom, as a share of the width.
+async function drawLabel(cv, cut) {
   const x = cv.getContext("2d"), W = cv.width, H = cv.height;
-  const g = x.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, "#e3e6e6"); g.addColorStop(1, "#c9cdcd");
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  const logo = new Image();
-  logo.src = new URL("../img/eds-logo-colour.png", import.meta.url).href;
-  try { await logo.decode(); x.drawImage(logo, 0.08 * W, 0.07 * H, 0.34 * W, 0.34 * W * logo.naturalHeight / logo.naturalWidth); } catch { /* the label reads without it */ }
-  x.strokeStyle = "rgba(29, 42, 42, .35)"; x.lineWidth = W * 0.003;
-  x.beginPath(); x.moveTo(0.012 * W, 0.02 * H); x.lineTo(0.988 * W, 0.02 * H); x.lineTo(0.988 * W, 0.98 * H); x.lineTo(0.42 * W, 0.98 * H); x.stroke();
+  const left = (v) => cut * v * W;   // the slanted upstream edge at height v (0 top, 1 bottom)
   const font = '"Helvetica Neue", Helvetica, Arial, sans-serif';
-  x.fillStyle = "#1d2a2a"; x.textAlign = "right"; x.textBaseline = "alphabetic";
-  x.font = `700 ${Math.round(H * 0.2)}px ${font}`;
-  x.fillText("E-Flow 3", 0.95 * W, 0.3 * H);
-  x.font = `500 ${Math.round(H * 0.062)}px ${font}`;
-  x.fillText("Dual mode sewer flowmeter", 0.95 * W, 0.4 * H);
-  x.fillStyle = "#2b3636";
-  x.font = `500 ${Math.round(H * 0.07)}px ${font}`;
-  x.fillText("OUTPUT  RS485 Modbus RTU", 0.95 * W, 0.62 * H);
-  x.font = `400 ${Math.round(H * 0.052)}px ${font}`;
-  x.fillText("www.e-d-s.com.au", 0.95 * W, 0.88 * H);
+  const ink = "#1b2626", soft = "#44504f", teal = "#2f8a83";
+  const plate = () => { x.beginPath(); x.moveTo(0, 0); x.lineTo(W, 0); x.lineTo(W, H); x.lineTo(cut * W, H); x.closePath(); };
+
+  // Satin silver polyester
+  const g = x.createLinearGradient(0, 0, W * 0.6, H * 1.4);
+  g.addColorStop(0, "#eceeee"); g.addColorStop(0.55, "#dcdfdf"); g.addColorStop(1, "#c9cdcd");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.save(); plate(); x.clip();
+
+  // Header band
+  const hb = 0.3 * H;
+  const hg = x.createLinearGradient(0, 0, 0, hb);
+  hg.addColorStop(0, "#3d9991"); hg.addColorStop(1, teal);
+  x.fillStyle = hg; x.fillRect(0, 0, W, hb);
+  const logo = new Image();
+  logo.src = new URL("../img/eds-logo-white-large.png", import.meta.url).href;
+  try { await logo.decode(); const lw = 0.25 * W; x.drawImage(logo, left(0.04) + 0.05 * W, 0.05 * H, lw, lw * logo.naturalHeight / logo.naturalWidth); } catch { /* the plate reads without it */ }
+  x.fillStyle = "#fff"; x.textAlign = "right"; x.textBaseline = "alphabetic";
+  x.font = `700 ${Math.round(H * 0.155)}px ${font}`;
+  x.fillText("E-Flow 3", 0.955 * W, 0.17 * H);
+  x.font = `500 ${Math.round(H * 0.05)}px ${font}`;
+  x.fillText("DUAL MODE SEWER FLOWMETER", 0.955 * W, 0.25 * H);
+
+  // Ruled fields
+  const rows = [
+    ["MODEL", "E-Flow 3"],
+    ["SUPPLY", "8 to 15 VDC, 150 mA at 12 VDC"],
+    ["OUTPUT", "RS485 Modbus RTU"],
+    ["SENSORS", "24 + 120 GHz radar, 1 MHz Doppler, pressure"],
+  ];
+  const col = 0.585 * W, top = 0.36, step = 0.105;
+  rows.forEach(([k, v], i) => {
+    const y = (top + step * (i + 0.72)) * H;
+    x.textAlign = "right"; x.fillStyle = soft; x.font = `600 ${Math.round(H * 0.046)}px ${font}`;
+    x.fillText(k, col - 0.018 * W, y);
+    x.textAlign = "left"; x.fillStyle = ink; x.font = `500 ${Math.round(H * 0.05)}px ${font}`;
+    x.fillText(v, col + 0.012 * W, y, 0.955 * W - col - 0.012 * W);
+    x.strokeStyle = "rgba(27, 38, 38, .22)"; x.lineWidth = 2;
+    const ry = (top + step * (i + 1)) * H;
+    x.beginPath(); x.moveTo(left(top + step * (i + 1)) + 0.04 * W, ry); x.lineTo(0.955 * W, ry); x.stroke();
+  });
+
+  // Serial and barcode, then the maker
+  const sy = (top + step * 4 + 0.065) * H;
+  x.textAlign = "left"; x.fillStyle = soft; x.font = `600 ${Math.round(H * 0.042)}px ${font}`;
+  x.fillText("S/N", col + 0.012 * W, sy);
+  x.fillStyle = ink; x.font = `600 ${Math.round(H * 0.046)}px "Geist Mono", ui-monospace, Menlo, monospace`;
+  x.fillText("EF3 26 00142", col + 0.06 * W, sy);
+  let bx = col + 0.012 * W; const bw = 0.955 * W - bx, by = sy + 0.018 * H, bh = 0.05 * H;
+  let seed = 7;
+  x.fillStyle = ink;
+  while (bx < col + 0.012 * W + bw) { seed = (seed * 9301 + 49297) % 233280; const w = 2 + (seed % 4) * 2; if (seed % 3) x.fillRect(bx, by, w, bh); bx += w + 2 + (seed % 2) * 2; }
+  x.textAlign = "right"; x.fillStyle = soft; x.font = `500 ${Math.round(H * 0.036)}px ${font}`;
+  x.fillText("Environmental Data Services  ·  www.e-d-s.com.au", 0.955 * W, 0.965 * H);
+
+  // Printed keyline, inset from the edge and following the cut
+  x.restore();
+  const k = 0.012 * W;
+  x.strokeStyle = "rgba(27, 38, 38, .55)"; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(k * 1.2, k); x.lineTo(W - k, k); x.lineTo(W - k, H - k); x.lineTo(cut * W + k * 0.4, H - k); x.closePath(); x.stroke();
 }
 
 // A fine, random grain as a normal map and a roughness map, tiled small, so
@@ -655,14 +708,49 @@ function grainMaps(THREE) {
   }
   const nc = document.createElement("canvas"); nc.width = nc.height = N;
   const rc = document.createElement("canvas"); rc.width = rc.height = N;
+  const tc = document.createElement("canvas"); tc.width = tc.height = N;
+  const td = tc.getContext("2d").createImageData(N, N);
   const nd = nc.getContext("2d").createImageData(N, N), rd = rc.getContext("2d").createImageData(N, N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = y * N + x, dx = h[y * N + (x + 1) % N] - h[y * N + (x + N - 1) % N], dy = h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x];
     const len = Math.hypot(dx * 4, dy * 4, 1), o = i * 4;
     nd.data[o] = (-dx * 4 / len * 0.5 + 0.5) * 255; nd.data[o + 1] = (-dy * 4 / len * 0.5 + 0.5) * 255; nd.data[o + 2] = (1 / len * 0.5 + 0.5) * 255; nd.data[o + 3] = 255;
-    const r = 200 + (h[i] - 0.5) * 70; rd.data[o] = rd.data[o + 1] = rd.data[o + 2] = r; rd.data[o + 3] = 255;
+    const r = 205 + (h[i] - 0.5) * 60; rd.data[o] = rd.data[o + 1] = rd.data[o + 2] = r; rd.data[o + 3] = 255;
+    const t = 248 + (h[i] - 0.5) * 8; td.data[o] = td.data[o + 1] = td.data[o + 2] = t; td.data[o + 3] = 255;
   }
-  nc.getContext("2d").putImageData(nd, 0, 0); rc.getContext("2d").putImageData(rd, 0, 0);
+  nc.getContext("2d").putImageData(nd, 0, 0); rc.getContext("2d").putImageData(rd, 0, 0); tc.getContext("2d").putImageData(td, 0, 0);
   const tex = (c) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.anisotropy = 16; return t; };
-  return { normal: tex(nc), rough: tex(rc) };
+  const tone = tex(tc); tone.colorSpace = THREE.SRGBColorSpace;
+  return { normal: tex(nc), rough: tex(rc), tone };
+}
+
+// A box with rounded edges: x long, y thin, z across, centred on the origin
+function roundedBox(THREE, w, h, d, r) {
+  const b = Math.min(r, h / 2 - 0.001);
+  const geo = new THREE.ExtrudeGeometry(roundedRect(THREE, w - 2 * b, d - 2 * b, Math.min(r, (d - 2 * b) / 2 - 0.001)), { depth: h - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 4, curveSegments: 12 });
+  geo.translate(0, 0, -(h - 2 * b) / 2);
+  geo.rotateX(Math.PI / 2);   // extrusion along y
+  return geo;
+}
+
+// A product photographer's studio, for reflections: a big softbox overhead,
+// tall strip lights either side, a rim strip behind and a pale floor bounce,
+// so the black moulding shows long crisp highlights along its edges
+function studioScene(THREE) {
+  const scene = new THREE.Scene();
+  const light = (k) => new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(k) });
+  const room = new THREE.Mesh(new THREE.BoxGeometry(24, 24, 24), new THREE.MeshBasicMaterial({ color: 0x2a2c2e, side: THREE.BackSide }));
+  scene.add(room);
+  const panel = (w, h, k, pos, look) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), light(k));
+    m.position.set(...pos); m.lookAt(...look);
+    scene.add(m);
+  };
+  panel(10, 5, 5, [0, 9, 1], [0, 0, 0]);        // softbox overhead
+  panel(1.4, 10, 7, [-9, 1, 3], [0, 0, 0]);     // key strip, left front
+  panel(1.2, 10, 4, [9, 1, 2], [0, 0, 0]);      // fill strip, right
+  panel(12, 1.2, 6, [0, 3, -9], [0, 0, 0]);     // rim strip behind
+  panel(14, 6, 1.1, [0, 0, 10], [0, 0, 0]);     // camera side fill
+  panel(16, 16, 0.9, [0, -9, 0], [0, 0, 0]);    // pale floor bounce, as off a white page
+  return scene;
 }

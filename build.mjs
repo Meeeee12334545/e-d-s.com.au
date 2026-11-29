@@ -2427,7 +2427,7 @@ const questionsBand = (q) => `<div class="split-band">${bandHead(q)}<div data-re
 // (`anatomy`): beside the opening text, under it.
 const anatomyFigure = (a, src) => `
 <figure class="anat"${a.model ? " data-model3d" : ""} data-reveal>
-  <p class="anat-h">${esc(a.heading)}</p>
+  ${a.model ? `<h2 class="h-lg anat-h">${esc(a.heading)}</h2>${a.lede ? `<p class="lede anat-lede">${esc(a.lede)}</p>` : ""}` : `<p class="anat-h">${esc(a.heading)}</p>`}
   <div class="anat-plate"><div class="anat-img"><img src="${src}" alt="${esc(a.alt)}" width="963" height="471" loading="lazy">${a.pairs.flatMap(([pair, , items]) => items.map(([n, , , x, y]) => `<span class="anat-pin ${pair}" style="--x:${x};--y:${y}" aria-hidden="true">${n}</span>`)).join("")}</div></div>
   <div class="anat-key">${a.pairs.map(([pair, label, items]) => `<div class="anat-pair ${pair}"><p>${esc(label)}</p><ol>${items.map(([n, t, d]) => `<li><span class="anat-n" aria-hidden="true">${n}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></li>`).join("")}</ol></div>`).join("")}</div>
   <figcaption>${esc(a.caption)}</figcaption>
@@ -2596,7 +2596,7 @@ for (const pg of C.productPages) {
   const tones = extra.map(([, , , dark]) => (dark ? " dark" : light++ % 2 ? "" : " alt"));
   const specTone = light % 2 ? "" : " alt";
   // A page with several bands gets the section bar the service pages have.
-  const nav = [["overview", "Overview"], ...extra.filter(([, label]) => label).map(([id, label]) => [id, label]), ["specifications", pg.specNav || "Specifications"]];
+  const nav = [...(pg.anatomy?.model ? [["model", pg.anatomy.nav || "In 3D"]] : []), ["overview", "Overview"], ...extra.filter(([, label]) => label).map(([id, label]) => [id, label]), ["specifications", pg.specNav || "Specifications"]];
   const bar = (r) => nav.length > 4 ? `
 <nav class="secbar" aria-label="On this page"><div class="wrap secbar-in">
   <ol>${nav.map(([id, label]) => `<li><a href="#${id}">${esc(label)}</a></li>`).join("")}</ol>
@@ -2610,7 +2610,8 @@ for (const pg of C.productPages) {
     scripts: [...(pg.demo ? ["widgets.js"] : pg.problem?.answer.figure ? ["sensor-fort.js"] : []), ...(pg.anatomy?.model ? ["module:eflow-3d.js"] : [])],
     body: (r) => `
 ${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products/${b.slug}.html`], [pg.name]], iconName: pg.icon, eyebrow: pg.tag, title: pg.name, lede: pg.lede, patent: pg.patent, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${quoteBtn(quoteItem(products.find((p) => p.href === `products/${pg.slug}.html`)), "btn-lg")}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`, visual: pg.hero ? eflowHero(pg) : heroProduct(pg.image, pg.name, pg.heroCaption || (pg.built ? b.tag : ""), pg.heroShape || (pg.heroCaption ? "wide" : "")) })}
-<div class="secbar-scope">${bar(r)}
+<div class="secbar-scope">${bar(r)}${pg.anatomy?.model ? `
+<section class="section anat-band" id="model"><div class="wrap">${anatomyFigure(pg.anatomy, pg.image)}</div></section>` : ""}
 <section class="section hl-band"><div class="wrap">
   <div class="hl-grid">${pg.highlights.map(([ic, t, d], i) => `<div class="hl holder" data-reveal style="--i:${i % 3}">${icon(ic)}<b>${esc(t)}</b><span>${esc(d)}</span></div>`).join("")}</div>
 </div></section>
@@ -2618,7 +2619,7 @@ ${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products
   <div>
     <div class="prose" data-reveal>${pg.intro.map((p) => `<p>${esc(p)}</p>`).join("")}</div>
     ${pg.features ? `<div class="feature-list" style="margin-top:40px">${pg.features.map(([t, d]) => `<div class="feature holder" data-reveal><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join("")}</div>` : ""}
-    ${pg.anatomy ? (pg.anatomy.src ? sfAnatomy(pg.anatomy) : anatomyFigure(pg.anatomy, pg.image)) : ""}
+    ${pg.anatomy && !pg.anatomy.model ? (pg.anatomy.src ? sfAnatomy(pg.anatomy) : anatomyFigure(pg.anatomy, pg.image)) : ""}
   </div>
   <aside class="aside">
     ${pg.figure ? `<figure class="aside-figure" data-reveal="right"><div class="aside-plate"><img src="${pg.figure.src}" alt="${esc(pg.figure.alt)}" loading="lazy"></div><figcaption>${esc(pg.figure.caption)}</figcaption></figure>` : ""}
@@ -3434,11 +3435,9 @@ await mkdir(path.join(DIST, "assets/fonts"), { recursive: true });
 await mkdir(path.join(DIST, "assets/css"), { recursive: true });
 for (const f of readdirSync(path.join(ROOT, "src/css"))) await writeFile(path.join(DIST, "assets/css", f), (await readFile(path.join(ROOT, "src/css", f), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n\s*\n+/g, "\n"));
 await cp(path.join(ROOT, "src/js"), path.join(DIST, "assets/js"), { recursive: true });
-// Three.js for the E-Flow 3 model (eflow-3d.js), self-hosted from the pinned
-// package. Its RoomEnvironment addon imports "three" by name, so point it at the copy.
+// Three.js for the E-Flow 3 model (eflow-3d.js), self-hosted from the pinned package.
 await mkdir(path.join(DIST, "assets/js/vendor"), { recursive: true });
 await cp(path.join(ROOT, "node_modules/three/build/three.module.min.js"), path.join(DIST, "assets/js/vendor/three.module.min.js"));
-await writeFile(path.join(DIST, "assets/js/vendor/RoomEnvironment.js"), (await readFile(path.join(ROOT, "node_modules/three/examples/jsm/environments/RoomEnvironment.js"), "utf8")).replace("from 'three'", "from './three.module.min.js'"));
 await cp(path.join(ROOT, "src/assets/img"), path.join(DIST, "assets/img"), { recursive: true });
 await cp(path.join(ROOT, "src/assets/docs"), path.join(DIST, "assets/docs"), { recursive: true });
 await cp(path.join(ROOT, "src/assets/video"), path.join(DIST, "assets/video"), { recursive: true });
