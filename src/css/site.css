@@ -3465,8 +3465,14 @@ a.card:hover > .card-media img { scale: 1.04; }
 .anat-band .anat { margin: 0; }
 .anat-band .anat-h { font-size: clamp(1.9rem, 3.8vw, 2.95rem); margin: 0; }
 .anat-band .anat-lede { margin: 14px 0 0; }
-.anat-band .anat-plate { margin-top: clamp(8px, 2vw, 24px); }
-.anat-band .anat.is-ready .anat-plate { padding: 0; }
+/* No dark screen in the band, from the first paint: the photograph sits on the
+   page in the space the model will fill, then crossfades into it. Without WebGL
+   the photograph and its pins stay, on the page as well */
+.anat-band .anat-plate { margin-top: clamp(8px, 2vw, 24px); padding: 0; background: none; border-color: transparent; box-shadow: none; color: var(--ink); overflow: visible;
+  aspect-ratio: 16 / 9; display: grid; place-items: center; }
+.anat-band .anat-plate::before { display: none; }
+.anat-band .anat.is-3d .anat-img { display: grid; place-items: center; }
+.anat-band .anat.is-3d .anat-img img { width: min(100%, 482px); height: auto; }
 /* The canvas reaches past the stage, so a turned model or a long beam is never cut off at its edge */
 .anat-band .anat-canvas { inset: -14% -9%; width: 118%; height: 128%; }
 .anat-band .anat.is-3d .anat-img { aspect-ratio: 16 / 9; height: auto; }   /* from the width, not the window height, so it's the same size in every browser */
@@ -3476,6 +3482,7 @@ a.card:hover > .card-media img { scale: 1.04; }
 @media (max-width: 640px) {
   .anat.is-3d .anat-img { aspect-ratio: 4 / 3; }
   .anat-band .anat.is-3d .anat-img { height: auto; aspect-ratio: 1 / .82; }
+  .anat-band .anat-plate { aspect-ratio: 1 / .82; }
   .anat-band .anat-canvas { inset: -20% -16px; width: calc(100% + 32px); height: 140%; }
   .anat.is-ready .anat-pin { width: 22px; height: 22px; font-size: var(--text-1); box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(6, 48, 44, .25); }
 }
