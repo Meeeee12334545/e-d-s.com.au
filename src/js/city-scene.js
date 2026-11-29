@@ -55,11 +55,11 @@
   // the ground. While a district is being built, box() and cyl() add their
   // footprint to `cast`; build() then draws all of a district's shadows as
   // one path under it, so they cost one node per district.
-  const SUN = [-0.35, 1];
-  let cast = null, soft = null;
+  const SUN = [-0.35, 1], LEN = 0.016;
+  let cast = null, soft = null, blocks = null;
   const castOf = (foot, h) => {
     // (lifelike pass 3) a mid-morning sun: a tower's shadow reaches across the street
-    const s = 0.04 + 0.0062 * h;
+    const s = 0.04 + LEN * h;
     return hull(foot.concat(foot.map(([x, y]) => [x + SUN[0] * s, y + SUN[1] * s])).map(([x, y]) => P(x, y)));
   };
   // (lifelike pass, 28 November 2026) a shadow has a soft edge, the
@@ -125,7 +125,7 @@
     const z = o.z || 0, c = o.cls ? ` ${o.cls}` : "", nodes = [];
     if (cast && !z && h >= 4) throwShadow([[x, y], [x + w, y], [x + w, y + d], [x, y + d]], h + (o.rh || 0));
     // a canopy on posts shades the ground beneath it, offset by its height (lifelike pass 4)
-    if (cast && o.shade) { const k = 0.04 + 0.0062 * z; cast.push(castOf([[x, y], [x + w, y], [x + w, y + d], [x, y + d]].map(([a, b]) => [a + SUN[0] * k, b + SUN[1] * k]), h)); }
+    if (cast && o.shade) { const k = 0.04 + LEN * z; cast.push(castOf([[x, y], [x + w, y], [x + w, y + d], [x, y + d]].map(([a, b]) => [a + SUN[0] * k, b + SUN[1] * k]), h)); }
     solid(x, y, [z, z + h].flatMap((zz) => [P(x, y, zz), P(x + w, y, zz), P(x + w, y + d, zz), P(x, y + d, zz)]).concat(o.ridge || []));
     const L = [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)];
     const R = [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)];
@@ -210,7 +210,59 @@
     // every block stands off whatever is behind it. Only while a district is
     // being built: the symbols, the foundations and the asset views go without.
     if (cast && h >= 3) nodes.push(strokes("ink", o.win ? [[P(x, y + d, z), P(x + w, y + d, z), P(x + w, y, z)]] : [[P(x, y + d, z), P(x + w, y + d, z), P(x + w, y, z)], [P(x + w, y + d, z), P(x + w, y + d, z + h)]]));
+    // (light pass, 29 November 2026) the shadows other blocks throw onto
+    // this one's sunlit east wall and roof: filled in by shadeBlocks() once
+    // the whole district is known, as the last thing painted on the block
+    if (blocks && h >= 4) { const n = el("path", { class: "rsh" }); nodes.push(n); blocks.push({ x, y, w, d, z, h, n, top: !o.noTop, at: x + w + y + d + (o.bias || 0) }); }
     return { d: x + w + y + d + (o.bias || 0), nodes };
+  }
+  // Sutherland-Hodgman: a convex polygon in (u, v) cut to a rectangle
+  const clipRect = (poly, u0, v0, u1, v1) => {
+    let out = poly;
+    for (const [axis, lim, keep] of [[0, u0, 1], [0, u1, -1], [1, v0, 1], [1, v1, -1]]) {
+      const inp = out; out = [];
+      for (let i = 0; i < inp.length; i++) {
+        const a = inp[i], b = inp[(i + 1) % inp.length], ia = (a[axis] - lim) * keep >= 0, ib = (b[axis] - lim) * keep >= 0;
+        if (ia) out.push(a);
+        if (ia !== ib) { const t = (lim - a[axis]) / (b[axis] - a[axis]); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+      }
+      if (!out.length) break;
+    }
+    return out.length > 2 ? out : null;
+  };
+  // Ray-cast shadows between blocks (light pass, 29 November 2026, after
+  // vork's way of judging a still: what a path tracer would show that the
+  // drawing didn't). Each block's corners are pushed along the sun's rays
+  // onto the east wall and the roof of every block on the ground; the hull of
+  // those points, cut to the wall or roof, is the shadow on it. Only the
+  // east wall and the roof face the sun; the south wall is in shade already.
+  function shadeBlocks(list) {
+    const [sx, sy] = SUN, k = LEN;
+    for (const R of list) {
+      if (R.z || !R.n) continue;
+      const X = R.x + R.w, out = [];
+      for (const B of list) {
+        if (B === R) continue;
+        // onto the east wall: the part of B east of it
+        const bx0 = Math.max(B.x, X), bx1 = B.x + B.w;
+        if (bx1 > X + 1e-6 && B.y < R.y + R.d && B.z < R.h) {
+          const q = [];
+          for (const bx of [bx0, bx1]) for (const by of [B.y, B.y + B.d]) for (const bz of [B.z, B.z + B.h]) { const t = (bx - X) / (-sx * k); q.push([by + sy * k * t, bz - t]); }
+          const c = clipRect(hull(q), R.y, 0, R.y + R.d, R.h);
+          if (c) out.push(c.map(([u, v]) => P(X, u, v)));
+        }
+        // onto the roof: the part of B above it, if B is painted after the
+        // roof (one painted before it would be painted over)
+        if (R.top && B.at > R.at && B.z + B.h > R.h + 1e-6 && B.x < R.x + R.w + (B.z + B.h - R.h) * -sx * k && B.y < R.y + R.d) {
+          const q = [];
+          for (const bx of [B.x, B.x + B.w]) for (const by of [B.y, B.y + B.d]) for (const bz of [Math.max(B.z, R.h), B.z + B.h]) { const t = bz - R.h; q.push([bx + sx * k * t, by + sy * k * t]); }
+          const c = clipRect(hull(q), R.x, R.y, R.x + R.w, R.y + R.d);
+          if (c) out.push(c.map(([u, v]) => P(u, v, R.h)));
+        }
+      }
+      if (out.length) R.n.setAttribute("d", dOf(out, true));
+    }
+    for (const R of list) if (R.n && !R.n.getAttribute("d")) R.n.remove();
   }
   // A hipped roof: four planes named for the way they face, so site.css can
   // light the north and east planes and shade the south and west ones from
@@ -363,6 +415,8 @@
     const z = o.z || 0, rx = r * TW / Math.SQRT2, ry = r * TH / Math.SQRT2, c = o.cls ? ` ${o.cls}` : "";
     const [bx, by] = P(cx, cy, z), [, ty] = P(cx, cy, z + h);
     if (cast && !z && h >= 4) throwShadow(round(cx, cy, r), h, true);
+    // a stack or a tank shades the blocks beside it as a square about its size (light pass)
+    if (blocks && h >= 4) blocks.push({ x: cx - r * 0.8, y: cy - r * 0.8, w: r * 1.6, d: r * 1.6, z, h, at: Infinity });
     solid(cx - r, cy - r, round(cx, cy, r, 16).flatMap(([x, y]) => [P(x, y, z), P(x, y, z + h + (o.rail ? 3 : 0))]).concat(o.dome ? [-0.97, -0.85, -0.7, -0.4, 0, 0.4, 0.7, 0.85, 0.97].map((k) => [bx + rx * k, ty - rx * 0.55 * Math.sqrt(1 - k * k)]) : o.cap ? [[bx, ty - rx * 0.7]] : []));
     const nodes = [
       el("path", { class: "fr" + c, d: `M${f(bx - rx)} ${f(ty)}L${f(bx - rx)} ${f(by)}A${f(rx)} ${f(ry)} 0 0 0 ${f(bx + rx)} ${f(by)}L${f(bx + rx)} ${f(ty)}Z` }),
@@ -3001,7 +3055,7 @@
           poly("g", [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)])
         );
         const sensors = (zd.sensors || []).map((s, i) => sensor(s, i, ui));
-        cast = []; soft = []; solids = [];
+        cast = []; soft = []; solids = []; blocks = [];
         const parts = z.build(sensors);
         parts.vol.push(...(DETAIL[id] ? DETAIL[id]() : []));
         const fine = FINE[id]?.() || {};
@@ -3009,7 +3063,8 @@
         parts.decals.push(...(fine.decals || []));
         // every block's shadow on the ground, as one path under the district
         if (cast.length) parts.decals.push(lo(item(0, shapes("cast-soft", soft), shapes("cast", cast))));
-        cast = null; soft = null; zoneSolids[id] = solids; solids = null;
+        const blk = blocks;
+        cast = null; soft = null; blocks = null; zoneSolids[id] = solids; solids = null;
         const dec = el("g", { class: "decals" }, g), vol = el("g", { class: "vol" }, g), cut = el("g", { class: "cut" }, g);
         // the ground's grain: grass in the green districts, paving in the built ones
         dec.append(poly("tex", [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], { style: `fill:url(#${TEXTURE[id] || "pave"})` }));
@@ -3022,6 +3077,7 @@
         }
         parts.decals.forEach((p) => p.nodes.forEach((n) => dec.appendChild(n)));
         parts.vol.sort((a, b) => a.d - b.d).forEach((p) => p.nodes.forEach((n) => { n.setAttribute("data-s", p.s || "hi"); vol.appendChild(n); }));
+        shadeBlocks(blk);
         cutaway(z, parts.cut).forEach((n) => cut.appendChild(n));
         // the overlay keeps one group per layer, so a district taken apart
         // can move its moving parts with the layer they belong to
