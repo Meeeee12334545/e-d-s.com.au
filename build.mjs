@@ -1690,7 +1690,7 @@ const rangeGrid = (r) => `<div class="range-grid" data-reveal style="--i:1">
       ${C.brands.map((b) => { const count = products.filter((p) => p.brand === b).length; return `<a class="range-link" href="${r}products/${b.slug}.html"><span><b>${esc(b.title)} <i>${count}<span class="sr-only"> ${count === 1 ? "instrument" : "instruments"}</span></i></b><small>${esc(b.tagShort || b.tag)}</small></span><span class="go" aria-hidden="true">${icon("arrow-right", false)}</span></a>`; }).join("")}
     </div>`;
 const homeBody = (r) => {
-    const words = ["We", "measure", "water."];
+    const words = ["Every", "drop,", "measured."];
     // The page is seven bands, each one thing (November 2026): the hero with
     // one line of clients, every service by group, the flagship instruments
     // and the ranges, FlowSense, the city (the one interactive showpiece and
@@ -1700,7 +1700,7 @@ const homeBody = (r) => {
     return `
 <section class="hero hm-hero has-stage">
   <div class="wrap hero-body">
-    <h1 class="h-xl" aria-label="We measure water.">${words.map((w, i) => `<span class="w" aria-hidden="true"><span style="--i:${i}">${w}</span></span>`).join(" ")}</h1>
+    <h1 class="h-xl" aria-label="Every drop, measured.">${words.map((w, i) => `<span class="w" aria-hidden="true"><span style="--i:${i}">${w}</span></span>`).join(" ")}</h1>
     <p class="lede" data-reveal style="--i:4">${esc(C.homeLede)}</p>
     <div class="hero-actions" data-reveal style="--i:5">
       <a class="btn btn-primary btn-lg" href="#services">Our services</a>
