@@ -115,7 +115,7 @@ async function start() {
   const hint = document.createElement("p");
   hint.className = "anat-hint";
   hint.textContent = matchMedia("(pointer: coarse)").matches ? "Drag to turn, two fingers to move or zoom. Tap a sensor to see it work." : "Drag to turn, right-drag to move. Pick a sensor to see it work.";
-  stage.after(hint);
+  plate.after(hint);
 
   // State
   let panX = 0, panY = 0, panTX = 0, panTY = 0, panning = false;
