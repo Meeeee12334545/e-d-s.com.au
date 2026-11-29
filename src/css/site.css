@@ -3469,7 +3469,7 @@ a.card:hover > .card-media img { scale: 1.04; }
 .anat-band .anat.is-ready .anat-plate { padding: 0; }
 /* The canvas reaches past the stage, so a turned model or a long beam is never cut off at its edge */
 .anat-band .anat-canvas { inset: -14% -4%; width: 108%; height: 128%; }
-.anat-band .anat.is-3d .anat-img { aspect-ratio: auto; height: clamp(440px, 74vh, 880px); }
+.anat-band .anat.is-3d .anat-img { aspect-ratio: 16 / 9; height: auto; }   /* from the width, not the window height, so it's the same size in every browser */
 .anat-band .anat-key { margin-top: 28px; gap: 18px 48px; }
 .anat-band .anat-pair ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
 @media (max-width: 980px) { .anat-band .anat-pair ol { grid-template-columns: 1fr; } }
