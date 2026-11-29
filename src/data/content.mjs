@@ -2330,6 +2330,7 @@ export const productPages = [
       "That's why E-Flow 3 needs less maintenance than any other type of open channel flow meter, while keeping unmatched accuracy. And it keeps measuring through the storms that matter most, just when a wetted sensor is most likely to be fouled.",
     ],
     anatomy: {
+      model: true,
       heading: "Four sensors, one body",
       alt: "E-Flow 3 seen from the side, with its four sensors numbered: the velocity radar behind the sloping face, the depth radar in the dome, the ultrasonic transducers on the front of the nose and the pressure port beneath it",
       caption: "E-Flow 3 as it hangs: body against the top of the pipe, nose towards the water, upstream to the left.",
