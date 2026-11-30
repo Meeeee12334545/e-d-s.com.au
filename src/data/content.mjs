@@ -3336,6 +3336,7 @@ export const productPages = [
     },
     anatomy: {
       model: "evo",
+      selected: 1,
       nav: "In 3D",
       heading: "Built to stay clear",
       lede: "Turn it round to see how it sheds rag and fat, and where it measures. Pick a part to look closer.",
