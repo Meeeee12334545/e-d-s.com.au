@@ -2436,7 +2436,7 @@ const questionsBand = (q) => `<div class="split-band">${bandHead(q)}<div data-re
 // The product shot with its sensors numbered, and a key in their pairs
 // (`anatomy`): beside the opening text, under it.
 const anatomyFigure = (a, src) => `
-<figure class="anat"${a.model ? ` data-model3d="${a.model === true ? "eflow" : a.model}"` : ""} data-reveal>
+<figure class="anat"${a.model ? ` data-model3d="${a.model === true ? "eflow" : a.model}"` : ""}${a.selected ? ` data-selected="${a.selected}"` : ""} data-reveal>
   ${a.model ? `<h2 class="h-lg anat-h">${esc(a.heading)}</h2>${a.lede ? `<p class="lede anat-lede">${esc(a.lede)}</p>` : ""}` : `<p class="anat-h">${esc(a.heading)}</p>`}
   <div class="anat-plate"><div class="anat-img"><img src="${src}" alt="${esc(a.alt)}" width="${(a.size || [963])[0]}" height="${(a.size || [, 471])[1]}" loading="lazy">${a.pairs.flatMap(([pair, , items]) => items.map(([n, , , x, y]) => `<span class="anat-pin ${pair}" style="--x:${x};--y:${y}" aria-hidden="true">${n}</span>`)).join("")}</div></div>
   <div class="anat-key">${a.pairs.map(([pair, label, items]) => `<div class="anat-pair ${pair}"><p>${esc(label)}</p><ol>${items.map(([n, t, d]) => `<li><span class="anat-n" aria-hidden="true">${n}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></li>`).join("")}</ol></div>`).join("")}</div>

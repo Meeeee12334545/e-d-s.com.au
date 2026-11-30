@@ -267,8 +267,8 @@ async function start() {
   const poke = () => { lastInput = performance.now(); fig.classList.add("is-touched"); wake(); };
 
   // Choosing a sensor
-  function select(n) {
-    active = active === n ? 0 : n;
+  function show(n) {
+    active = n;
     target = viewQ(active);
     vx = vy = 0;
     pins.forEach((p) => p.el.classList.toggle("is-on", p.n === active));
@@ -278,8 +278,8 @@ async function start() {
       li.classList.toggle("is-on", on);
       b?.setAttribute("aria-pressed", String(on));
     });
-    poke();
   }
+  function select(n) { show(active === n ? 0 : n); poke(); }
   keyItems.forEach((li) => {
     const n = +li.querySelector(".anat-n")?.textContent.trim();
     if (!n) return;
@@ -293,6 +293,9 @@ async function start() {
   pins.forEach((p) => {
     p.el.addEventListener("click", () => { if (travel < 6) select(p.n); });
   });
+  // A part the page picks to start on (data-selected), facing it from the first frame
+  const first = +fig.dataset.selected || 0;
+  if (VIEWS[first]) { show(first); spin.quaternion.copy(target); target = null; }
 
   // Drag to turn (one pointer), pinch to zoom (two)
   stage.querySelector("img")?.setAttribute("draggable", "false");
