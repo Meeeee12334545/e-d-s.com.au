@@ -3342,7 +3342,7 @@ export const productPages = [
       lede: "Turn it round to see how it sheds rag and fat, and where it measures. Pick a part to look closer.",
       size: [2000, 875],
       alt: "EVO AV from the front and side: a black streamlined body with two yellow acoustic windows in its sloped front, side panels over the lugs and the cable elbow at the rear",
-      caption: "EVO AV as it sits on the invert, nose upstream. Modelled from EDS's CAD of the sensor, with the cable cut short.",
+      caption: "EVO AV as it sits on the invert, nose upstream.",
       pairs: [
         ["us", "Measuring", [
           [1, "Dual 1 MHz transducers", "Behind the flush yellow windows, aimed upstream through the flow", 78, 52],
