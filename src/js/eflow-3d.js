@@ -442,15 +442,12 @@ function buildModel(THREE) {
   const scuff = scratchMap(THREE);   // faint micro-scratches in the clear coat, seen only where it catches the light
   const housing = new THREE.MeshPhysicalMaterial({ color: 0x272a2d, map: grain.tone, roughness: 0.58, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.55, normalMap: grain.normal, normalScale: new THREE.Vector2(0.2, 0.2), roughnessMap: grain.rough , clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.35, 0.35) });
   const lid = new THREE.MeshPhysicalMaterial({ color: 0x1f2124, map: grain.tone, roughness: 0.48, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4, normalMap: grain.normal, normalScale: new THREE.Vector2(0.14, 0.14), roughnessMap: grain.rough , clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.35, 0.35) });
-  const face = new THREE.MeshStandardMaterial({ color: 0x6b7175, roughness: 0.55, metalness: 0 });   // the windows' lighter grey, as in the photo
+  const face = new THREE.MeshStandardMaterial({ color: 0x4a4f53, roughness: 0.7, metalness: 0 });
   const dome = new THREE.MeshPhysicalMaterial({ color: 0x0f1011, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
   // Brushed: the highlight stretches along the grain, as on real plated and machined parts
   const gold = new THREE.MeshPhysicalMaterial({ color: 0xd2a94f, roughness: 0.3, metalness: 1, anisotropy: 0.7, anisotropyRotation: Math.PI / 2 });
   const steel = new THREE.MeshPhysicalMaterial({ color: 0xb9bec2, roughness: 0.28, metalness: 1, anisotropy: 0.6 });
   const darkSteel = new THREE.MeshStandardMaterial({ color: 0x5a5f63, roughness: 0.35, metalness: 1 });
-  // the lofted keel carries its own colours: housing black, and the sloping
-  // window's lighter grey where the chamfer runs
-  const keelMat = housing.clone(); keelMat.vertexColors = true; keelMat.color.set(0xffffff);
   const rubber = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.72, normalMap: grain.normal, normalScale: new THREE.Vector2(0.3, 0.3) });
 
   // The lid, after EDS's CAD: a taller pillow-edged slab in plan, a flat top
@@ -467,7 +464,7 @@ function buildModel(THREE) {
   const seamGeo = new THREE.ExtrudeGeometry(roundedRect(THREE, L + 2 * lbs + 0.012, W + 2 * lbs + 0.012, R + lbs), { depth: 0.022, bevelEnabled: false, curveSegments: 64 });
   seamGeo.rotateX(-Math.PI / 2);
   const seam = new THREE.Mesh(seamGeo, new THREE.MeshStandardMaterial({ color: 0x050606, roughness: 0.9 }));
-  seam.position.y = -lidH * 0.8;   // the groove low on the lid, as in the photograph
+  seam.position.y = -lidH * 0.62;
   group.add(seam);
   // The top plate and its inserts
   const plateMat = lid.clone(); plateMat.roughness = 0.34; plateMat.clearcoatNormalScale = new THREE.Vector2(0.06, 0.06);   // a big flat face shows scratches most, so fewer here
@@ -488,61 +485,44 @@ function buildModel(THREE) {
   // The body and keel: the side profile, extruded across
   const BW = 1.9, bb = 0.13, hw = BW / 2 - bb;
   // The body under the lid, rounded at its upstream end in plan like the lid
-  const bodyPlan = roundedPoly(THREE, [[[-3.0, -hw], 0.75], [[3.12, -hw], 0.12], [[3.12, hw], 0.12], [[-3.0, hw], 0.75]]);   // its end stays inside the keel's back face
+  const bodyPlan = roundedPoly(THREE, [[[-3.0, -hw], 0.75], [[3.2, -hw], 0.12], [[3.2, hw], 0.12], [[-3.0, hw], 0.75]]);
   const upper = new THREE.ExtrudeGeometry(bodyPlan, { depth: 0.95 - 2 * bb, bevelEnabled: true, bevelThickness: bb, bevelSize: bb, bevelSegments: 8, curveSegments: 48 });
   upper.rotateX(-Math.PI / 2);
   upper.computeBoundingBox();
   upper.translate(0, -0.5 - upper.boundingBox.max.y, 0);
   add(upper, housing).userData.taper = true;
-  // a moulded fillet where the body meets the underside of the lid
-  { const pts = bodyPlan.getPoints(48), n = pts.length, ring = [];
-    for (let i = 0; i < n; i++) {
-      const a0 = pts[(i - 1 + n) % n], a1 = pts[(i + 1) % n], tx = a1.x - a0.x, ty = a1.y - a0.y, l = Math.hypot(tx, ty) || 1;
-      ring.push(new THREE.Vector3(pts[i].x + (ty / l) * (bb - 0.02), -lidH - 0.015, -(pts[i].y - (tx / l) * (bb - 0.02))));
-    }
-    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 192, 0.12, 12, true), housing); }
-  // The keel below it, from the side, measured off the product photograph
-  // (scaled to the lid's length; each point sits a bevel inside the outline):
-  // the sloping window from the pod's underside down to the nose at about
-  // 33 degrees, the nose's short steep front, a flat bottom and a well
-  // rounded corner up into a back face nearly flush with the lid's end
-  const A = [-0.7, -2.2], B = [1.4, -3.6], C = [1.72, -4.15], D = [3.28, -4.2];
+  // The keel below it, from the side
+  // The keel is shallower than the body is long: its drop below the body is scaled by KEEL
+  const KEEL = 0.7, drop = (y) => -1.32 + (y + 1.32) * KEEL;
+  const A = [-1.0, -1.32], B = [1.15, drop(-3.05)], C = [1.3, drop(-4.2)], D = [3.0, drop(-4.3)], E = [3.2, drop(-2.3)];
   const profile = roundedPoly(THREE, [
-    [[-1.0, -0.9], 0.02], [[-1.0, -2.0], 0.02], [A, 0.35], [B, 0.14], [C, 0.2], [D, 0.5], [[3.28, -0.9], 0.02],
+    [[-1.6, -0.9], 0.02], [[-1.6, -1.2], 0.02], [A, 0.32], [B, 0.12], [C, 0.16], [D, 0.26], [E, 0.2], [[3.2, -0.9], 0.02],
   ]);
-  // a deeper rounding across its side edges than out, as a moulding has
-  const bt = 0.24;
-  const bodyGeo = keelHull(THREE, { BW, lidH, top: -0.9,
-    // the outline seen from the side, measured off the photograph (200 mm long)
-    outline: roundedPoly(THREE, [[[-1.0, -0.9], 0.02], [[-1.0, -2.3], 0.02], [[-0.68, -2.34], 0.35], [[1.45, -3.73], 0.15], [[1.8, -4.27], 0.2], [[3.41, -4.33], 0.55], [[3.41, -0.9], 0.02]]),
-    // the sloping window's upper edge on each side: from just under the lid
-    // down to the top of the nose, where the photo's light band begins
-    chamfer: [[-0.87, -1.16], [1.45, -3.03]], chamferTo: 0.5,
-    colours: [0x272a2d, 0x6b7175] });
-  add(bodyGeo, keelMat);
+  const bodyGeo = new THREE.ExtrudeGeometry(profile, { depth: BW - 2 * bb, bevelEnabled: true, bevelThickness: bb, bevelSize: bb, bevelSegments: 8, curveSegments: 32 });
+  bodyGeo.translate(0, 0, -(BW - 2 * bb) / 2);
+  add(bodyGeo, housing).userData.taper = true;
   const zFace = BW / 2;
-  // The pod under the upstream end that carries the dome, from the photograph:
-  // flush with the lid's end, down to about half the unit's height, its
-  // bottom corner a big round, running back to where the sloping window starts
-  { const podProfile = roundedPoly(THREE, [[[-3.22, -0.6], 0.02], [[-3.22, -2.19], 0.95], [[-0.95, -2.19], 0.02], [[-0.95, -0.6], 0.02]]);   // ends where the sloping window begins
-    const pod = new THREE.ExtrudeGeometry(podProfile, { depth: BW - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: bb, bevelSegments: 12, curveSegments: 48 });
-    pod.translate(0, 0, -(BW - 2 * bt) / 2);
-    add(pod, housing).userData.taper = true; }
 
   // The sloping face over the velocity radar
   const slope = Math.atan2(B[1] - A[1], B[0] - A[0]);
   const nSlope = new THREE.Vector3(Math.sin(slope), -Math.cos(slope), 0);   // outward, down and upstream
   const slopeLen = Math.hypot(B[0] - A[0], B[1] - A[1]);
-  // (the window itself is the lofted keel's light chamfer)
+  const panel = add(roundedBox(THREE, slopeLen * 0.84, 0.06, BW * 0.8, 0.06), face);
+  panel.position.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0).addScaledVector(nSlope, bb + 0.005);
+  panel.rotation.z = slope; panel.userData.taper = true;
+  // Rebates either side of it
+  for (const z of [-1, 1]) {
+    const lip = add(new THREE.BoxGeometry(slopeLen * 0.84, 0.03, 0.04), housing);
+    lip.position.copy(panel.position).addScaledVector(nSlope, 0.02); lip.position.z = z * BW * 0.41;
+    lip.rotation.z = slope; lip.userData.taper = true;
+  }
 
   // The dome over the depth radar, under the upstream end
-  // a shallow gloss cap set into the pod's underside, as in the photograph
-  const podBottom = -2.32, domeR = 0.62, domeCap = 0.4, domeA = Math.acos((domeR - domeCap) / domeR);
-  const domeX = -1.9, domeY = podBottom + domeR - domeCap, domeBottom = podBottom - domeCap;
-  const d = add(new THREE.SphereGeometry(domeR, 96, 48, 0, Math.PI * 2, Math.PI - domeA, domeA), dome);
+  const domeY = -1.43, domeX = -1.95;
+  const d = add(new THREE.SphereGeometry(0.56, 96, 48, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), dome);
   d.position.set(domeX, domeY, 0);
-  const domeRing = add(new THREE.TorusGeometry(domeR * Math.sin(domeA) + 0.02, 0.045, 24, 96), housing);
-  domeRing.rotation.x = Math.PI / 2; domeRing.position.set(domeX, podBottom - 0.005, 0);
+  const domeRing = add(new THREE.TorusGeometry(0.6, 0.05, 24, 96), housing);
+  domeRing.rotation.x = Math.PI / 2; domeRing.position.set(domeX, domeY, 0);
 
   // The nose: a grey face on its upstream side, carrying the ultrasonic pair
   const nose = Math.atan2(C[1] - B[1], C[0] - B[0]);
@@ -569,7 +549,7 @@ function buildModel(THREE) {
   portRing.rotation.x = Math.PI / 2; portRing.position.set(portX, portY - 0.03, 0);
 
   // The cable gland and its ribbed boot on the downstream end, then the cable
-  const gx = 3.28 + bb, gy = -2.2;   // halfway down the back face, as in the photograph
+  const gx = 3.2 + bb, gy = -1.62;
   const along = (geo) => { geo.rotateZ(-Math.PI / 2); return geo; };    // a y-axis part, turned to run along +x
   // a small, low-profile gland: the unit is 200 mm long, so a unit here is about 29 mm
   const hex = add(along(new THREE.CylinderGeometry(0.26, 0.26, 0.09, 6)), rubber); hex.position.set(gx + 0.045, gy, 0);
@@ -581,7 +561,7 @@ function buildModel(THREE) {
   // past the lid towards the logger at the top of the manhole. It thins out
   // softly above the sensor, well before the edge of the canvas
   const cablePath = new THREE.CatmullRomCurve3([
-    [gx + 0.78, gy, 0], [gx + 1.08, gy + 0.05, 0], [gx + 1.32, gy + 0.3, 0], [gx + 1.44, gy + 0.8, 0], [gx + 1.47, gy + 1.7, 0], [gx + 1.48, gy + 2.9, 0], [gx + 1.49, gy + 4.4, 0],
+    [gx + 0.78, gy, 0], [gx + 1.08, gy + 0.05, 0], [gx + 1.32, gy + 0.3, 0], [gx + 1.44, gy + 0.8, 0], [gx + 1.47, gy + 1.6, 0], [gx + 1.48, gy + 2.6, 0], [gx + 1.49, gy + 3.7, 0],
   ].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
   const fade = document.createElement("canvas"); fade.width = 512; fade.height = 1;
   const fc = fade.getContext("2d"), fg = fc.createLinearGradient(0, 0, 512, 0);
@@ -599,8 +579,8 @@ function buildModel(THREE) {
   cable.castShadow = true; group.add(cable);
   const cableStart = add(along(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 32)), new THREE.MeshPhysicalMaterial({ map: printTex, roughness: 0.5 })); cableStart.position.set(gx + 0.8, gy, 0);
   // The label on the labelled side, its upstream edge cut parallel to the slope
-  const lab = { x0: 0.05, x1: 3.05, y0: -2.42, y1: -1.18, xb: 1.25 };   // where the photo has it; xb: its bottom-left, on the cut
-  const lshape = roundedPoly(THREE, [[[lab.x0, lab.y1], 0.05], [[lab.x1, lab.y1], 0.06], [[lab.x1, lab.y0], 0.06], [[lab.xb, lab.y0], 0.05]]);
+  const lab = { x0: -0.35, x1: 2.95, y0: -2.3, y1: -1.2 };
+  const lshape = roundedPoly(THREE, [[[lab.x0, lab.y1], 0.05], [[lab.x1, lab.y1], 0.06], [[lab.x1, lab.y0], 0.06], [[1.0, lab.y0], 0.05]]);
   const lgeo = new THREE.ExtrudeGeometry(lshape, { depth: 0.012, bevelEnabled: false, curveSegments: 12 });   // a real label has an edge
   const pos = lgeo.attributes.position, uv = lgeo.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - lab.x0) / (lab.x1 - lab.x0), (pos.getY(i) - lab.y0) / (lab.y1 - lab.y0));
@@ -620,22 +600,17 @@ function buildModel(THREE) {
   const mouldMat = housing.clone();
   Object.assign(mouldMat, { bumpMap: mouldTex, bumpScale: 3, transparent: true, alphaMap: mouldTex, normalMap: null, map: null, polygonOffset: true, polygonOffsetFactor: -2 });
   const mouldPlate = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), mouldMat);
-  mouldPlate.position.set(1.75, -1.85, -zFace - 0.003); mouldPlate.rotation.y = Math.PI;
+  mouldPlate.position.set(1.65, -1.62, -zFace - 0.003); mouldPlate.rotation.y = Math.PI;
   group.add(mouldPlate); mouldPlate.userData.taper = true;
   const label = new THREE.Mesh(lgeo, [new THREE.MeshPhysicalMaterial({ map: labelTex, roughness: 0.42, metalness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.25, clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.15, 0.15), normalMap: grain.normal, normalScale: new THREE.Vector2(0.06, 0.06) }), new THREE.MeshStandardMaterial({ color: 0xb9bdbd, roughness: 0.5 })]);
   label.position.z = zFace + 0.001; label.receiveShadow = label.castShadow = true;
   group.add(label); label.userData.taper = true;
-  const labelReady = drawLabel(labelCanvas, (lab.xb - lab.x0) / (lab.x1 - lab.x0)).then(() => { labelTex.needsUpdate = true; });
+  const labelReady = drawLabel(labelCanvas, (1.0 - lab.x0) / (lab.x1 - lab.x0)).then(() => { labelTex.needsUpdate = true; });
 
   // The body draws in as it goes down, as in the CAD: below the lid every part
   // on the housing is narrowed across (z) in proportion to its depth, and its
   // normals are corrected so the light still falls true
-  // a hull's curve rather than a straight draft: full under the lid, drawing
-  // in faster towards the nose
-  const y0 = -lidH, span = 3.2, taperK = 0.3, pw = 1.6;
-  const uOf = (y) => Math.min(1.25, Math.max(0, (y0 - y) / span));
-  const f = (y) => 1 - taperK * Math.pow(uOf(y), pw);
-  const dfdy = (y) => (y >= y0 ? 0 : (taperK * pw * Math.pow(Math.max(1e-4, uOf(y)), pw - 1)) / span);
+  const y0 = -lidH, taperK = 0.127, f = (y) => (y >= y0 ? 1 : 1 - taperK * (y0 - y));
   const taper = (mesh) => {
     mesh.updateMatrix();
     const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrix);
@@ -644,7 +619,7 @@ function buildModel(THREE) {
     for (let i = 0; i < P.count; i++) {
       const y = P.getY(i), z = P.getZ(i), k = f(y);
       if (N) {
-        const dk = dfdy(y);
+        const dk = y >= y0 ? 0 : taperK;
         n.set(N.getX(i), N.getY(i) - (z * dk / k) * N.getZ(i), N.getZ(i) / k).normalize();
         N.setXYZ(i, n.x, n.y, n.z);
       }
@@ -670,7 +645,7 @@ function buildModel(THREE) {
   const slopeMid = new THREE.Vector3((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0);
   const anchors = {
     1: anchor(slopeMid.clone().addScaledVector(nSlope, bb + 0.12)),
-    2: anchor(new THREE.Vector3(domeX, domeBottom - 0.1, 0)),
+    2: anchor(new THREE.Vector3(domeX, domeY - 0.66, 0)),
     3: anchor(winAt.clone().addScaledVector(nNose, 0.18)),
     4: anchor(new THREE.Vector3(portX, portY - 0.14, 0)),
   };
@@ -678,9 +653,9 @@ function buildModel(THREE) {
   // What each sensor sends out, shown when it is picked
   // The radar pair lands exactly on the water surface below (its footprints
   // sit at 0.8 of a beam's length)
-  const ySurf = -5.6;
+  const ySurf = -4.8;
   const vFrom = slopeMid.clone().addScaledVector(nSlope, bb + 0.03), vDir = nSlope.clone().add(new THREE.Vector3(-0.25, 0, 0)).normalize();
-  const dFrom = new THREE.Vector3(domeX, domeBottom - 0.02, 0), dDir = new THREE.Vector3(0, -1, 0);
+  const dFrom = new THREE.Vector3(domeX, domeY - 0.5, 0), dDir = new THREE.Vector3(0, -1, 0);
   const toSurf = (from, dir) => (ySurf - from.y) / dir.y / 0.8;
   const beams = {
     1: beam(THREE, group, vFrom, vDir, toSurf(vFrom, vDir), 12, 6, RADAR),
@@ -800,75 +775,6 @@ async function buildEvo(THREE) {
     hint: ["Tap a part to look closer.", "Pick a part to look closer."],
     label: "3D model of EVO AV. Drag, or use the arrow keys, to turn it. Right-drag or shift-drag to move it, double-click to reset. Pick a part in the list to turn the model to it.",
   };
-}
-
-// The keel as one shaped surface, lofted along its length: at each station
-// a cross-section whose sides draw in like a hull below the lid, with a
-// chamfer down each lower edge over the sloping window (from `chamfer`'s upper
-// line down to the outline, narrowing to `chamferTo` of the width) and
-// rounded bottom corners. The chamfer is coloured as the window; the back
-// end is capped. `outline` is the side view's shape (with its bottom edge).
-function keelHull(THREE, o) {
-  const pts = o.outline.getPoints(80).map((p) => [p.x, p.y]);
-  const xs0 = Math.min(...pts.map((p) => p[0])), xs1 = Math.max(...pts.map((p) => p[0]));
-  const bottom = (x) => {   // lowest point of the outline at x
-    let y = Infinity;
-    for (let i = 0; i < pts.length; i++) {
-      const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
-      if ((ax - x) * (bx - x) <= 0 && ax !== bx) y = Math.min(y, ay + ((x - ax) / (bx - ax)) * (by - ay));
-      else if (ax === bx && Math.abs(ax - x) < 1e-6) y = Math.min(y, ay, by);
-    }
-    return y;
-  };
-  const [[c0x, c0y], [c1x, c1y]] = o.chamfer;
-  const upper = (x) => c0y + ((x - c0x) / (c1x - c0x)) * (c1y - c0y);
-  const y0 = -o.lidH, span = 3.2, K = 0.3, pw = 1.6;
-  const hull = (y) => 1 - K * Math.pow(Math.min(1.25, Math.max(0, (y0 - y) / span)), pw);
-  const half = o.BW / 2;
-  const cA = new THREE.Color(o.colours[0]), cB = new THREE.Color(o.colours[1]);
-  // stations: fine where the outline turns
-  const xs = []; for (let x = xs0; x <= xs1 + 1e-6; x += 0.025) xs.push(Math.min(x, xs1 - 1e-4));
-  const NS = 34, NA = 7;   // samples down each side, round each bottom corner
-  const pos = [], col = [], uv = [], idx = [];
-  let ring = 0;
-  const section = (x) => {
-    const yb = bottom(x), yt = o.top, inCh = x >= c0x - 0.05 && x <= c1x;
-    const w = (y) => {
-      let k = hull(y);
-      if (inCh) { const u = upper(x), t = Math.min(1, Math.max(0, (u - y) / Math.max(0.05, u - yb))); k *= 1 - (1 - o.chamferTo) * t; }
-      return half * k;
-    };
-    const tint = (y) => { if (!inCh) return 0; const u = upper(x); return Math.min(1, Math.max(0, (u - y) / 0.04 + 0.5)); };
-    const rc = Math.min(0.22, (yt - yb) * 0.3), out = [];
-    for (let i = 0; i <= NS; i++) { const y = yt + (yb + rc - yt) * (i / NS); out.push([w(y), y, tint(y)]); }
-    const wb = w(yb + rc);
-    for (let i = 1; i <= NA; i++) { const a = (i / NA) * Math.PI / 2; out.push([wb - rc + rc * Math.cos(a), yb + rc - rc * Math.sin(a), tint(yb)]); }
-    const r = out.slice(), l = out.slice().reverse().map(([z, y, t]) => [-z, y, t]);
-    return [...r, ...l];
-  };
-  let per = 0;
-  for (const x of xs) {
-    const sec = section(x); per = sec.length;
-    for (const [z, y, t] of sec) {
-      pos.push(x, y, z); uv.push(x, y + z * 0.5);
-      const c = cA.clone().lerp(cB, t); col.push(c.r, c.g, c.b);
-    }
-    if (ring > 0) for (let i = 0; i < per - 1; i++) { const a = (ring - 1) * per + i, b = a + per; idx.push(a, a + 1, b, a + 1, b + 1, b); }   // wound to face out
-    ring++;
-  }
-  // cap the back end, on vertices of its own so its edge stays crisp
-  const xe = xs[xs.length - 1], sec = section(xe), cap = pos.length / 3;
-  for (const [z, y] of sec) { pos.push(xe, y, z); uv.push(z, y); col.push(cA.r, cA.g, cA.b); }
-  const cy = sec.reduce((a, p) => a + p[1], 0) / sec.length, ci = pos.length / 3;
-  pos.push(xe, cy, 0); uv.push(0, cy); col.push(cA.r, cA.g, cA.b);
-  for (let i = 0; i < per - 1; i++) idx.push(ci, cap + i, cap + i + 1);
-  idx.push(ci, cap + per - 1, cap);   // and across the top, closing it
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx); g.computeVertexNormals();
-  return g;
 }
 
 // A rounded rectangle centred on the origin
