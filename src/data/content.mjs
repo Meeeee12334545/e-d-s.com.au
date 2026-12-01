@@ -2144,14 +2144,14 @@ export const diagrams = {
     labels: { surface: ["Surface velocity, read across", "the 24 GHz radar footprint"], mean: ["Corrected through the depth", "to mean velocity"], depth: ["Depth by", "120 GHz radar"], flow: "Flow", area: "Wetted area A", key: ["Slower", "Faster"] },
   },
   eflowXray: {
-    alt: "Illustration of E-Flow 3 seen through its housing as it hangs from the top of the pipe. It shows the stainless mounting bracket, the composite housing, the potted electronics, the radar windows with their beams reaching the water, the ultrasonic face and pressure port on the nose, and the cable leaving towards the manhole. Numbered markers match the list beneath.",
+    alt: "Illustration of E-Flow 3 seen through its housing as it hangs from the top of the pipe. It shows the stainless mounting bracket, the composite housing, the potted electronics, the radar windows with their beams reaching the water, the ultrasonic windows and pressure port on the nose, and the cable leaving towards the manhole. Numbered markers match the list beneath.",
     caption: "Illustration: how E-Flow 3 is built, seen through its housing. Not an engineering drawing.",
     items: [
       ["Obvert mounting sheds debris.", "Fixed to the pipe crown on an EDS bracket, out of the flow path, so material can't build up on the sensor face."],
       ["Tough composite housing.", "Alloy and engineering plastic composite that resists corrosion, impact and water."],
       ["Fully potted, sealed for life.", "The electronics are fully potted and unaffected by temperature cycling."],
       ["316 stainless where it's wet.", "A sealed 316 stainless steel pressure transducer reads depth to 10 m of surcharge."],
-      ["Sealed ultrasonic face.", "Dual 1 MHz transducers sealed into the face. Velocity is signed, so reverse flow shows up too."],
+      ["Sealed ultrasonic windows.", "Dual 1 MHz transducers sealed behind two round windows in the nose. Velocity is signed, so reverse flow shows up too."],
       ["Integral cable.", "Power and RS485 in one cable, sized to suit the manhole. Firmware updates run over it through an EDS logger."],
     ],
   },
@@ -2334,7 +2334,7 @@ export const productPages = [
       nav: "In 3D",
       heading: "Four Sensors in One",
       lede: "Turn it over and see where each sensor sits. Pick one to see what it measures.",
-      alt: "E-Flow 3 seen from the side, with its four sensors numbered: the velocity radar behind the sloping face, the depth radar in the dome, the ultrasonic transducers on the front of the nose and the pressure port beneath it",
+      alt: "E-Flow 3 seen from the side, with its four sensors numbered: the velocity radar behind the sloping face, the depth radar in the dome, the ultrasonic pair in two round windows on the front of the nose, and the pressure port beneath it",
       caption: "E-Flow 3 as it hangs: body against the top of the pipe, nose towards the water, upstream to the left.",
       pairs: [
         ["radar", "Normal flow: non-contact radar", [
@@ -2342,7 +2342,7 @@ export const productPages = [
           [2, "Depth radar, 120 GHz", "In the dome, looking straight down at the water", 19.5, 39.5],
         ]],
         ["us", "Surcharge: ultrasonic and pressure", [
-          [3, "Dual Doppler ultrasonic, 1 MHz", "On the angled front of the nose, in the water only when the pipe runs full", 53.5, 74],
+          [3, "Dual Doppler ultrasonic, 1 MHz", "Two round windows on the angled front of the nose, in the water only when the pipe runs full", 53.5, 74],
           [4, "Pressure transducer, 316 stainless", "Sealed port beneath the nose, reading depth to 10 m", 63, 91],
         ]],
       ],

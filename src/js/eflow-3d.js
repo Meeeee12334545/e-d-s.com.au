@@ -501,23 +501,15 @@ function buildModel(THREE) {
   const domeRing = add(new THREE.TorusGeometry(0.6, 0.05, 24, 96), housing);
   domeRing.rotation.x = Math.PI / 2; domeRing.position.set(domeX, domeY, 0);
 
-  // The nose: dual ultrasonic transducers on its upstream face
+  // The nose: a grey face on its upstream side, carrying the ultrasonic pair
   const nose = Math.atan2(C[1] - B[1], C[0] - B[0]);
   const nNose = new THREE.Vector3(Math.sin(nose), -Math.cos(nose), 0);       // outward, upstream
   const noseMid = new THREE.Vector3((B[0] + C[0]) / 2, (B[1] + C[1]) / 2 + 0.05, 0).addScaledVector(nNose, bb);
   const up = new THREE.Vector3(0, 1, 0);
   const qNose = new THREE.Quaternion().setFromUnitVectors(up, nNose);
-  const usPos = [];
   const noseLen = Math.hypot(C[0] - B[0], C[1] - B[1]);
   const nosePanel = add(roundedBox(THREE, noseLen * 0.9, 0.05, BW * 0.82, 0.05), face);
   nosePanel.position.copy(noseMid).setY((B[1] + C[1]) / 2); nosePanel.rotation.z = nose; nosePanel.userData.taper = true;
-  for (const z of [-0.36, 0.36]) {
-    const seat = add(roundedBox(THREE, 0.72, 0.05, 0.34, 0.04), rubber);
-    seat.rotation.z = nose; seat.position.copy(noseMid).setZ(z).addScaledVector(nNose, 0.02);
-    const el = add(roundedBox(THREE, 0.6, 0.05, 0.22, 0.03), gold);
-    el.rotation.z = nose; el.position.copy(noseMid).setZ(z).addScaledVector(nNose, 0.04);
-    usPos.push(el.position.clone());
-  }
 
   // The pressure port beneath the nose: a stainless disc with its holes
   const portX = 2.3, portY = C[1] + (D[1] - C[1]) * ((portX - C[0]) / (D[0] - C[0])) - bb;
@@ -612,14 +604,16 @@ function buildModel(THREE) {
     mesh.geometry = g;
   };
   for (const m of [...solids, label, mouldPlate]) if (m.userData.taper) taper(m);
-  // Two round windows low on the nose's downstream face, below the gland
-  const eLen = Math.hypot(E[0] - D[0], E[1] - D[1]), nBack = new THREE.Vector3((E[1] - D[1]) / eLen, -(E[0] - D[0]) / eLen, 0);
-  const qBack = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nBack);
-  const wy = D[1] + 0.36, wx = D[0] + (E[0] - D[0]) * ((wy - D[1]) / (E[1] - D[1]));
+  // The dual Doppler ultrasonic transducers: two round windows side by side,
+  // low on the angled upstream face of the nose, as in the product photograph,
+  // looking upstream into the flow when the pipe runs full
+  const usPos = [];
+  const winAt = noseMid.clone().addScaledVector(new THREE.Vector3(Math.cos(nose), Math.sin(nose), 0), 0.12);   // a little below the middle of the face
   for (const side of [-1, 1]) {
-    const at = new THREE.Vector3(wx, wy, side * 0.56 * f(wy)).addScaledVector(nBack, bb);
-    const ring = add(new THREE.CylinderGeometry(0.19, 0.19, 0.03, 48), rubber); ring.quaternion.copy(qBack); ring.position.copy(at).addScaledVector(nBack, 0.012);
-    const win = add(new THREE.CylinderGeometry(0.145, 0.145, 0.04, 48), gold); win.quaternion.copy(qBack); win.position.copy(at).addScaledVector(nBack, 0.022);
+    const at = winAt.clone().setZ(side * 0.34 * f(winAt.y));
+    const ring = add(new THREE.CylinderGeometry(0.21, 0.21, 0.03, 48), rubber); ring.quaternion.copy(qNose); ring.position.copy(at).addScaledVector(nNose, 0.025);
+    const win = add(new THREE.CylinderGeometry(0.16, 0.16, 0.045, 48), gold); win.quaternion.copy(qNose); win.position.copy(at).addScaledVector(nNose, 0.04);
+    usPos.push(win.position.clone());
   }
 
   // Where the pins ride, each just proud of its sensor
@@ -628,7 +622,7 @@ function buildModel(THREE) {
   const anchors = {
     1: anchor(slopeMid.clone().addScaledVector(nSlope, bb + 0.12)),
     2: anchor(new THREE.Vector3(domeX, domeY - 0.66, 0)),
-    3: anchor(noseMid.clone().addScaledVector(nNose, 0.14)),
+    3: anchor(winAt.clone().addScaledVector(nNose, 0.18)),
     4: anchor(new THREE.Vector3(portX, portY - 0.14, 0)),
   };
 
