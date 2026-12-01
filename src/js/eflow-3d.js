@@ -153,11 +153,12 @@ async function start() {
   }
 
   // Views, as [pitch, yaw]: how the model sits by default and to face each sensor
-  const VIEWS = M.views || { 0: [-0.16, 0.42], 1: [-0.45, 0.7], 2: [-0.9, 0.3], 3: [-0.22, 0.82], 4: [-0.95, -0.4] };
+  const VIEWS = M.views || { 0: [-0.16, 0.42], 1: [-0.45, 0.7], 2: [-0.9, 0.3], 3: [-0.22, 0.82], 4: [-0.95, -0.4], "1,2": [-0.62, 0.5], "3,4": [-0.7, 0.85] };   // "1,2": a pair shown together
   const viewQ = (n) => new THREE.Quaternion().setFromEuler(new THREE.Euler(VIEWS[n][0], VIEWS[n][1], 0, "XYZ"));
   spin.quaternion.copy(viewQ(0));
   let target = null;     // quaternion the spin is easing to, if any
-  let active = 0;        // selected sensor, 0 for none
+  let active = [];       // the sensors picked: none, one, or a pair
+  let cycle = null;      // pairs the view takes turns between until someone takes over: { groups, i, at }
 
   // Pins: the figure's own numbered spans, now placed by projection
   const pins = [...stage.querySelectorAll(".anat-pin")].map((el) => ({ el, n: +el.textContent.trim() }));
@@ -249,10 +250,17 @@ async function start() {
     shadow.position.x = panX; shadow.position.y = panY - floorY - M.radius * 0.06;
     pivot.scale.setScalar(0.92 + 0.08 * intro);
 
-    // Beams for the chosen sensor fade in and pulse
+    // Taking turns between the pairs, while nobody has a hand on it (the clock
+    // only runs while the model is drawn, so it waits off screen)
+    if (cycle && !dragging) {
+      cycle.at += dt;
+      if (cycle.at > 5.5) { cycle.at = 0; cycle.i = (cycle.i + 1) % cycle.groups.length; show(cycle.groups[cycle.i]); }
+    }
+
+    // Beams for the chosen sensors fade in and pulse
     beamT += dt;
     for (const [n, b] of Object.entries(M.beams)) {
-      const on = active === +n;
+      const on = active.includes(+n);
       b.userData.w += ((on ? 1 : 0) - b.userData.w) * (1 - Math.exp(-dt * 5));
       b.visible = b.userData.w > 0.01;
       if (b.visible) b.userData.update(b.userData.w, beamT);
@@ -264,22 +272,26 @@ async function start() {
     if (visible && !dead && !document.hidden) raf = requestAnimationFrame(tick);
   }
   function wake() { if (!raf && visible && ready && !dead && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } }
-  const poke = () => { lastInput = performance.now(); fig.classList.add("is-touched"); wake(); };
+  const poke = () => { lastInput = performance.now(); cycle = null; fig.classList.add("is-touched"); wake(); };   // any hand on it ends the cycle
 
   // Choosing a sensor
-  function show(n) {
-    active = n;
-    target = viewQ(active);
+  function show(ns) {
+    active = [].concat(ns || []).filter(Boolean);
+    target = viewQ(VIEWS[active.join(",")] ? active.join(",") : active[0] || 0);
     vx = vy = 0;
-    pins.forEach((p) => p.el.classList.toggle("is-on", p.n === active));
+    pins.forEach((p) => p.el.classList.toggle("is-on", active.includes(p.n)));
     keyItems.forEach((li) => {
       const b = li.querySelector("button");
-      const on = b && +b.dataset.n === active;
+      const on = !!b && active.includes(+b.dataset.n);
       li.classList.toggle("is-on", on);
       b?.setAttribute("aria-pressed", String(on));
     });
+    fig.querySelectorAll(".anat-pair").forEach((pair) => {
+      const ns = [...pair.querySelectorAll(".anat-pick")].map((b) => +b.dataset.n);
+      pair.classList.toggle("is-on", ns.length > 0 && ns.every((n) => active.includes(n)));
+    });
   }
-  function select(n) { show(active === n ? 0 : n); poke(); }
+  function select(n) { show(active.length === 1 && active[0] === n ? [] : [n]); poke(); }
   keyItems.forEach((li) => {
     const n = +li.querySelector(".anat-n")?.textContent.trim();
     if (!n) return;
@@ -296,6 +308,13 @@ async function start() {
   // A part the page picks to start on (data-selected), facing it from the first frame
   const first = +fig.dataset.selected || 0;
   if (VIEWS[first]) { show(first); spin.quaternion.copy(target); target = null; }
+  // Or pairs to take turns between (data-cycle="1,2;3,4"): normal flow, then
+  // surcharge, a few seconds each, until someone turns it or picks a sensor
+  const groups = (fig.dataset.cycle || "").split(";").map((g) => g.split(",").map(Number).filter(Boolean)).filter((g) => g.length);
+  if (groups.length > 1) {
+    show(groups[0]); spin.quaternion.copy(target); target = null;
+    cycle = { groups, i: 0, at: 0 };
+  }
 
   // Drag to turn (one pointer), pinch to zoom (two)
   stage.querySelector("img")?.setAttribute("draggable", "false");
@@ -311,7 +330,7 @@ async function start() {
     const lim = M.radius * 0.9;
     panTX = clamp(panTX + dx * u, -lim * 1.6, lim * 1.6); panTY = clamp(panTY - dy * u, -lim, lim);
   };
-  const resetView = () => { if (active) select(active); else target = viewQ(0); zoomT = 1; panTX = panTY = 0; vx = vy = 0; };
+  const resetView = () => { show([]); zoomT = 1; panTX = panTY = 0; vx = vy = 0; };
   stage.addEventListener("contextmenu", (e) => e.preventDefault());
   stage.addEventListener("dblclick", () => { resetView(); poke(); });
   stage.addEventListener("pointerdown", (e) => {
