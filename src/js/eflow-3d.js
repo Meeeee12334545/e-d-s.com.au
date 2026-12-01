@@ -782,39 +782,92 @@ function roundedPoly(THREE, pts) {
   return s;
 }
 
-// A soft cone from `from` along `dir`: `a` degrees wide along the flow, `b` across
+// A sensor's signal drawn like an instrument display: a cone that glows at
+// its edges (fresnel) with fine scan lines sweeping out along it, crisp edge
+// lines and a dashed axis from the emitter, range rings at even steps, a ring
+// that travels out with each pulse, and a footprint with a crosshair where it
+// lands. `a` degrees wide along the flow, `b` across.
+const BEAM_VERT = `
+  varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+  void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }`;
+const BEAM_FRAG = `
+  uniform vec3 uColor; uniform float uOpacity; uniform float uTime;
+  varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+  void main(){
+    float d = 1.0 - vUv.y;                                     // 0 at the emitter, 1 at the open end
+    float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.4);
+    float scan = pow(0.5 + 0.5 * sin(6.2831 * (d * 10.0 - uTime * 1.4)), 48.0);
+    float meridian = pow(abs(sin(vUv.x * 3.14159 * 18.0)), 90.0);
+    float fade = smoothstep(1.0, 0.6, d) * smoothstep(0.0, 0.04, d);
+    float grat = pow(0.5 + 0.5 * cos(6.2831 * d * 28.0), 160.0);          // a fine graticule of range rings
+    float a = (0.04 + 0.55 * rim + 0.65 * scan + 0.14 * meridian + 0.22 * grat) * fade * uOpacity;
+    gl_FragColor = vec4(mix(uColor, vec3(1.0), scan * 0.3), a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+const lineMat = (THREE, color, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), transparent: true, opacity: 0, depthWrite: false });
+const strip = (THREE, a, b, r) => new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 1, r, 6, false);
+const ellipse = (THREE, rx, rz, y, r, seg = 96) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: seg }, (_, k) => { const t = (k / seg) * Math.PI * 2; return new THREE.Vector3(Math.cos(t) * rx, y, Math.sin(t) * rz); }), true), seg, r, 6, true);
 function beam(THREE, parent, from, dir, len, a, b, color) {
   const g = new THREE.Group();
-  const geo = new THREE.ConeGeometry(1, 1, 96, 1, true);
-  geo.translate(0, -0.5, 0);   // apex at the origin, opening down -y
-  const fade = gradientTex(THREE);
-  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, alphaMap: fade, side: THREE.DoubleSide, blending: THREE.NormalBlending, depthWrite: false });
-  const cone = new THREE.Mesh(geo, mat);
   const rA = Math.tan(THREE.MathUtils.degToRad(a)) * len, rB = Math.tan(THREE.MathUtils.degToRad(b)) * len;
+  const geo = new THREE.ConeGeometry(1, 1, 128, 1, true);
+  geo.translate(0, -0.5, 0);   // apex at the origin, opening down -y
+  const body = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: 0 }, uTime: { value: 0 } },
+    vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const cone = new THREE.Mesh(geo, body);
   cone.scale.set(rA, len, rB);
-  const core = new THREE.Mesh(geo, mat.clone());
-  core.scale.set(rA * 0.45, len, rB * 0.45);
-  g.add(cone, core);
+  g.add(cone);
+  const lines = lineMat(THREE, color, 0.85), faint = lineMat(THREE, color, 0.85), bright = lineMat(THREE, color, 1), white = lineMat(THREE, 0xffffff);
+  const reach = 0.8;                       // the lines stop where the cone has faded
+  const L = len * reach, r = Math.max(0.0045, len * 0.0012);
+  const O = new THREE.Vector3(), at = (x, y, z) => new THREE.Vector3(x, y, z);
+  const line = (p0, p1, m = lines, w = r) => g.add(new THREE.Mesh(strip(THREE, p0, p1, w), m));
+  const dashed = (rx, rz, y, m, n = 36) => { for (let k = 0; k < n; k += 2) { const t0 = (k / n) * Math.PI * 2, t1 = ((k + 1) / n) * Math.PI * 2; line(at(Math.cos(t0) * rx, y, Math.sin(t0) * rz), at(Math.cos(t1) * rx, y, Math.sin(t1) * rz), m, r * 0.8); } };
+  // the cone's edges
+  for (const [x, z] of [[rA, 0], [-rA, 0], [0, rB], [0, -rB]]) line(O, at(x * reach, -L, z * reach));
+  // a ruler along one edge: a tick every tenth, longer every half
+  for (let k = 1; k < 8; k++) { const f = k / 10, x = rA * f, y = -len * f, tk = (k % 5 === 0 ? 0.09 : 0.045) * len * 0.25; line(at(x, y, 0), at(x + tk, y + tk * 0.15, 0), faint); }
+  // the dashed axis
+  for (let s0 = 0.06; s0 < reach - 0.04; s0 += 0.07) line(at(0, -len * s0, 0), at(0, -len * (s0 + 0.03), 0), lines, r * 0.8);
+  // range rings
+  for (const f of [0.2, 0.4, 0.6]) g.add(new THREE.Mesh(ellipse(THREE, rA * f, rB * f, -len * f, r * 0.7), faint));
+  // the aperture: an arc with ticks across the opening, near the emitter
+  { const f = 0.13, n = 12; for (let k = 0; k < n; k++) { const u0 = -1 + (2 * k) / n, u1 = -1 + (2 * (k + 1)) / n; line(at(rA * f * u0, -len * f * (1 + 0.02 * (1 - u0 * u0)), 0), at(rA * f * u1, -len * f * (1 + 0.02 * (1 - u1 * u1)), 0), lines, r * 0.8); }
+    for (const u of [-1, -0.5, 0, 0.5, 1]) { const x = rA * f * u, y = -len * f; line(at(x, y, 0), at(x * 1.06, y * 1.06, 0), lines, r * 0.8); } }
+  // the footprint where it lands: a double ring, a dashed inner ring, a
+  // crosshair open at its centre and four corner brackets
+  const foot = new THREE.Mesh(ellipse(THREE, rA * reach, rB * reach, -L, r * 1.2), bright);
+  g.add(foot);
+  g.add(new THREE.Mesh(ellipse(THREE, rA * reach * 0.93, rB * reach * 0.93, -L, r * 0.6), faint));
+  dashed(rA * reach * 0.5, rB * reach * 0.5, -L, faint);
+  for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line(at(x * rA * reach * 0.12, -L, z * rB * reach * 0.12), at(x * rA * reach * 0.42, -L, z * rB * reach * 0.42), bright);
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const cx = sx * rA * reach * 1.12, cz = sz * rB * reach * 1.12, lx = rA * reach * 0.22, lz = rB * reach * 0.22;
+    line(at(cx, -L, cz), at(cx - sx * lx, -L, cz), bright); line(at(cx, -L, cz), at(cx, -L, cz - sz * lz), bright);
+  }
+  // a pulse ring that travels out to the footprint
+  const pulse = new THREE.Mesh(ellipse(THREE, rA, rB, 0, r * 1.5), white.clone());
+  pulse.material.color.set(color).lerp(new THREE.Color(0xffffff), 0.35);
+  g.add(pulse);
+  // the emitter: a bright point in two fine rings
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.028, len * 0.007), 16, 12), white);
+  g.add(dot);
+  for (const k of [2.2, 3.6]) { const er = Math.max(0.028, len * 0.007) * k; const m = new THREE.Mesh(ellipse(THREE, er, er, 0, r * 0.6, 48), lines); m.rotation.x = Math.PI / 2; m.rotation.x = 0; g.add(m); }
   g.position.copy(from);
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize());
-  // Pulses running out along the beam
-  const pulses = [0, 1, 2].map(() => {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 12, 96), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false }));
-    ring.rotation.x = Math.PI / 2;
-    g.add(ring);
-    return ring;
-  });
   g.visible = false;
   g.userData = {
     w: 0,
     update(w, t) {
-      cone.material.opacity = 0.34 * w; core.material.opacity = 0.42 * w;
-      pulses.forEach((ring, i) => {
-        const f = (t * 0.6 + i / 3) % 1, d = f * len;
-        ring.position.y = -d;
-        ring.scale.set(rA * f + 0.001, rB * f + 0.001, 1);
-        ring.material.opacity = w * 0.85 * Math.sin(Math.PI * f);
-      });
+      body.uniforms.uOpacity.value = 0.55 * w; body.uniforms.uTime.value = t;
+      lines.opacity = 0.75 * w; faint.opacity = 0.35 * w; bright.opacity = 0.9 * w; white.opacity = w;
+      const f = (t * 0.55) % 1, k = f * reach;
+      pulse.position.y = -len * k; pulse.scale.set(k + 0.001, 1, k + 0.001);
+      pulse.material.opacity = w * Math.sin(Math.PI * f) * 0.95;
+      foot.material.opacity = w * (0.7 + 0.3 * Math.max(0, Math.cos(Math.PI * 2 * f)));
     },
   };
   parent.add(g);
@@ -829,43 +882,40 @@ function beamPair(THREE, parent, froms, dir, len, a, color) {
   parent.add(g);
   return g;
 }
-// Pressure reads the head of water over the port: rings spreading from it
+// Pressure reads the head of water over the port: crisp rings spreading from
+// it over a fixed scale of ticks, like a gauge, and a steady centre mark
 function ripple(THREE, parent, at, color) {
   const g = new THREE.Group();
   g.position.copy(at);
-  const rings = [0, 1, 2].map(() => {
-    const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.NormalBlending, depthWrite: false }));
-    m.rotation.x = Math.PI / 2;
-    g.add(m);
-    return m;
-  });
-  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false }));
-  g.add(glow);
+  const r = 0.009;
+  const ringMat = () => lineMat(THREE, color, 0.9);
+  const rings = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(ellipse(THREE, 1, 1, 0, r), ringMat()); g.add(m); return m; });
+  const scaleMat = lineMat(THREE, color, 0.85);
+  g.add(new THREE.Mesh(ellipse(THREE, 1.05, 1.05, -0.01, r * 0.8), scaleMat));
+  for (let k = 0; k < 24; k++) {
+    const t = (k / 24) * Math.PI * 2, long = k % 6 === 0 ? 0.16 : 0.08, c = Math.cos(t), sn = Math.sin(t);
+    g.add(new THREE.Mesh(strip(THREE, new THREE.Vector3(c * 1.05, -0.01, sn * 1.05), new THREE.Vector3(c * (1.05 + long), -0.01, sn * (1.05 + long)), r * 0.8), scaleMat));
+  }
+  for (let k = 0; k < 72; k++) { if (k % 3 === 0) continue; const t = (k / 72) * Math.PI * 2, c = Math.cos(t), sn = Math.sin(t); g.add(new THREE.Mesh(strip(THREE, new THREE.Vector3(c * 1.05, -0.01, sn * 1.05), new THREE.Vector3(c * 1.09, -0.01, sn * 1.09), r * 0.5), scaleMat)); }
+  for (let k = 0; k < 40; k += 2) { const t0 = (k / 40) * Math.PI * 2, t1 = ((k + 1) / 40) * Math.PI * 2; g.add(new THREE.Mesh(strip(THREE, new THREE.Vector3(Math.cos(t0) * 0.55, -0.01, Math.sin(t0) * 0.55), new THREE.Vector3(Math.cos(t1) * 0.55, -0.01, Math.sin(t1) * 0.55), r * 0.6), scaleMat)); }
+  const centre = lineMat(THREE, 0xffffff);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), centre);
+  g.add(dot);
+  for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.add(new THREE.Mesh(strip(THREE, new THREE.Vector3(x * 0.08, -0.005, z * 0.08), new THREE.Vector3(x * 0.3, -0.005, z * 0.3), r), scaleMat));   // crosshair, open at its centre
   g.visible = false;
   g.userData = {
     w: 0,
     update(w, t) {
-      glow.material.opacity = 0.45 * w * (0.75 + 0.25 * Math.sin(t * 4));
+      scaleMat.opacity = 0.6 * w; centre.opacity = w * (0.7 + 0.3 * Math.sin(t * 5));
       rings.forEach((m, i) => {
-        const f = (t * 0.45 + i / 3) % 1;
-        m.scale.setScalar(0.3 + f * 1.6);
-        m.position.y = -f * 0.4;
-        m.material.opacity = w * 0.75 * (1 - f);
+        const f = (t * 0.4 + i / 4) % 1;
+        m.scale.setScalar(0.12 + f * 0.93);
+        m.material.opacity = w * 0.9 * (1 - f) * Math.min(1, f * 6);
       });
     },
   };
   parent.add(g);
   return g;
-}
-let gradCache;
-function gradientTex(THREE) {
-  if (gradCache) return gradCache;
-  const c = document.createElement("canvas"); c.width = 1; c.height = 256;
-  const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 256);
-  // Cone uv v runs from the open end (0) to the apex (1)
-  g.addColorStop(0, "#000"); g.addColorStop(0.45, "#777"); g.addColorStop(1, "#fff");
-  x.fillStyle = g; x.fillRect(0, 0, 1, 256);
-  return (gradCache = new THREE.CanvasTexture(c));
 }
 
 // The rating plate, after the one on the product: a teal header with the
