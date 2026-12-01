@@ -551,16 +551,17 @@ function buildModel(THREE) {
   // The cable gland and its ribbed boot on the downstream end, then the cable
   const gx = 3.2 + bb, gy = -1.62;
   const along = (geo) => { geo.rotateZ(-Math.PI / 2); return geo; };    // a y-axis part, turned to run along +x
-  const hex = add(along(new THREE.CylinderGeometry(0.36, 0.36, 0.16, 6)), rubber); hex.position.set(gx + 0.08, gy, 0);
-  const nut = add(along(new THREE.CylinderGeometry(0.29, 0.31, 0.3, 36)), rubber); nut.position.set(gx + 0.31, gy, 0);
+  // a small, low-profile gland: the unit is 200 mm long, so a unit here is about 29 mm
+  const hex = add(along(new THREE.CylinderGeometry(0.26, 0.26, 0.09, 6)), rubber); hex.position.set(gx + 0.045, gy, 0);
+  const nut = add(along(new THREE.CylinderGeometry(0.2, 0.22, 0.16, 36)), rubber); nut.position.set(gx + 0.17, gy, 0);
   const boot = [];
-  for (let i = 0; i <= 240; i++) { const t = i / 240; boot.push(new THREE.Vector2(0.26 + (0.16 - 0.26) * t + 0.028 * Math.max(0, Math.sin(t * Math.PI * 18)), t * 1.05)); }
-  const bootM = add(along(new THREE.LatheGeometry(boot, 64)), rubber); bootM.position.set(gx + 0.46, gy, 0);
+  for (let i = 0; i <= 240; i++) { const t = i / 240; boot.push(new THREE.Vector2(0.18 + (0.12 - 0.18) * t + 0.016 * Math.max(0, Math.sin(t * Math.PI * 12)), t * 0.55)); }
+  const bootM = add(along(new THREE.LatheGeometry(boot, 64)), rubber); bootM.position.set(gx + 0.25, gy, 0);
   // The cable as installed: out of the boot, a smooth bend, then straight up
   // past the lid towards the logger at the top of the manhole. It thins out
   // softly above the sensor, well before the edge of the canvas
   const cablePath = new THREE.CatmullRomCurve3([
-    [gx + 1.38, gy, 0], [gx + 1.78, gy + 0.06, 0], [gx + 2.08, gy + 0.32, 0], [gx + 2.22, gy + 0.8, 0], [gx + 2.26, gy + 1.6, 0], [gx + 2.27, gy + 2.6, 0], [gx + 2.28, gy + 3.7, 0],
+    [gx + 0.78, gy, 0], [gx + 1.08, gy + 0.05, 0], [gx + 1.32, gy + 0.3, 0], [gx + 1.44, gy + 0.8, 0], [gx + 1.47, gy + 1.6, 0], [gx + 1.48, gy + 2.6, 0], [gx + 1.49, gy + 3.7, 0],
   ].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
   const fade = document.createElement("canvas"); fade.width = 512; fade.height = 1;
   const fc = fade.getContext("2d"), fg = fc.createLinearGradient(0, 0, 512, 0);
@@ -574,9 +575,9 @@ function buildModel(THREE) {
   const printTex = new THREE.CanvasTexture(print); printTex.colorSpace = THREE.SRGBColorSpace; printTex.anisotropy = 16;
   printTex.wrapS = printTex.wrapT = THREE.RepeatWrapping; printTex.repeat.set(2, 1);
   const cableMat = new THREE.MeshPhysicalMaterial({ map: printTex, roughness: 0.5, sheen: 0.4, sheenRoughness: 0.6, sheenColor: 0x555a5e, alphaMap: new THREE.CanvasTexture(fade), transparent: true, depthWrite: false });
-  const cable = new THREE.Mesh(new THREE.TubeGeometry(cablePath, 240, 0.14, 32), cableMat);
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(cablePath, 240, 0.11, 32), cableMat);
   cable.castShadow = true; group.add(cable);
-  const cableStart = add(along(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 32)), new THREE.MeshPhysicalMaterial({ map: printTex, roughness: 0.5 })); cableStart.position.set(gx + 1.4, gy, 0);
+  const cableStart = add(along(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 32)), new THREE.MeshPhysicalMaterial({ map: printTex, roughness: 0.5 })); cableStart.position.set(gx + 0.8, gy, 0);
   // The label on the labelled side, its upstream edge cut parallel to the slope
   const lab = { x0: -0.35, x1: 2.95, y0: -2.3, y1: -1.2 };
   const lshape = roundedPoly(THREE, [[[lab.x0, lab.y1], 0.05], [[lab.x1, lab.y1], 0.06], [[lab.x1, lab.y0], 0.06], [[1.0, lab.y0], 0.05]]);
