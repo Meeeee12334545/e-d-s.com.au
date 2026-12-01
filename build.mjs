@@ -725,7 +725,7 @@ const heroFacts = () => heroPanel("EDS at a glance", `<dl class="hero-facts">${C
 // Three steps, each an icon, a name and a line: [icon, name, line].
 const heroSteps = (title, steps) => heroPanel(title, `<ol class="hero-steps">${steps.map(([ic, t, d]) => `<li><span class="card-icon">${icon(ic, false)}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></li>`).join("")}</ol>`);
 
-const ctaSection = (r, { title = "Tell us about your project.", lede = "Tell us about your network, site or project. A real person from our team will come back to you.", topic, product, video } = {}) => `
+const ctaSection = (r, { title = "Tell us about your project.", lede = "A real person from our team will come back to you.", topic, product, video } = {}) => `
 <section class="section dark cta${video ? " has-video" : ""}">
   ${video ? ambientVideo(video, "cta-video") : `<canvas data-flowfield aria-hidden="true"></canvas>`}
   <div class="wrap">
@@ -1590,6 +1590,7 @@ function cityLabel(ref) {
 // the controls and the storm script come from `city`, `cityUi` and
 // `cityStorm` in content.mjs; the scripts that run it are listed on the page.
 const citySection = (r) => `<section class="section dark city-section" id="city-explorer">
+  ${bandLabel("Your network")}
   <div class="wrap">
     <div class="section-head">
       <h2 class="h-lg" data-reveal>Where does EDS fit in your network?</h2>
@@ -1694,6 +1695,10 @@ const homeScripts = ["city-scene.js", "city-traffic.js", "city-sound.js", "city-
 const rangeGrid = (r) => `<div class="range-grid" data-reveal style="--i:1">
       ${C.brands.map((b) => { const count = products.filter((p) => p.brand === b).length; return `<a class="range-link" href="${r}products/${b.slug}.html"><span><b>${esc(b.title)} <i>${count}<span class="sr-only"> ${count === 1 ? "instrument" : "instruments"}</span></i></b><small>${esc(b.tagShort || b.tag)}</small></span><span class="go" aria-hidden="true">${icon("arrow-right", false)}</span></a>`; }).join("")}
     </div>`;
+// The line that opens each home band (December 2026): its name on the left,
+// the band's one link on the right, one ink rule under both. It took the
+// place of the boxed "All services" style buttons beside the headings.
+const bandLabel = (name, link) => `<div class="wrap"><div class="hm-label"><span>${name}</span>${link ? `<a class="link-arrow" href="${link.href}"${link.external ? ' rel="noopener"' : ""}>${link.text} ${icon(link.external ? "arrow-up-right" : "arrow-right")}</a>` : ""}</div></div>`;
 const homeBody = (r) => {
     const words = ["Every", "drop,", "measured."];
     // The page is eight bands, each one thing: the hero with one line of
@@ -1723,10 +1728,10 @@ const homeBody = (r) => {
 </section>
 
 <section class="section hm-band" id="services">
+  ${bandLabel("Services", { href: `${r}services/index.html`, text: `All ${C.services.length} services` })}
   <div class="wrap">
     <div class="section-head split">
       <h2 class="h-lg" data-reveal>Specialised services, delivered Australia wide.</h2>
-      <a class="btn btn-outline" href="${r}services/index.html">All services</a>
     </div>
     <div class="hm-svc" data-reveal>
       ${C.serviceGroups.map((g) => `
@@ -1741,10 +1746,10 @@ const homeBody = (r) => {
 </section>
 
 <section class="section alt hm-band" id="products">
+  ${bandLabel("Products", { href: `${r}products/index.html`, text: `All ${products.length} instruments` })}
   <div class="wrap">
     <div class="section-head split">
       <div><h2 class="h-lg" data-reveal>${esc(C.shelf.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(C.shelf.lede)}</p></div>
-      <a class="btn btn-outline" href="${r}products/index.html">All ${products.length} instruments</a>
     </div>
     <div class="shelf hm-shelf" data-reveal="scale">
       ${C.shelf.items.map((it) => `
@@ -1759,9 +1764,10 @@ const homeBody = (r) => {
 </section>
 
 <section class="section hm-band hm-fsband" id="flowsense">
+  ${bandLabel("FlowSense", { href: site.flowsenseUrl, text: "Sign in", external: true })}
   <div class="wrap fs-grid">
     <div>
-      <h2 class="h-lg" data-reveal>Every site on one map, in FlowSense.</h2>
+      <h2 class="h-lg" data-reveal>Every site on one map,<br class="hm-br"> in FlowSense.</h2>
       <p class="lede" data-reveal style="--i:1">EDS FlowSense, built and supported in Australia. Every site we measure on one map, refreshed every 60 seconds.</p>
       <div class="fs-list hm-fs" role="group" aria-label="FlowSense tools" data-auto data-reveal style="--i:2">
         ${[["flame", "I/I Heat Map"], ["chart-spline", "Blockage Watch"], ["fan", "Pump Station Manager"], ["bell-ring", "Alarms that reach people"]]
@@ -1769,7 +1775,6 @@ const homeBody = (r) => {
       </div>
       <div class="hero-actions">
         <a class="btn btn-primary btn-lg" href="${r}flowsense.html">Discover FlowSense</a>
-        <a class="btn btn-ghost btn-lg" href="${site.flowsenseUrl}" rel="noopener">Sign in ${icon("arrow-up-right")}</a>
       </div>
     </div>
     ${fsScreen()}
@@ -1777,10 +1782,10 @@ const homeBody = (r) => {
 </section>
 
 <section class="section alt hm-band hm-value" id="value">
+  ${bandLabel("Savings", { href: `${r}value.html`, text: esc(C.savings.home.link) })}
   <div class="wrap">
     <div class="section-head split">
       <h2 class="h-lg" data-reveal>${esc(C.savings.home.heading)}</h2>
-      <a class="btn btn-outline" href="${r}value.html">${esc(C.savings.home.link)}</a>
     </div>
     <ul class="hm-value-row" data-reveal style="--i:1">${C.savings.home.items.map(([v, label, who]) => `<li><b>${esc(v)}</b><span>${esc(label)}</span><small>${esc(who)}</small></li>`).join("")}</ul>
   </div>
@@ -1789,15 +1794,14 @@ const homeBody = (r) => {
 ${citySection(r)}
 
 <section class="section hm-band" id="about">
+  ${bandLabel("About EDS", { href: `${r}about.html`, text: "The EDS story" })}
   <div class="wrap hm-about">
     <div>
       <h2 class="h-lg" data-reveal><span>Australian owned</span> <span>and family&nbsp;founded,</span> <span>since&nbsp;1991.</span></h2>
       <p data-reveal style="--i:1">${esc(C.about.homeIntro)}</p>
       <p class="hm-offices" data-reveal style="--i:2">Crews from <a href="${r}contact.html#offices">four offices</a>: ${C.offices.map((o) => o.city).join(", ").replace(/, ([^,]+)$/, " and $1")}. One number, <a href="${site.phoneHref}">${site.phone}</a>.</p>
-      <a class="link-arrow" href="${r}about.html" data-reveal style="--i:3">The EDS story ${icon("arrow-right")}</a>
     </div>
     <figure class="quote" data-reveal="right">
-      ${icon("quote", false)}
       <blockquote>${C.about.quote.text}</blockquote>
       <cite><b>${C.about.quote.who}</b>, ${C.about.quote.org}</cite>
     </figure>

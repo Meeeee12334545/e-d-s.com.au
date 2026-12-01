@@ -552,8 +552,8 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .live-read b { margin-right: 1px; font-family: var(--font-display); font-size: var(--text-7); font-weight: 620; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- interactive city ---------- */
-.city-section { padding-block: var(--section-pad); overflow: hidden; }
-@media (min-width: 981px) { .city-section:not(.is-touring, .is-expanded) { padding-bottom: calc(var(--section-pad) / 2); } }
+.city-section { padding-block: calc(var(--section-pad) * .6) var(--section-pad); overflow: hidden; }
+.city-section:not(.is-touring, .is-expanded) { padding-bottom: calc(var(--section-pad) / 2); }
 .wrap.wide { max-width: calc(1520px + var(--gutter) * 2); }
 .city-section .section-head { margin-bottom: clamp(24px, 3vw, 36px); }
 /* The district tabs lead the city, straight under "Pick a district", with the
@@ -1236,15 +1236,18 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 @keyframes beacon { 0% { fill-opacity: 1; stroke-opacity: 1; scale: .5; } 100% { fill-opacity: 0; stroke-opacity: 0; scale: 3; } }
 @keyframes tip-drop { 0% { translate: 0 0; fill-opacity: 0; stroke-opacity: 0; } 20% { fill-opacity: 1; stroke-opacity: 1; } 100% { translate: 0 9px; fill-opacity: 0; stroke-opacity: 0; } }
 
-.city-tabs { grid-area: tabs; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.city-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius); border: 1px solid var(--line-dark); font-size: var(--text-3); font-weight: 500; color: var(--on-dark-soft); transition: background-color .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease); }
-@media (hover: hover) { .city-tab:hover { border-color: var(--line-dark-strong); color: #fff; } }
-.city-tab[aria-selected="true"] { background: var(--aqua); border-color: var(--aqua); color: var(--on-aqua); }
+.city-tabs { grid-area: tabs; display: flex; flex-wrap: wrap; gap: 0 24px; justify-content: center; }
+/* the districts are tabs, not more buttons: the one in view is underlined
+   in aqua (December 2026), and the toolbar under the city keeps the boxes */
+.city-tab { display: inline-flex; align-items: center; gap: 8px; padding: 10px 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; font-size: var(--text-3); font-weight: 500; color: var(--on-dark-soft); transition: border-color .2s var(--ease), color .2s var(--ease); }
+@media (hover: hover) { .city-tab:hover { border-bottom-color: var(--line-dark-strong); color: #fff; } }
+.city-tab[aria-selected="true"], .city-tab[aria-selected="true"]:hover { border-bottom-color: var(--aqua); color: #fff; }
+.city-tab[aria-selected="true"] > .icon { color: var(--aqua); }
 /* between the phone row and the full row, the seven tabs drop their icons
    to stay on one line */
 @media (max-width: 1180px) and (min-width: 981px) {
-  .city-tabs { gap: 6px; }
-  .city-tab { padding-inline: 11px; font-size: var(--text-2); }
+  .city-tabs { gap: 0 20px; }
+  .city-tab { font-size: var(--text-2); }
   .city-tab > .icon { display: none; }
 }
 /* Every card sits in the same cell, so the panel is as tall as the longest
@@ -1259,7 +1262,7 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-badge { width: 52px; height: 52px; border-radius: var(--radius); display: grid; place-items: center; background: var(--aqua-soft); color: var(--aqua); font-size: 26px; flex: none; }
 .city-card h3 { font-size: 1.6rem; }
 .city-card p { font-size: var(--text-6); }
-.city-card h4 { font-family: var(--font-body); font-size: var(--text-1); letter-spacing: .14em; text-transform: uppercase; color: var(--on-dark-faint); font-weight: 650; margin-bottom: 10px; }
+.city-card h4 { font-family: var(--font-display); font-size: var(--text-3); font-weight: 560; letter-spacing: .005em; color: var(--on-dark-soft); margin-bottom: 10px; }
 .city-list a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line-dark); color: #fff; font-weight: 550; font-size: var(--text-6); transition: color .2s var(--ease); }
 .city-list li:last-child a { border-bottom: 0; }
 .city-list a:hover { color: var(--aqua); }
@@ -4657,9 +4660,13 @@ dialog.shot-view[open] { display: flex; }
 /* rows that scroll sideways clip a ring drawn outside the button, so on
    phones it is drawn inside */
 @media (max-width: 700px) {
-  .city-toolbar .btn:focus-visible, .city-tab:focus-visible, .cat-opt:focus-visible { outline-offset: -3px; }
+  .city-toolbar .btn:focus-visible, .cat-opt:focus-visible { outline-offset: -3px; }
+  /* a tab has no side padding, so its ring sits just outside it, with room
+     above and below inside the swipe row */
+  .city-tabs { padding-block: 3px; }
+  .city-tab:focus-visible { outline-offset: 1px; }
   /* drawn inside, an aqua ring would vanish into an aqua fill: the dark ink instead (7:1) */
-  .city-tab[aria-selected="true"]:focus-visible, .city-toolbar .btn-primary:focus-visible { outline-color: var(--on-aqua); }
+  .city-toolbar .btn-primary:focus-visible { outline-color: var(--on-aqua); }
 }
 
 /* ---------- touch and phone (polish pass, 24 October 2026) ----------
@@ -5083,12 +5090,29 @@ dialog.shot-view[open] { display: flex; }
     .hm-hero .hero-body > .lede { margin-top: clamp(26px, 2.4vw, 34px); text-box-trim: trim-start; text-box-edge: cap alphabetic; }
   }
 }
-/* a jump to a band (the hero's two buttons) lands on its heading, not on the
-   band's padding above it */
-.hm-band[id] { scroll-margin-top: calc(28px - var(--section-pad)); }
+/* a jump to a band (the hero's two buttons) lands on its label line, not on
+   the band's padding above it */
+.hm-band[id] { scroll-margin-top: calc(28px - var(--section-pad) * .6); }
 
-/* every service, by group: a sheet under an ink rule, like the results */
-.hm-svc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 1px; background: var(--border-strong); border: 1px solid var(--border-strong); border-top: 2px solid var(--ink); }
+/* December 2026, "crisp and fresh": each band opens on a label line (its
+   name, its one link, one ink rule), which took the place of the boxed
+   buttons beside the headings; the sheets under it keep hairlines so that
+   rule is the only dark line in a band. The reading text is a step darker. */
+.hm-hero, .hm-band { --muted: #3d5351; }
+:is(.hm-hero, .hm-band) .lede { color: var(--ink-2); }
+.hm-band { padding-block: calc(var(--section-pad) * .6) calc(var(--section-pad) * .85); }
+.hm-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; padding-bottom: 12px; margin-bottom: clamp(24px, 2.6vw, 36px); border-bottom: 1px solid var(--ink); font-family: var(--font-display); font-size: var(--text-4); font-weight: 580; letter-spacing: .005em; color: var(--ink); }
+.hm-label .link-arrow { font-family: var(--font-body); font-size: var(--text-4); }
+.hm-label .link-arrow .icon { font-size: 15px; }
+.dark .hm-label { border-bottom-color: var(--line-dark-strong); color: #fff; }
+.city-section.is-expanded .hm-label { display: none; }
+/* "Every site on one map, / in FlowSense." breaks after the comma wherever
+   the first half fits on a line (not on the smallest phones, nor where the
+   FlowSense column is narrowest, 1100 to 1159 px) */
+@media (max-width: 379px), (min-width: 1100px) and (max-width: 1159px) { .hm-br { display: none; } }
+
+/* every service, by group: a ruled sheet under the band's label line */
+.hm-svc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 1px; background: var(--border-strong); border: 1px solid var(--border-strong); }
 .hm-svc > div { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; padding: 26px var(--cell-x) 12px; background: #fff; }
 .hm-svc h3 { font-size: var(--text-8); font-weight: 620; letter-spacing: -.01em; }
 /* a group's name opens that group on the services page; its icon stands
@@ -5104,9 +5128,9 @@ dialog.shot-view[open] { display: flex; }
 .hm-svc li a:hover { color: var(--brand-dark); }
 .hm-svc li a:hover .icon { translate: 4px 0; color: var(--brand-dark); }
 .hm-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-top: 22px; font-size: var(--text-5); color: var(--muted); }
-/* a heading's lede beside its button runs the width it has, in two lines;
-   the button sits level with the heading in every band */
-.hm-band .section-head.split { align-items: start; }
+/* a heading and its lede run the band's width; the band's link is up on
+   its label line */
+.hm-band .section-head.split { grid-template-columns: minmax(0, 1fr); align-items: start; }
 .hm-band .section-head.split .lede { max-width: 44em; }
 .hm-fsband .fs-grid { align-items: start; }
 
@@ -5144,12 +5168,11 @@ dialog.shot-view[open] { display: flex; }
 .hm-about .hm-offices { margin-top: 12px; color: var(--muted); }
 .hm-about .hm-offices a { color: var(--brand-dark); font-weight: 500; white-space: nowrap; text-decoration: underline 1px transparent; text-underline-offset: 3px; transition: text-decoration-color .2s var(--ease); }
 .hm-about .hm-offices a:hover { text-decoration-color: currentColor; }
-.hm-about .link-arrow { margin-top: 22px; }
-/* the company band closes on its credentials: four statements under one ink
-   rule, on the column lines of the services index further up the page; a
-   phone keeps the four leads as a ruled list */
+/* the company band closes on its credentials: four statements under a
+   hairline, on the column lines of the services index further up the page;
+   a phone keeps the four leads as a ruled list */
 .hm-proof { margin-top: clamp(44px, 5.5vw, 72px); }
-.hm-proof .proof-row { border-top: 2px solid var(--ink); }
+.hm-proof .proof-row { border-top: 1px solid var(--border-strong); }
 @media (max-width: 560px) {
   .hm-proof .proof-row { display: block; }
   .hm-proof .proof-row span { display: none; }
@@ -5241,8 +5264,8 @@ dialog.shot-view[open] { display: flex; }
 @media (hover: none) {
   .hm-foot .link-arrow { padding-block: 10px; margin-block: -10px; }
   .hm-svc h3 a { padding-block: 9px; margin-block: -9px; }
-  .hm-about div > .link-arrow { padding-block: 10px; margin-block: 12px -10px; }
-  :is(.hm-foot, .hm-about) .link-arrow::after { bottom: 7px; }
+  .hm-label .link-arrow { padding-block: 10px; margin-block: -10px; }
+  :is(.hm-foot, .hm-label) .link-arrow::after { bottom: 7px; }
   .hm-about .hm-offices a { padding-block: 9px; }
 }
 @media (max-width: 1180px) {
@@ -5598,11 +5621,11 @@ svg .sc-flow text { font: 600 10.5px "EDS Text", "Helvetica Neue", Arial, sans-s
 .sv-ratio span { font-family: var(--font-display); font-size: var(--text-7); font-weight: 600; line-height: var(--lh-tight); color: var(--ink); text-wrap: balance; }
 .sv-ratio figcaption { padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--text-3); line-height: var(--lh-snug); color: var(--muted); }
 
-.hm-value-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--ink); }
+.hm-value-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border-strong); }
 .hm-value-row li { display: grid; align-content: start; gap: 8px; padding: 24px 24px 0 0; }
 .hm-value-row li + li { padding-left: 24px; border-left: 1px solid var(--border-strong); }
-.hm-value-row b { font-family: var(--font-display); font-size: clamp(2.4rem, 4vw, 3.1rem); font-weight: 650; line-height: 1; letter-spacing: -.01em; color: var(--brand); }
-.hm-value-row span { font-family: var(--font-display); font-size: var(--text-6); font-weight: 620; line-height: var(--lh-tight); color: var(--ink); text-wrap: balance; }
+.hm-value-row b { font-family: var(--font-display); font-size: clamp(2.4rem, 4vw, 3.1rem); font-weight: 650; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--brand); }
+.hm-value-row span { font-size: var(--text-6); font-weight: 500; line-height: var(--lh-tight); color: var(--ink); text-wrap: balance; }
 .hm-value-row small { font-size: var(--text-3); color: var(--muted); }
 
 @media (max-width: 980px) {
