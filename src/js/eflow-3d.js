@@ -427,30 +427,37 @@ function buildModel(THREE) {
   const darkSteel = new THREE.MeshStandardMaterial({ color: 0x5a5f63, roughness: 0.35, metalness: 1 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.72, normalMap: grain.normal, normalScale: new THREE.Vector2(0.3, 0.3) });
 
-  // The lid: a rounded slab in plan, its top the mounting face
-  const L = 6.6, W = 2.6, R = 1.1, lidH = 0.78, lb = 0.2;
+  // The lid, after EDS's CAD: a taller pillow-edged slab in plan, a flat top
+  // plate with six threaded brass inserts for the bracket, short vertical grip
+  // slots along its sides and a parting band near its base
+  const lidH = 1.05, lbt = 0.34, lbs = 0.3;              // height, edge rounding up and across
+  const L = 6.96 - 2 * lbs, W = 2.96 - 2 * lbs, R = 0.95; // outer size stays 6.96 by 2.96
   const plan = roundedRect(THREE, L, W, R);
-  const lidGeo = new THREE.ExtrudeGeometry(plan, { depth: lidH - 2 * lb, bevelEnabled: true, bevelThickness: lb, bevelSize: lb * 0.9, bevelSegments: 14, curveSegments: 96 });
+  const lidGeo = new THREE.ExtrudeGeometry(plan, { depth: lidH - 2 * lbt, bevelEnabled: true, bevelThickness: lbt, bevelSize: lbs, bevelSegments: 16, curveSegments: 96 });
   lidGeo.rotateX(-Math.PI / 2);   // extrude up the y axis
   lidGeo.computeBoundingBox();
   lidGeo.translate(0, -lidGeo.boundingBox.max.y, 0);
   add(lidGeo, lid);
-  // The parting line round the lid, a fine dark seam
-  const seamGeo = new THREE.ExtrudeGeometry(roundedRect(THREE, L + 2 * lb * 0.9 + 0.012, W + 2 * lb * 0.9 + 0.012, R + lb * 0.9), { depth: 0.022, bevelEnabled: false, curveSegments: 64 });
+  const seamGeo = new THREE.ExtrudeGeometry(roundedRect(THREE, L + 2 * lbs + 0.012, W + 2 * lbs + 0.012, R + lbs), { depth: 0.022, bevelEnabled: false, curveSegments: 64 });
   seamGeo.rotateX(-Math.PI / 2);
   const seam = new THREE.Mesh(seamGeo, new THREE.MeshStandardMaterial({ color: 0x050606, roughness: 0.9 }));
-  seam.position.y = -lidH * 0.52;
+  seam.position.y = -lidH * 0.62;
   group.add(seam);
-
-  // Screw heads along the top
-  const screw = new THREE.CylinderGeometry(0.11, 0.125, 0.05, 48);
-  const recess = new THREE.CylinderGeometry(0.16, 0.16, 0.012, 32), slot = new THREE.CylinderGeometry(0.045, 0.045, 0.02, 6);
-  const recessMat = new THREE.MeshStandardMaterial({ color: 0x080909, roughness: 0.8 });
-  for (const x of [-1.9, -0.65, 0.65, 1.9]) for (const z of [-0.88, 0.88]) {
-    add(recess, recessMat).position.set(x, 0.001, z);
-    add(screw, steel).position.set(x, 0.015, z);
-    const sl = new THREE.Mesh(slot, recessMat); sl.position.set(x, 0.035, z); sl.rotation.y = (x * 7 + z) % Math.PI; group.add(sl);
+  // The top plate and its inserts
+  const plateMat = lid.clone(); plateMat.roughness = 0.34; plateMat.clearcoatNormalScale = new THREE.Vector2(0.06, 0.06);   // a big flat face shows scratches most, so fewer here
+  add(roundedBox(THREE, 4.9, 0.04, 1.8, 0.28), plateMat).position.set(0.05, 0.006, 0);
+  const brass = new THREE.MeshPhysicalMaterial({ color: 0xc8874a, roughness: 0.32, metalness: 1, anisotropy: 0.4 });
+  const insert = new THREE.CylinderGeometry(0.1, 0.1, 0.03, 40), bore = new THREE.CylinderGeometry(0.058, 0.058, 0.034, 24);
+  const boreMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.7 });
+  for (const x of [-1.5, 0.05, 1.6]) for (const z of [-0.46, 0.46]) {
+    add(insert, brass).position.set(x, 0.033, z);
+    add(bore, boreMat).position.set(x, 0.035, z);
   }
+  // Grip slots down each long side
+  const slotGeo = roundedBox(THREE, 0.1, 0.03, 0.3, 0.045); slotGeo.rotateX(Math.PI / 2);
+  const slotMat = new THREE.MeshStandardMaterial({ color: 0x0b0c0d, roughness: 0.75 });
+  const wallZ = W / 2 + lbs;
+  for (let x = -2.4; x <= 2.41; x += 0.8) for (const side of [-1, 1]) add(slotGeo, slotMat).position.set(x, -lidH / 2, side * (wallZ - 0.006));
 
   // The body and keel: the side profile, extruded across
   const BW = 1.9, bb = 0.13, hw = BW / 2 - bb;
@@ -460,17 +467,17 @@ function buildModel(THREE) {
   upper.rotateX(-Math.PI / 2);
   upper.computeBoundingBox();
   upper.translate(0, -0.5 - upper.boundingBox.max.y, 0);
-  add(upper, housing);
+  add(upper, housing).userData.taper = true;
   // The keel below it, from the side
   // The keel is shallower than the body is long: its drop below the body is scaled by KEEL
   const KEEL = 0.7, drop = (y) => -1.32 + (y + 1.32) * KEEL;
-  const A = [-1.0, -1.32], B = [1.15, drop(-3.05)], C = [1.3, drop(-4.2)], D = [3.0, drop(-4.3)];
+  const A = [-1.0, -1.32], B = [1.15, drop(-3.05)], C = [1.3, drop(-4.2)], D = [3.0, drop(-4.3)], E = [3.2, drop(-2.3)];
   const profile = roundedPoly(THREE, [
-    [[-1.6, -0.9], 0.02], [[-1.6, -1.2], 0.02], [A, 0.32], [B, 0.12], [C, 0.16], [D, 0.26], [[3.2, drop(-2.3)], 0.2], [[3.2, -0.9], 0.02],
+    [[-1.6, -0.9], 0.02], [[-1.6, -1.2], 0.02], [A, 0.32], [B, 0.12], [C, 0.16], [D, 0.26], [E, 0.2], [[3.2, -0.9], 0.02],
   ]);
   const bodyGeo = new THREE.ExtrudeGeometry(profile, { depth: BW - 2 * bb, bevelEnabled: true, bevelThickness: bb, bevelSize: bb, bevelSegments: 8, curveSegments: 32 });
   bodyGeo.translate(0, 0, -(BW - 2 * bb) / 2);
-  add(bodyGeo, housing);
+  add(bodyGeo, housing).userData.taper = true;
   const zFace = BW / 2;
 
   // The sloping face over the velocity radar
@@ -479,12 +486,12 @@ function buildModel(THREE) {
   const slopeLen = Math.hypot(B[0] - A[0], B[1] - A[1]);
   const panel = add(roundedBox(THREE, slopeLen * 0.84, 0.06, BW * 0.8, 0.06), face);
   panel.position.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0).addScaledVector(nSlope, bb + 0.005);
-  panel.rotation.z = slope;
+  panel.rotation.z = slope; panel.userData.taper = true;
   // Rebates either side of it
   for (const z of [-1, 1]) {
     const lip = add(new THREE.BoxGeometry(slopeLen * 0.84, 0.03, 0.04), housing);
     lip.position.copy(panel.position).addScaledVector(nSlope, 0.02); lip.position.z = z * BW * 0.41;
-    lip.rotation.z = slope;
+    lip.rotation.z = slope; lip.userData.taper = true;
   }
 
   // The dome over the depth radar, under the upstream end
@@ -503,7 +510,7 @@ function buildModel(THREE) {
   const usPos = [];
   const noseLen = Math.hypot(C[0] - B[0], C[1] - B[1]);
   const nosePanel = add(roundedBox(THREE, noseLen * 0.9, 0.05, BW * 0.82, 0.05), face);
-  nosePanel.position.copy(noseMid).setY((B[1] + C[1]) / 2); nosePanel.rotation.z = nose;
+  nosePanel.position.copy(noseMid).setY((B[1] + C[1]) / 2); nosePanel.rotation.z = nose; nosePanel.userData.taper = true;
   for (const z of [-0.36, 0.36]) {
     const seat = add(roundedBox(THREE, 0.72, 0.05, 0.34, 0.04), rubber);
     seat.rotation.z = nose; seat.position.copy(noseMid).setZ(z).addScaledVector(nNose, 0.02);
@@ -556,7 +563,7 @@ function buildModel(THREE) {
   cable.castShadow = true; group.add(cable);
   const cableStart = add(along(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 32)), new THREE.MeshPhysicalMaterial({ map: printTex, roughness: 0.5 })); cableStart.position.set(gx + 1.4, gy, 0);
   // The label on the labelled side, its upstream edge cut parallel to the slope
-  const lab = { x0: -0.35, x1: 2.95, y0: -2.18, y1: -0.82 };
+  const lab = { x0: -0.35, x1: 2.95, y0: -2.3, y1: -1.2 };
   const lshape = roundedPoly(THREE, [[[lab.x0, lab.y1], 0.05], [[lab.x1, lab.y1], 0.06], [[lab.x1, lab.y0], 0.06], [[1.0, lab.y0], 0.05]]);
   const lgeo = new THREE.ExtrudeGeometry(lshape, { depth: 0.012, bevelEnabled: false, curveSegments: 12 });   // a real label has an edge
   const pos = lgeo.attributes.position, uv = lgeo.attributes.uv;
@@ -576,13 +583,44 @@ function buildModel(THREE) {
   const mouldTex = new THREE.CanvasTexture(mould);
   const mouldMat = housing.clone();
   Object.assign(mouldMat, { bumpMap: mouldTex, bumpScale: 3, transparent: true, alphaMap: mouldTex, normalMap: null, map: null, polygonOffset: true, polygonOffsetFactor: -2 });
-  const mouldPlate = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), mouldMat);
-  mouldPlate.position.set(1.65, -1.25, -zFace - 0.003); mouldPlate.rotation.y = Math.PI;
-  group.add(mouldPlate);
+  const mouldPlate = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), mouldMat);
+  mouldPlate.position.set(1.65, -1.62, -zFace - 0.003); mouldPlate.rotation.y = Math.PI;
+  group.add(mouldPlate); mouldPlate.userData.taper = true;
   const label = new THREE.Mesh(lgeo, [new THREE.MeshPhysicalMaterial({ map: labelTex, roughness: 0.42, metalness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.25, clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.15, 0.15), normalMap: grain.normal, normalScale: new THREE.Vector2(0.06, 0.06) }), new THREE.MeshStandardMaterial({ color: 0xb9bdbd, roughness: 0.5 })]);
   label.position.z = zFace + 0.001; label.receiveShadow = label.castShadow = true;
-  group.add(label);
+  group.add(label); label.userData.taper = true;
   const labelReady = drawLabel(labelCanvas, (1.0 - lab.x0) / (lab.x1 - lab.x0)).then(() => { labelTex.needsUpdate = true; });
+
+  // The body draws in as it goes down, as in the CAD: below the lid every part
+  // on the housing is narrowed across (z) in proportion to its depth, and its
+  // normals are corrected so the light still falls true
+  const y0 = -lidH, taperK = 0.127, f = (y) => (y >= y0 ? 1 : 1 - taperK * (y0 - y));
+  const taper = (mesh) => {
+    mesh.updateMatrix();
+    const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrix);
+    mesh.position.set(0, 0, 0); mesh.rotation.set(0, 0, 0); mesh.scale.set(1, 1, 1); mesh.quaternion.identity();
+    const P = g.attributes.position, N = g.attributes.normal, n = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) {
+      const y = P.getY(i), z = P.getZ(i), k = f(y);
+      if (N) {
+        const dk = y >= y0 ? 0 : taperK;
+        n.set(N.getX(i), N.getY(i) - (z * dk / k) * N.getZ(i), N.getZ(i) / k).normalize();
+        N.setXYZ(i, n.x, n.y, n.z);
+      }
+      P.setZ(i, z * k);
+    }
+    mesh.geometry = g;
+  };
+  for (const m of [...solids, label, mouldPlate]) if (m.userData.taper) taper(m);
+  // Two round windows low on the nose's downstream face, below the gland
+  const eLen = Math.hypot(E[0] - D[0], E[1] - D[1]), nBack = new THREE.Vector3((E[1] - D[1]) / eLen, -(E[0] - D[0]) / eLen, 0);
+  const qBack = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nBack);
+  const wy = D[1] + 0.36, wx = D[0] + (E[0] - D[0]) * ((wy - D[1]) / (E[1] - D[1]));
+  for (const side of [-1, 1]) {
+    const at = new THREE.Vector3(wx, wy, side * 0.56 * f(wy)).addScaledVector(nBack, bb);
+    const ring = add(new THREE.CylinderGeometry(0.19, 0.19, 0.03, 48), rubber); ring.quaternion.copy(qBack); ring.position.copy(at).addScaledVector(nBack, 0.012);
+    const win = add(new THREE.CylinderGeometry(0.145, 0.145, 0.04, 48), gold); win.quaternion.copy(qBack); win.position.copy(at).addScaledVector(nBack, 0.022);
+  }
 
   // Where the pins ride, each just proud of its sensor
   const anchor = (p) => { const o = new THREE.Object3D(); o.position.copy(p); group.add(o); return o; };
