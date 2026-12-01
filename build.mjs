@@ -3208,7 +3208,7 @@ add({
   current: "resources",
   scripts: ["savings.js"],
   body: (r) => `
-${pageHero(r, { crumbs: [[SV.title]], title: SV.heading, lede: SV.lede, actions: `<a class="btn btn-primary btn-lg" href="#estimator">Estimate your savings</a><a class="btn btn-ghost btn-lg" href="${contactHref(r, { product: SV.cta.product })}">Ask for a price</a>`, visual: heroToc([["results", "Results from the Field"], ["stakes", "What a Missed Problem Costs"], ["sources", "Where the Savings Come From"], ["estimator", "Savings Estimator"], ["flowsense", "EDS FlowSense"], ["ways", "Ways to Pay"], ["documents", "The Working"]]) })}
+${pageHero(r, { crumbs: [[SV.title]], title: SV.heading, lede: SV.lede, actions: `<a class="btn btn-primary btn-lg" href="#estimator">Estimate your savings</a><a class="btn btn-ghost btn-lg" href="${contactHref(r, { product: SV.cta.product })}">Ask for a price</a>`, visual: heroToc([["results", "Results from the Field"], ["stakes", "What Good Data Saves"], ["sources", "Where the Savings Come From"], ["estimator", "Savings Estimator"], ["flowsense", "EDS FlowSense"], ["ways", "Ways to Pay"], ["documents", "The Working"]]) })}
 <section class="section band-results" id="results"><div class="wrap">
   <div class="section-head"><h2 class="h-lg" data-reveal>Results from the Field</h2></div>
   ${resultCards(SV.results.map((stat) => C.results.find((x) => x.stat === stat)))}
@@ -3555,7 +3555,7 @@ function searchIndex() {
   put("Pages", "About EDS", "Australian owned and operated since 1991.", "about.html", { i: "building-2", b: text(C.about.intro, C.about.mission, C.about.approach.items.map(([, t, d]) => [t, d]), C.about.timeline, "history founders story") });
   put("Pages", "Resources", "White papers, downloads and support.", "resources.html", { i: "book-open", b: "manuals software drivers datasheets passwords rma" });
   put("Pages", C.flowCalc.title, C.flowCalc.card, "open-channel-flow-calculator.html", { i: "calculator", b: text(C.flowCalc.shapes.map((x) => x.name), C.flowCalc.method.items, "calculator flow rate discharge depth velocity area velocity partially part full pipe sewer culvert wetted area perimeter hydraulic radius froude litres per second") });
-  put("Pages", C.savings.title, C.savings.card, "value.html", { i: "piggy-bank", b: text(C.savings.heading, C.savings.lede, C.savings.stakes.items.map(([v, t]) => [v, t]), C.savings.sources.items.map(([, t, d]) => [t, d]), C.savings.flowsense.points, "savings estimator cost benefit return payback value business case roi overflow penalty capital deferred") });
+  put("Pages", C.savings.title, C.savings.card, "value.html", { i: "piggy-bank", b: text(C.savings.heading, C.savings.lede, C.savings.stakes.items.map(([v, t]) => [v, t]), C.savings.sources.items.map(([, t, d]) => [t, d]), C.savings.flowsense.points, "savings estimator cost benefit return payback value business case roi overflow capital deferred") });
   put("Pages", "Contact EDS", `${site.hours}. ${site.phone} from anywhere in Australia.`, "contact.html", { i: "messages-square", b: text(site.address, "enquiry form quote") });
   put("Pages", "All services", "Specialised services for water and wastewater networks.", "services/index.html", { i: "layout-grid" });
   put("Pages", "All solutions", "Monitoring matched to your problem.", "solutions/index.html", { i: "layout-grid" });

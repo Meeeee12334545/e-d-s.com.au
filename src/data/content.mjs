@@ -3925,7 +3925,8 @@ export const results = [
 // What monitoring saves (value.html), and its strip on the home page. Every
 // figure comes from EDS's own results above, the white papers or the
 // industry paper "One Platform, Many Sources", which cites the public
-// sources named with each stake. The FlowSense ratio is the value case's
+// sources named with each stake. No court penalties or fines: the user
+// took the NSW EPA figures off on 2 December 2026. The FlowSense ratio is the value case's
 // worked example (50 sites, published prices, August 2026); EDS's own rates
 // stay off the site, so the stack's dollar totals do too (they would give
 // the rate away). The estimator starts from the industry paper's worked
@@ -3941,12 +3942,12 @@ export const savings = {
   // the results shown, by their stat, in this order
   results: ["$6M", "30%", "40%"],
   stakes: {
-    heading: "What a missed problem costs.",
-    lede: "Public figures from Australian utilities and regulators, each with its source.",
+    heading: "What good data saves.",
+    lede: "Public figures from Australian utilities, each with its source.",
     items: [
-      ["$865,625", "The most a NSW court has ordered Sydney Water to pay for a single sewage overflow. Recent penalties start at $200,000, before the clean-up.", "NSW EPA, 2023 to 2026"],
       ["17×", "How much cheaper Sydney Water found it to find and fix I&I than to build the storage and pipes to carry it.", "Sydney Water, Wet Weather Overflow Monitoring Program synthesis report, 2024"],
       ["$400,000", "A month in avoided costs from Sydney Water's sewer level sensors, which catch about 20 blockages a month before they overflow.", "Infrastructure Magazine, November 2023"],
+      ["$0", "Added cost for Unitywater to bring 17 treatment plants on four SCADA brands into one control room. It deferred spending on bandwidth and SCADA licences.", "Utility Magazine"],
       ["Up to 50%", "Of the flow in an older sewer during a storm can be stormwater and groundwater, pumped and treated at your cost.", "Industry data, in our July 2025 white paper"],
     ],
     note: "The sources and the working are in our industry paper, One Platform, Many Sources.",
@@ -3970,7 +3971,7 @@ export const savings = {
     groups: [
       { legend: "Overflows", fields: [
         ["spills", "Overflows caught before they spill", "a year", 1, "A blockage or surcharge found by an alarm in time"],
-        ["spillCost", "Cost of one overflow", "$", 200000, "Clean-up, reporting and any penalty. Recent NSW penalties run from $200,000."],
+        ["spillCost", "Cost of one overflow", "$", 200000, "Clean-up, reporting and response. Put in your own figure."],
       ] },
       { legend: "Time on data", fields: [
         ["staff", "Engineers and analysts", "people", 4, "Who export, clean and line up monitoring data"],
