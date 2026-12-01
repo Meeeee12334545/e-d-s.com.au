@@ -2331,7 +2331,7 @@ export const productPages = [
     ],
     anatomy: {
       model: true,
-      selected: 1,   // starts on the velocity radar, facing it with its beam showing
+      cycle: [[1, 2], [3, 4]],   // the radar pair, then the surcharge pair, taking turns until someone takes over
       nav: "In 3D",
       heading: "Four Sensors in One",
       lede: "Turn it over and see where each sensor sits. Pick one to see what it measures.",
