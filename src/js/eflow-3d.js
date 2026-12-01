@@ -442,7 +442,7 @@ function buildModel(THREE) {
   const scuff = scratchMap(THREE);   // faint micro-scratches in the clear coat, seen only where it catches the light
   const housing = new THREE.MeshPhysicalMaterial({ color: 0x272a2d, map: grain.tone, roughness: 0.58, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.55, normalMap: grain.normal, normalScale: new THREE.Vector2(0.2, 0.2), roughnessMap: grain.rough , clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.35, 0.35) });
   const lid = new THREE.MeshPhysicalMaterial({ color: 0x1f2124, map: grain.tone, roughness: 0.48, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4, normalMap: grain.normal, normalScale: new THREE.Vector2(0.14, 0.14), roughnessMap: grain.rough , clearcoatNormalMap: scuff, clearcoatNormalScale: new THREE.Vector2(0.35, 0.35) });
-  const face = new THREE.MeshStandardMaterial({ color: 0x4a4f53, roughness: 0.7, metalness: 0 });
+  const face = new THREE.MeshStandardMaterial({ color: 0x6b7175, roughness: 0.55, metalness: 0 });   // the windows' lighter grey, as in the photo
   const dome = new THREE.MeshPhysicalMaterial({ color: 0x0f1011, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
   // Brushed: the highlight stretches along the grain, as on real plated and machined parts
   const gold = new THREE.MeshPhysicalMaterial({ color: 0xd2a94f, roughness: 0.3, metalness: 1, anisotropy: 0.7, anisotropyRotation: Math.PI / 2 });
@@ -491,15 +491,30 @@ function buildModel(THREE) {
   upper.computeBoundingBox();
   upper.translate(0, -0.5 - upper.boundingBox.max.y, 0);
   add(upper, housing).userData.taper = true;
+  // the pod under the upstream end that carries the dome: deep and rounded,
+  // reaching about halfway down the unit, as in the photograph
+  { const podPlan = roundedPoly(THREE, [[[-3.0, -hw], 0.75], [[-0.85, -hw], 0.35], [[-0.85, hw], 0.35], [[-3.0, hw], 0.75]]);
+    const pod = new THREE.ExtrudeGeometry(podPlan, { depth: 0.95 - 0.5, bevelEnabled: true, bevelThickness: 0.25, bevelSize: bb, bevelSegments: 12, curveSegments: 48 });
+    pod.rotateX(-Math.PI / 2); pod.computeBoundingBox(); pod.translate(0, -1.9 - pod.boundingBox.min.y, 0);
+    add(pod, housing).userData.taper = true; }
+  // a moulded fillet where the body meets the underside of the lid
+  { const pts = bodyPlan.getPoints(48), n = pts.length, ring = [];
+    for (let i = 0; i < n; i++) {
+      const a0 = pts[(i - 1 + n) % n], a1 = pts[(i + 1) % n], tx = a1.x - a0.x, ty = a1.y - a0.y, l = Math.hypot(tx, ty) || 1;
+      ring.push(new THREE.Vector3(pts[i].x + (ty / l) * (bb - 0.02), -lidH - 0.015, -(pts[i].y - (tx / l) * (bb - 0.02))));
+    }
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 192, 0.12, 12, true), housing); }
   // The keel below it, from the side
   // The keel is shallower than the body is long: its drop below the body is scaled by KEEL
   const KEEL = 0.7, drop = (y) => -1.32 + (y + 1.32) * KEEL;
-  const A = [-1.0, -1.32], B = [1.15, drop(-3.05)], C = [1.3, drop(-4.2)], D = [3.0, drop(-4.3)], E = [3.2, drop(-2.3)];
+  const A = [-0.55, -1.4], B = [1.15, drop(-3.05)], C = [1.3, drop(-4.2)], D = [3.0, drop(-4.3)], E = [3.2, drop(-2.3)];
   const profile = roundedPoly(THREE, [
-    [[-1.6, -0.9], 0.02], [[-1.6, -1.2], 0.02], [A, 0.32], [B, 0.12], [C, 0.16], [D, 0.26], [E, 0.2], [[3.2, -0.9], 0.02],
+    [[-1.2, -0.9], 0.02], [[-1.2, -1.3], 0.02], [A, 0.3], [B, 0.12], [C, 0.16], [D, 0.26], [E, 0.2], [[3.2, -0.9], 0.02],
   ]);
-  const bodyGeo = new THREE.ExtrudeGeometry(profile, { depth: BW - 2 * bb, bevelEnabled: true, bevelThickness: bb, bevelSize: bb, bevelSegments: 8, curveSegments: 32 });
-  bodyGeo.translate(0, 0, -(BW - 2 * bb) / 2);
+  // a deeper rounding across its side edges than out, as a moulding has
+  const bt = 0.24;
+  const bodyGeo = new THREE.ExtrudeGeometry(profile, { depth: BW - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: bb, bevelSegments: 12, curveSegments: 40 });
+  bodyGeo.translate(0, 0, -(BW - 2 * bt) / 2);
   add(bodyGeo, housing).userData.taper = true;
   const zFace = BW / 2;
 
@@ -518,7 +533,7 @@ function buildModel(THREE) {
   }
 
   // The dome over the depth radar, under the upstream end
-  const domeY = -1.43, domeX = -1.95;
+  const domeY = -1.88, domeX = -2.05;
   const d = add(new THREE.SphereGeometry(0.56, 96, 48, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), dome);
   d.position.set(domeX, domeY, 0);
   const domeRing = add(new THREE.TorusGeometry(0.6, 0.05, 24, 96), housing);
@@ -609,7 +624,12 @@ function buildModel(THREE) {
   // The body draws in as it goes down, as in the CAD: below the lid every part
   // on the housing is narrowed across (z) in proportion to its depth, and its
   // normals are corrected so the light still falls true
-  const y0 = -lidH, taperK = 0.127, f = (y) => (y >= y0 ? 1 : 1 - taperK * (y0 - y));
+  // a hull's curve rather than a straight draft: full under the lid, drawing
+  // in faster towards the nose
+  const y0 = -lidH, span = 2.5, taperK = 0.3, pw = 1.6;
+  const uOf = (y) => Math.min(1.25, Math.max(0, (y0 - y) / span));
+  const f = (y) => 1 - taperK * Math.pow(uOf(y), pw);
+  const dfdy = (y) => (y >= y0 ? 0 : (taperK * pw * Math.pow(Math.max(1e-4, uOf(y)), pw - 1)) / span);
   const taper = (mesh) => {
     mesh.updateMatrix();
     const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrix);
@@ -618,7 +638,7 @@ function buildModel(THREE) {
     for (let i = 0; i < P.count; i++) {
       const y = P.getY(i), z = P.getZ(i), k = f(y);
       if (N) {
-        const dk = y >= y0 ? 0 : taperK;
+        const dk = dfdy(y);
         n.set(N.getX(i), N.getY(i) - (z * dk / k) * N.getZ(i), N.getZ(i) / k).normalize();
         N.setXYZ(i, n.x, n.y, n.z);
       }
