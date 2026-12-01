@@ -34,7 +34,7 @@ if (fig && stage && hasGL && !navigator.connection?.saveData) {
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
-const RADAR = 0xf6a04d, SONIC = 0x38bdf8;
+const RADAR = 0x45c97a, SONIC = 0x38bdf8;   // radar pair green, ultrasonic and pressure blue
 
 async function start() {
   const THREE = await import("./vendor/three.module.min.js");
@@ -132,7 +132,7 @@ async function start() {
   function drawContact() {
     contact.position.set(panX, panY - floorY, -0.5);
     topCam.position.set(panX, 20, 0); topCam.lookAt(panX, 0, 0);
-    const hidden = [shadow, contact, ...Object.values(M.beams)].map((o) => [o, o.visible]);
+    const hidden = [shadow, contact, ...Object.values(M.beams), ...(M.fx?.objects || [])].map((o) => [o, o.visible]);
     hidden.forEach(([o]) => { o.visible = false; });
     renderer.getClearColor(clearColour); const alpha = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
@@ -264,6 +264,10 @@ async function start() {
       b.userData.w += ((on ? 1 : 0) - b.userData.w) * (1 - Math.exp(-dt * 5));
       b.visible = b.userData.w > 0.01;
       if (b.visible) b.userData.update(b.userData.w, beamT);
+    }
+    if (M.fx) {
+      const W = (n) => M.beams[n]?.userData.w || 0;
+      M.fx.update(Math.max(W(1), W(2)), Math.max(W(3), W(4)), beamT, dt, renderer.getPixelRatio());
     }
 
     drawContact();
@@ -646,9 +650,15 @@ function buildModel(THREE) {
   };
 
   // What each sensor sends out, shown when it is picked
+  // The radar pair lands exactly on the water surface below (its footprints
+  // sit at 0.8 of a beam's length)
+  const ySurf = -4.8;
+  const vFrom = slopeMid.clone().addScaledVector(nSlope, bb + 0.03), vDir = nSlope.clone().add(new THREE.Vector3(-0.25, 0, 0)).normalize();
+  const dFrom = new THREE.Vector3(domeX, domeY - 0.5, 0), dDir = new THREE.Vector3(0, -1, 0);
+  const toSurf = (from, dir) => (ySurf - from.y) / dir.y / 0.8;
   const beams = {
-    1: beam(THREE, group, slopeMid.clone().addScaledVector(nSlope, bb + 0.03), nSlope.clone().add(new THREE.Vector3(-0.25, 0, 0)).normalize(), 4.2, 12, 6, RADAR),
-    2: beam(THREE, group, new THREE.Vector3(domeX, domeY - 0.5, 0), new THREE.Vector3(0, -1, 0), 3.6, 7, 5, RADAR),
+    1: beam(THREE, group, vFrom, vDir, toSurf(vFrom, vDir), 12, 6, RADAR),
+    2: beam(THREE, group, dFrom, dDir, toSurf(dFrom, dDir), 7, 5, RADAR),
     3: beamPair(THREE, group, usPos.map((p) => p.clone().addScaledVector(nNose, 0.04)), nNose, 4.6, 4, SONIC),
     4: ripple(THREE, group, new THREE.Vector3(portX, portY - 0.05, 0), SONIC),
   };
@@ -657,7 +667,15 @@ function buildModel(THREE) {
   const box = new THREE.Box3();
   [lidGeo, upper, bodyGeo].forEach((g) => { g.computeBoundingBox(); box.union(g.boundingBox); });
   const sphere = box.getBoundingSphere(new THREE.Sphere());
-  return { group, solids, anchors, beams, centre: sphere.center, radius: sphere.radius, labelReady };
+  // The water the sensors measure, the flow it carries and the data going
+  // up the cable, shown while a pair is measuring
+  const vHit = vFrom.clone().addScaledVector(vDir, toSurf(vFrom, vDir) * 0.8), dHit = dFrom.clone().addScaledVector(dDir, toSurf(dFrom, dDir) * 0.8);
+  const fx = measureFx(THREE, group, {
+    ySurf, vHit, dHit, vFoot: [Math.tan(THREE.MathUtils.degToRad(12)) * toSurf(vFrom, vDir) * 0.8 / Math.abs(vDir.y), Math.tan(THREE.MathUtils.degToRad(6)) * toSurf(vFrom, vDir) * 0.8],
+    us: usPos.map((p) => p.clone().addScaledVector(nNose, 0.04)), usDir: nNose.clone(), usLen: 4.6, usHalf: THREE.MathUtils.degToRad(7),
+    cable: cablePath, colours: { radar: RADAR, sonic: SONIC },
+  });
+  return { group, solids, anchors, beams, fx, centre: sphere.center, radius: sphere.radius, labelReady };
 }
 
 // ---- EVO AV ------------------------------------------------------------------
@@ -782,43 +800,196 @@ function roundedPoly(THREE, pts) {
   return s;
 }
 
-// A soft cone from `from` along `dir`: `a` degrees wide along the flow, `b` across
+// A sensor's signal drawn like an instrument display: a cone that glows at
+// its edges (fresnel) with fine scan lines sweeping out along it, crisp edge
+// lines and a dashed axis from the emitter, range rings at even steps, a ring
+// that travels out with each pulse, and a footprint with a crosshair where it
+// lands. `a` degrees wide along the flow, `b` across.
+const BEAM_VERT = `
+  varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+  void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }`;
+const BEAM_FRAG = `
+  uniform vec3 uColor; uniform float uOpacity; uniform float uTime;
+  varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+  void main(){
+    float d = 1.0 - vUv.y;                                     // 0 at the emitter, 1 at the open end
+    float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.4);
+    float scan = pow(0.5 + 0.5 * sin(6.2831 * (d * 10.0 - uTime * 1.4)), 48.0);
+    float meridian = pow(abs(sin(vUv.x * 3.14159 * 18.0)), 90.0);
+    float fade = smoothstep(1.0, 0.6, d) * smoothstep(0.0, 0.04, d);
+    float grat = pow(0.5 + 0.5 * cos(6.2831 * d * 28.0), 160.0);          // a fine graticule of range rings
+    float a = (0.04 + 0.55 * rim + 0.65 * scan + 0.14 * meridian + 0.22 * grat) * fade * uOpacity;
+    gl_FragColor = vec4(mix(uColor, vec3(1.0), scan * 0.3), a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+const lineMat = (THREE, color, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), transparent: true, opacity: 0, depthWrite: false });
+const strip = (THREE, a, b, r) => new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 1, r, 6, false);
+const ellipse = (THREE, rx, rz, y, r, seg = 96) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: seg }, (_, k) => { const t = (k / seg) * Math.PI * 2; return new THREE.Vector3(Math.cos(t) * rx, y, Math.sin(t) * rz); }), true), seg, r, 6, true);
 function beam(THREE, parent, from, dir, len, a, b, color) {
   const g = new THREE.Group();
-  const geo = new THREE.ConeGeometry(1, 1, 96, 1, true);
-  geo.translate(0, -0.5, 0);   // apex at the origin, opening down -y
-  const fade = gradientTex(THREE);
-  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, alphaMap: fade, side: THREE.DoubleSide, blending: THREE.NormalBlending, depthWrite: false });
-  const cone = new THREE.Mesh(geo, mat);
   const rA = Math.tan(THREE.MathUtils.degToRad(a)) * len, rB = Math.tan(THREE.MathUtils.degToRad(b)) * len;
+  const geo = new THREE.ConeGeometry(1, 1, 128, 1, true);
+  geo.translate(0, -0.5, 0);   // apex at the origin, opening down -y
+  const body = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: 0 }, uTime: { value: 0 } },
+    vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const cone = new THREE.Mesh(geo, body);
   cone.scale.set(rA, len, rB);
-  const core = new THREE.Mesh(geo, mat.clone());
-  core.scale.set(rA * 0.45, len, rB * 0.45);
-  g.add(cone, core);
+  g.add(cone);
+  const lines = lineMat(THREE, color, 0.85), faint = lineMat(THREE, color, 0.85), bright = lineMat(THREE, color, 1), white = lineMat(THREE, 0xffffff);
+  const reach = 0.8;                       // the lines stop where the cone has faded
+  const L = len * reach, r = Math.max(0.0045, len * 0.0012);
+  const O = new THREE.Vector3(), at = (x, y, z) => new THREE.Vector3(x, y, z);
+  const line = (p0, p1, m = lines, w = r) => g.add(new THREE.Mesh(strip(THREE, p0, p1, w), m));
+  const dashed = (rx, rz, y, m, n = 36) => { for (let k = 0; k < n; k += 2) { const t0 = (k / n) * Math.PI * 2, t1 = ((k + 1) / n) * Math.PI * 2; line(at(Math.cos(t0) * rx, y, Math.sin(t0) * rz), at(Math.cos(t1) * rx, y, Math.sin(t1) * rz), m, r * 0.8); } };
+  // the cone's edges
+  for (const [x, z] of [[rA, 0], [-rA, 0], [0, rB], [0, -rB]]) line(O, at(x * reach, -L, z * reach));
+  // a ruler along one edge: a tick every tenth, longer every half
+  for (let k = 1; k < 8; k++) { const f = k / 10, x = rA * f, y = -len * f, tk = (k % 5 === 0 ? 0.09 : 0.045) * len * 0.25; line(at(x, y, 0), at(x + tk, y + tk * 0.15, 0), faint); }
+  // the dashed axis
+  for (let s0 = 0.06; s0 < reach - 0.04; s0 += 0.07) line(at(0, -len * s0, 0), at(0, -len * (s0 + 0.03), 0), lines, r * 0.8);
+  // range rings
+  for (const f of [0.2, 0.4, 0.6]) g.add(new THREE.Mesh(ellipse(THREE, rA * f, rB * f, -len * f, r * 0.7), faint));
+  // the aperture: an arc with ticks across the opening, near the emitter
+  { const f = 0.13, n = 12; for (let k = 0; k < n; k++) { const u0 = -1 + (2 * k) / n, u1 = -1 + (2 * (k + 1)) / n; line(at(rA * f * u0, -len * f * (1 + 0.02 * (1 - u0 * u0)), 0), at(rA * f * u1, -len * f * (1 + 0.02 * (1 - u1 * u1)), 0), lines, r * 0.8); }
+    for (const u of [-1, -0.5, 0, 0.5, 1]) { const x = rA * f * u, y = -len * f; line(at(x, y, 0), at(x * 1.06, y * 1.06, 0), lines, r * 0.8); } }
+  // the footprint where it lands: a double ring, a dashed inner ring, a
+  // crosshair open at its centre and four corner brackets
+  const foot = new THREE.Mesh(ellipse(THREE, rA * reach, rB * reach, -L, r * 1.2), bright);
+  g.add(foot);
+  g.add(new THREE.Mesh(ellipse(THREE, rA * reach * 0.93, rB * reach * 0.93, -L, r * 0.6), faint));
+  dashed(rA * reach * 0.5, rB * reach * 0.5, -L, faint);
+  for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line(at(x * rA * reach * 0.12, -L, z * rB * reach * 0.12), at(x * rA * reach * 0.42, -L, z * rB * reach * 0.42), bright);
+  // corner brackets on their own, so they can close in as the beam locks on
+  const brk = new THREE.Group(); brk.position.y = -L; g.add(brk);
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const cx = sx * rA * reach * 1.12, cz = sz * rB * reach * 1.12, lx = rA * reach * 0.22, lz = rB * reach * 0.22;
+    brk.add(new THREE.Mesh(strip(THREE, at(cx, 0, cz), at(cx - sx * lx, 0, cz), r * 1.1), bright), new THREE.Mesh(strip(THREE, at(cx, 0, cz), at(cx, 0, cz - sz * lz), r * 1.1), bright));
+  }
+  // a pulse ring that travels out to the footprint
+  const pulse = new THREE.Mesh(ellipse(THREE, rA, rB, 0, r * 1.5), white.clone());
+  pulse.material.color.set(color).lerp(new THREE.Color(0xffffff), 0.35);
+  g.add(pulse);
+  // the emitter: a bright point in two fine rings
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.028, len * 0.007), 16, 12), white);
+  g.add(dot);
+  for (const k of [2.2, 3.6]) { const er = Math.max(0.028, len * 0.007) * k; const m = new THREE.Mesh(ellipse(THREE, er, er, 0, r * 0.6, 48), lines); m.rotation.x = Math.PI / 2; m.rotation.x = 0; g.add(m); }
   g.position.copy(from);
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize());
-  // Pulses running out along the beam
-  const pulses = [0, 1, 2].map(() => {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 12, 96), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false }));
-    ring.rotation.x = Math.PI / 2;
-    g.add(ring);
-    return ring;
-  });
   g.visible = false;
+  // Picked, it acquires: the beam reaches out to its target, the brackets
+  // close in from wide to tight, and it locks with a flash, then measures
+  let armed = false, t0 = 0;
+  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
   g.userData = {
-    w: 0,
+    w: 0, landing: () => { g.updateWorldMatrix(true, false); return g.localToWorld(new THREE.Vector3(0, -L, 0)); },
     update(w, t) {
-      cone.material.opacity = 0.34 * w; core.material.opacity = 0.42 * w;
-      pulses.forEach((ring, i) => {
-        const f = (t * 0.6 + i / 3) % 1, d = f * len;
-        ring.position.y = -d;
-        ring.scale.set(rA * f + 0.001, rB * f + 0.001, 1);
-        ring.material.opacity = w * 0.85 * Math.sin(Math.PI * f);
-      });
+      if (w > 0.03 && !armed) { armed = true; t0 = t; }
+      if (w <= 0.03) armed = false;
+      const age = t - t0, grow = ease(age / 0.6), lock = ease((age - 0.5) / 0.45), flash = Math.exp(-(((age - 0.98) * 7) ** 2));
+      g.scale.setScalar(Math.max(0.02, grow));
+      const sb = 1 + 1.8 * (1 - lock); brk.scale.set(sb, 1, sb); brk.rotation.y = (1 - lock) * 0.6;
+      body.uniforms.uOpacity.value = 0.55 * w; body.uniforms.uTime.value = t;
+      lines.opacity = 0.75 * w; faint.opacity = 0.35 * w; white.opacity = w;
+      bright.opacity = Math.min(1, w * (0.9 + 0.6 * flash));
+      const f = (t * 0.55) % 1, k = f * reach;
+      pulse.position.y = -len * k; pulse.scale.set(k + 0.001, 1, k + 0.001);
+      pulse.material.opacity = w * Math.sin(Math.PI * f) * 0.95 * lock;
+      foot.material.opacity = Math.min(1, w * (lock * (0.7 + 0.3 * Math.max(0, Math.cos(Math.PI * 2 * f))) + 1.2 * flash));
     },
   };
   parent.add(g);
   return g;
+}
+// What the sensors measure, made visible: a holographic water surface under
+// the sensor in normal flow (a fine grid, flow lines streaming downstream and
+// a measuring ring where each radar lands); particles carried by the flow,
+// lying on the surface in normal flow and through the full pipe in surcharge,
+// that light up as a sensor picks them up; and pulses of data running up the
+// cable to the logger. No figures, only the act of measuring.
+const SURF_VERT = `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const SURF_FRAG = `
+  uniform float uTime, uOpacity; uniform vec3 uColor, uHot; uniform vec2 uHalf, uV, uD, uVr;
+  varying vec2 vP;
+  float grid(vec2 p, float s, float w){ vec2 g = abs(fract(p / s - 0.5) - 0.5) * s; return 1.0 - smoothstep(0.0, w, min(g.x, g.y)); }
+  float target(vec2 p, vec2 c, vec2 r){ float d = length((p - c) / r); float ring = exp(-pow((d - fract(uTime * 0.9) * 1.6) * 9.0, 2.0)) * step(d, 1.6); return ring * 0.9 + smoothstep(1.05, 0.0, d) * 0.28 + exp(-pow((d - 1.0) * 26.0, 2.0)) * 0.8; }
+  void main(){
+    vec2 e = vP / uHalf; float edge = smoothstep(1.0, 0.55, length(e));
+    float minor = grid(vP, 0.25, 0.008), major = grid(vP, 1.0, 0.016);
+    float lane = 1.0 - smoothstep(0.0, 0.025, abs(fract(vP.y * 1.6 + 0.5) - 0.5));
+    float flow = pow(0.5 + 0.5 * sin(vP.x * 2.2 - uTime * 3.2 + floor(vP.y * 1.6) * 1.9), 26.0) * lane;
+    float hot = target(vP, uV, uVr) + target(vP, uD, vec2(0.42, 0.34));
+    float a = uOpacity * edge * (0.05 + 0.16 * minor + 0.32 * major + 0.7 * flow) + uOpacity * hot * smoothstep(0.0, 0.3, edge + 0.3);
+    gl_FragColor = vec4(mix(uColor, uHot, clamp(hot, 0.0, 1.0)), a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+const DOT_VERT = `attribute float aLit; uniform float uPx; varying float vLit; void main(){ vLit = aLit; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = (2.2 + 4.8 * aLit) * uPx * 18.0 / -mv.z; gl_Position = projectionMatrix * mv; }`;
+const DOT_FRAG = `uniform vec3 uBase, uLit; uniform float uOpacity; varying float vLit;
+  void main(){ vec2 c = gl_PointCoord - 0.5; float d = length(c); if (d > 0.5) discard; float core = smoothstep(0.5, 0.15, d);
+    gl_FragColor = vec4(mix(uBase, uLit, vLit), uOpacity * core * (0.35 + 0.65 * vLit));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+function measureFx(THREE, parent, o) {
+  const objects = [];
+  const radar = new THREE.Color(o.colours.radar), sonic = new THREE.Color(o.colours.sonic);
+  // the water surface
+  const W = 11.5, H = 5, cx = -0.6;
+  const surf = new THREE.Mesh(new THREE.PlaneGeometry(W, H, 1, 1), new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uColor: { value: new THREE.Color(0x2b8f86) }, uHot: { value: radar.clone() }, uHalf: { value: new THREE.Vector2(W / 2, H / 2) },
+      uV: { value: new THREE.Vector2(o.vHit.x - cx, 0) }, uD: { value: new THREE.Vector2(o.dHit.x - cx, 0) }, uVr: { value: new THREE.Vector2(o.vFoot[0], o.vFoot[1]) } },
+    vertexShader: SURF_VERT, fragmentShader: SURF_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  }));
+  surf.rotation.x = -Math.PI / 2; surf.position.set(cx, o.ySurf, 0);
+  parent.add(surf); objects.push(surf);
+  // particles in the flow: each has a place across the pipe and a depth, and
+  // lies on the surface in normal flow or anywhere in the full pipe in surcharge
+  const N = 420, x0 = -7, x1 = 7.8, pos = new Float32Array(N * 3), lit = new Float32Array(N), seed = [];
+  for (let i = 0; i < N; i++) seed.push({ x: x0 + Math.random() * (x1 - x0), z: (Math.random() - 0.5) * 4.2, d: Math.random(), v: 0.8 + Math.random() * 0.7 });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aLit", new THREE.BufferAttribute(lit, 1));
+  const dotMat = new THREE.ShaderMaterial({ uniforms: { uPx: { value: 2 }, uOpacity: { value: 0 }, uBase: { value: new THREE.Color(0x2b6f69) }, uLit: { value: radar.clone() } }, vertexShader: DOT_VERT, fragmentShader: DOT_FRAG, transparent: true, depthWrite: false });
+  const dots = new THREE.Points(geo, dotMat); dots.frustumCulled = false;
+  parent.add(dots); objects.push(dots);
+  // data pulses up the cable
+  const packets = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); parent.add(m); objects.push(m); return m; });
+  const v = new THREE.Vector3(), rel = new THREE.Vector3();
+  const vr = o.vFoot, top = -0.3;
+  return {
+    objects,
+    update(rW, uW, t, dt, px) {
+      const any = Math.max(rW, uW), mixU = uW / Math.max(1e-3, rW + uW);
+      surf.visible = rW > 0.01; dots.visible = packets[0].visible = any > 0.01;
+      packets.forEach((m) => { m.visible = any > 0.01; });
+      surf.material.uniforms.uTime.value = t; surf.material.uniforms.uOpacity.value = rW * (1 - mixU * 0.8);
+      dotMat.uniforms.uPx.value = px; dotMat.uniforms.uOpacity.value = any;
+      dotMat.uniforms.uLit.value.copy(radar).lerp(sonic, mixU);
+      for (let i = 0; i < N; i++) {
+        const p = seed[i];
+        p.x += p.v * dt; if (p.x > x1) p.x = x0;
+        const y = o.ySurf + 0.02 + mixU * p.d * (top - o.ySurf);
+        pos[i * 3] = p.x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = p.z;
+        // picked up: in the velocity radar's footprint on the surface, or in an ultrasonic beam
+        let hit = 0;
+        if (rW > 0.05 && mixU < 0.5) { const dx = (p.x - o.vHit.x) / vr[0], dz = p.z / vr[1]; if (dx * dx + dz * dz < 1) hit = 1; }
+        if (uW > 0.05) for (const s of o.us) {
+          v.set(p.x, y, p.z); rel.copy(v).sub(s); const along = rel.dot(o.usDir);
+          if (along > 0 && along < o.usLen && rel.addScaledVector(o.usDir, -along).length() < Math.tan(o.usHalf) * along + 0.08) hit = 1;
+        }
+        lit[i] = hit ? 1 : Math.max(0, lit[i] - dt * 2.2);
+      }
+      geo.attributes.position.needsUpdate = true; geo.attributes.aLit.needsUpdate = true;
+      packets.forEach((m, k) => {
+        const f = (t * 0.35 + k / packets.length) % 1;
+        o.cable.getPointAt(f, m.position);
+        m.material.opacity = any * (f < 0.5 ? 1 : Math.max(0, 1 - (f - 0.5) / 0.3)) * 0.95;
+        m.material.color.copy(radar).lerp(sonic, mixU).lerp(new THREE.Color(0xffffff), 0.45);
+      });
+    },
+  };
 }
 function beamPair(THREE, parent, froms, dir, len, a, color) {
   const g = new THREE.Group();
@@ -829,43 +1000,40 @@ function beamPair(THREE, parent, froms, dir, len, a, color) {
   parent.add(g);
   return g;
 }
-// Pressure reads the head of water over the port: rings spreading from it
+// Pressure reads the head of water over the port: crisp rings spreading from
+// it over a fixed scale of ticks, like a gauge, and a steady centre mark
 function ripple(THREE, parent, at, color) {
   const g = new THREE.Group();
   g.position.copy(at);
-  const rings = [0, 1, 2].map(() => {
-    const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.NormalBlending, depthWrite: false }));
-    m.rotation.x = Math.PI / 2;
-    g.add(m);
-    return m;
-  });
-  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false }));
-  g.add(glow);
+  const r = 0.009;
+  const ringMat = () => lineMat(THREE, color, 0.9);
+  const rings = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(ellipse(THREE, 1, 1, 0, r), ringMat()); g.add(m); return m; });
+  const scaleMat = lineMat(THREE, color, 0.85);
+  g.add(new THREE.Mesh(ellipse(THREE, 1.05, 1.05, -0.01, r * 0.8), scaleMat));
+  for (let k = 0; k < 24; k++) {
+    const t = (k / 24) * Math.PI * 2, long = k % 6 === 0 ? 0.16 : 0.08, c = Math.cos(t), sn = Math.sin(t);
+    g.add(new THREE.Mesh(strip(THREE, new THREE.Vector3(c * 1.05, -0.01, sn * 1.05), new THREE.Vector3(c * (1.05 + long), -0.01, sn * (1.05 + long)), r * 0.8), scaleMat));
+  }
+  for (let k = 0; k < 72; k++) { if (k % 3 === 0) continue; const t = (k / 72) * Math.PI * 2, c = Math.cos(t), sn = Math.sin(t); g.add(new THREE.Mesh(strip(THREE, new THREE.Vector3(c * 1.05, -0.01, sn * 1.05), new THREE.Vector3(c * 1.09, -0.01, sn * 1.09), r * 0.5), scaleMat)); }
+  for (let k = 0; k < 40; k += 2) { const t0 = (k / 40) * Math.PI * 2, t1 = ((k + 1) / 40) * Math.PI * 2; g.add(new THREE.Mesh(strip(THREE, new THREE.Vector3(Math.cos(t0) * 0.55, -0.01, Math.sin(t0) * 0.55), new THREE.Vector3(Math.cos(t1) * 0.55, -0.01, Math.sin(t1) * 0.55), r * 0.6), scaleMat)); }
+  const centre = lineMat(THREE, 0xffffff);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), centre);
+  g.add(dot);
+  for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.add(new THREE.Mesh(strip(THREE, new THREE.Vector3(x * 0.08, -0.005, z * 0.08), new THREE.Vector3(x * 0.3, -0.005, z * 0.3), r), scaleMat));   // crosshair, open at its centre
   g.visible = false;
   g.userData = {
     w: 0,
     update(w, t) {
-      glow.material.opacity = 0.45 * w * (0.75 + 0.25 * Math.sin(t * 4));
+      scaleMat.opacity = 0.6 * w; centre.opacity = w * (0.7 + 0.3 * Math.sin(t * 5));
       rings.forEach((m, i) => {
-        const f = (t * 0.45 + i / 3) % 1;
-        m.scale.setScalar(0.3 + f * 1.6);
-        m.position.y = -f * 0.4;
-        m.material.opacity = w * 0.75 * (1 - f);
+        const f = (t * 0.4 + i / 4) % 1;
+        m.scale.setScalar(0.12 + f * 0.93);
+        m.material.opacity = w * 0.9 * (1 - f) * Math.min(1, f * 6);
       });
     },
   };
   parent.add(g);
   return g;
-}
-let gradCache;
-function gradientTex(THREE) {
-  if (gradCache) return gradCache;
-  const c = document.createElement("canvas"); c.width = 1; c.height = 256;
-  const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 256);
-  // Cone uv v runs from the open end (0) to the apex (1)
-  g.addColorStop(0, "#000"); g.addColorStop(0.45, "#777"); g.addColorStop(1, "#fff");
-  x.fillStyle = g; x.fillRect(0, 0, 1, 256);
-  return (gradCache = new THREE.CanvasTexture(c));
 }
 
 // The rating plate, after the one on the product: a teal header with the
