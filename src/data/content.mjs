@@ -3516,6 +3516,9 @@ export const flowsense = {
       ["chart-line", "Analyse", "Rainfall-derived infiltration and inflow in kilolitres, dry weather flow profiled, depth and velocity hydraulics, catchment flow balance and data quality scores.", "Replaces spreadsheets and manual I&I studies"],
       ["drafting-compass", "Engineer", "Project workspaces for calibrated rainfall response (RTK) models, a dynamic wave network model, the I/I heat map, and the cost per kilolitre of infiltration removed.", "Replaces a modelling consultancy engagement"],
     ],
+    // under the three layers, with the stat from `savings.flowsense` (the
+    // value case's worked example; EDS's rates stay off the site)
+    value: "Bought separately, the same tools cost about six times as much at 50 sites, on published prices. Every user, feed and export is included.",
   },
   // The tour: one stop per screen, in the order the platform's own menu
   // runs (Monitor, Analyse, Engineer, Deliver). `group` labels the first stop
@@ -3918,6 +3921,125 @@ export const results = [
     services: ["network-assessment", "data-analysis-reporting", "asset-network-assessment"],
   },
 ];
+
+// What monitoring saves (value.html), and its strip on the home page. Every
+// figure comes from EDS's own results above, the white papers or the
+// industry paper "One Platform, Many Sources", which cites the public
+// sources named with each stake. The FlowSense ratio is the value case's
+// worked example (50 sites, published prices, August 2026); EDS's own rates
+// stay off the site, so the stack's dollar totals do too (they would give
+// the rate away). The estimator starts from the industry paper's worked
+// example for a 40-site regional utility, and every figure can be changed.
+export const savings = {
+  title: "What Monitoring Saves",
+  // the line on its card on Resources and in the site search
+  card: "Put in your own figures and see what monitoring saves a year, and how soon it pays for itself.",
+  pageTitle: "What Sewer Monitoring Saves | EDS",
+  description: "How good flow data pays its way: overflows caught, capital deferred and repairs aimed where they count. EDS results, public figures and a savings estimator.",
+  heading: "Monitoring that saves more than it costs.",
+  lede: "One overflow caught, one upgrade deferred or one relining program aimed in the right place usually outweighs the monitoring that found it. Here's the evidence, and a way to check it on your own network.",
+  // the results shown, by their stat, in this order
+  results: ["$6M", "30%", "40%"],
+  stakes: {
+    heading: "What a missed problem costs.",
+    lede: "Public figures from Australian utilities and regulators, each with its source.",
+    items: [
+      ["$865,625", "The most a NSW court has ordered Sydney Water to pay for a single sewage overflow. Recent penalties start at $200,000, before the clean-up.", "NSW EPA, 2023 to 2026"],
+      ["17×", "How much cheaper Sydney Water found it to find and fix I&I than to build the storage and pipes to carry it.", "Sydney Water, Wet Weather Overflow Monitoring Program synthesis report, 2024"],
+      ["$400,000", "A month in avoided costs from Sydney Water's sewer level sensors, which catch about 20 blockages a month before they overflow.", "Infrastructure Magazine, November 2023"],
+      ["Up to 50%", "Of the flow in an older sewer during a storm can be stormwater and groundwater, pumped and treated at your cost.", "Industry data, in our July 2025 white paper"],
+    ],
+    note: "The sources and the working are in our industry paper, One Platform, Many Sources.",
+  },
+  sources: {
+    heading: "Where the savings come from.",
+    lede: "The money is rarely in the monitoring itself. It's in what the data lets you stop doing.",
+    items: [
+      ["siren", "Overflows caught early", "A level alarm or a Blockage Watch flag costs far less than a spill, its clean-up and the regulator's response.", "services/blockage-overflow-alarms.html", "Blockage and overflow alarms"],
+      ["landmark", "Capital deferred", "Measured I&I shows whether you need a bigger plant or a few targeted repairs. One council avoided a $6M expansion.", "services/inflow-infiltration-studies.html", "Inflow and infiltration studies"],
+      ["crosshair", "Repairs aimed where they count", "About 20% of a network usually carries 80% of the I&I. Find that 20% and the rest of the budget stays put.", "services/network-assessment.html", "Network assessment"],
+      ["badge-check", "Works proved", "Before and after flows show whether the relining worked, so contractors are paid for results.", "services/rehabilitation-verification.html", "Rehabilitation verification"],
+      ["truck", "Fewer trips to site", "Loggers that live in the manhole with no cabinet or power, and sensors fitted from the lid with no confined space entry.", "products/index.html", "Our instruments"],
+      ["clock", "Hours given back", "Every logger brand and your SCADA in one place, so engineers stop moving data between portals. Pump stations become flow sites with no meter to buy.", "flowsense.html", "EDS FlowSense"],
+    ],
+  },
+  // the estimator: groups of fields, each [key, label, unit, default, hint]
+  estimator: {
+    heading: "Check it on your own network.",
+    lede: "Start from the conservative figures in our industry paper for a 40-site regional utility, then put in your own. Nothing you type leaves this page.",
+    groups: [
+      { legend: "Overflows", fields: [
+        ["spills", "Overflows caught before they spill", "a year", 1, "A blockage or surcharge found by an alarm in time"],
+        ["spillCost", "Cost of one overflow", "$", 200000, "Clean-up, reporting and any penalty. Recent NSW penalties run from $200,000."],
+      ] },
+      { legend: "Time on data", fields: [
+        ["staff", "Engineers and analysts", "people", 4, "Who export, clean and line up monitoring data"],
+        ["hours", "Hours each spends on it", "a week", 2, "Before any analysis starts"],
+        ["consult", "Consultant hours on the same", "a year", 160, "Data handling on a temporary program"],
+        ["rate", "Hourly rate, fully loaded", "$", 150, "Use your own rate"],
+      ] },
+      { legend: "Lost data and licences", fields: [
+        ["storms", "Storms lost to unnoticed faults", "a year", 2, "A sensor that stopped reading and nobody saw"],
+        ["stormCost", "Cost of each lost storm", "$", 20000, "Redeployment, longer monitoring and model rework"],
+        ["portals", "Logger portals retired", "portals", 2, "Once FlowSense reads those loggers directly"],
+        ["portalCost", "Cost of each portal", "$ a year", 6000, ""],
+      ] },
+      { legend: "One-off savings", fields: [
+        ["pumps", "Pump stations measured from SCADA", "stations", 6, "Flow from the wet well level and pump runs, with no meter"],
+        ["meterCost", "Cost of a flow meter at each", "$", 5000, ""],
+        ["capital", "Capital works deferred or avoided", "$", 0, "A plant upgrade or a duplicate main the data shows you don't need yet"],
+      ] },
+    ],
+    cost: ["cost", "What the monitoring costs you", "$ a year", "Instruments, crews and FlowSense, or a Data as a Service fee. Leave it blank if you don't have a price yet."],
+    out: {
+      year: "Estimated saving a year",
+      once: "Plus one-off savings of {n}",
+      lines: [["spills", "Overflows caught"], ["time", "Time on data"], ["storms", "Storms not lost"], ["portals", "Portals retired"]],
+      returnH: "For every $1 a year on monitoring",
+      returnV: "{n} back",
+      payback: "Pays for itself in {n}",
+      noCost: "Add what the monitoring costs you to see the return. No price yet? We'll quote your network.",
+      note: "An estimate on your figures, not a quote or a promise. The starting figures are the industry paper's worked example; a year is 50 working weeks.",
+    },
+    copy: "Copy a link to these figures",
+    copied: "Link copied",
+    copyFailed: "Couldn't copy the link",
+    reset: "Start again",
+  },
+  flowsense: {
+    heading: "Four purchases in one subscription.",
+    lede: "Most authorities buy an analytics portal, modelling software, an alerting layer and an I&I study separately. EDS FlowSense does all four.",
+    stat: "6×",
+    statLabel: "what the same tools cost bought separately, at 50 sites, on published prices",
+    statNote: "Before the alerting layer and the I&I study, which aren't priced publicly. The working is in the value case.",
+    points: [
+      ["Unlimited users", "No per-user, per-report or per-export fees."],
+      ["Feeds at no charge", "The API, webhooks and SCADA feeds cost nothing extra."],
+      ["Free to leave", "Cancel at renewal, and every reading exports with you."],
+      ["Keep your loggers", "FlowSense reads other brands, so there's no new hardware to buy."],
+    ],
+  },
+  docs: [
+    ["The FlowSense value case", "The four purchases priced from published sources, with the working shown.", localDoc("eds-flowsense-value-case.pdf")],
+    ["One Platform, Many Sources", "The savings from one platform for every logger brand and your SCADA, with the public sources.", localDoc("eds-industry-paper-one-platform-many-sources.pdf")],
+    ["Measuring the Invisible Problem", "How I&I monitoring avoided a $6M treatment plant expansion.", localDoc("eds-white-paper-measuring-the-invisible-problem.pdf")],
+  ],
+  cta: {
+    title: "Check the arithmetic on your own network.",
+    lede: "Tell us your site count and what a spill costs you. We'll put your numbers beside every comparison, on one page.",
+    product: "Savings estimate",
+  },
+  // the strip on the home page: three figures and the way to the page
+  home: {
+    heading: "Monitoring that saves more than it costs.",
+    items: [
+      ["$6M", "treatment plant expansion avoided", "Regional council, EDS I&I study"],
+      ["30%", "less spent on unnecessary relining", "Regional NSW council"],
+      ["17×", "cheaper to find and fix I&I than to build capacity", "Sydney Water, 2024"],
+    ],
+    link: "What monitoring saves",
+  },
+};
 
 // How a monitoring program runs, on the service pages marked `process: true`.
 export const programSteps = [

@@ -378,6 +378,7 @@ function footer(r) {
             <li><a href="${r}flowsense.html">EDS FlowSense</a></li>
             <li><a href="${r}solutions/index.html">Solutions</a></li>
             <li><a href="${r}resources.html">Resources</a></li>
+            <li><a href="${r}value.html">${esc(C.savings.home.link)}</a></li>
             <li><a href="${r}open-channel-flow-calculator.html">Flow calculator</a></li>
             <li><a href="${r}contact.html">Contact</a></li>
             <li><a href="${site.remoteDataUrl}" rel="noopener">Remote data access</a></li>
@@ -1695,10 +1696,11 @@ const rangeGrid = (r) => `<div class="range-grid" data-reveal style="--i:1">
     </div>`;
 const homeBody = (r) => {
     const words = ["Every", "drop,", "measured."];
-    // The page is seven bands, each one thing (November 2026): the hero with
-    // one line of clients, every service by group, the flagship instruments
-    // and the ranges, FlowSense, the city (the one interactive showpiece and
-    // the one deep band), the company in a paragraph, and the call to
+    // The page is eight bands, each one thing: the hero with one line of
+    // clients, every service by group, the flagship instruments and the
+    // ranges, FlowSense, three figures on what monitoring saves (December
+    // 2026, leading to value.html), the city (the one interactive showpiece
+    // and the one deep band), the company in a paragraph, and the call to
     // action. The results are on the service pages, buy/hire/DaaS on the
     // services and products pages, the timeline and the office map on About.
     return `
@@ -1771,6 +1773,16 @@ const homeBody = (r) => {
       </div>
     </div>
     ${fsScreen()}
+  </div>
+</section>
+
+<section class="section alt hm-band hm-value" id="value">
+  <div class="wrap">
+    <div class="section-head split">
+      <h2 class="h-lg" data-reveal>${esc(C.savings.home.heading)}</h2>
+      <a class="btn btn-outline" href="${r}value.html">${esc(C.savings.home.link)}</a>
+    </div>
+    <ul class="hm-value-row" data-reveal style="--i:1">${C.savings.home.items.map(([v, label, who]) => `<li><b>${esc(v)}</b><span>${esc(label)}</span><small>${esc(who)}</small></li>`).join("")}</ul>
   </div>
 </section>
 
@@ -2010,7 +2022,7 @@ function bandsOf(s, r) {
   // that lists the other results, so the row is full and every result is a
   // click away. The band goes straight after the first feature band, so the
   // evidence comes before the reference material (sectionsOf() matches).
-  const resultsHead = `<div class="band-head"><h2 class="h-lg" data-reveal>Results from the Field</h2></div>`;
+  const resultsHead = `<div class="band-head"><h2 class="h-lg" data-reveal>Results from the Field</h2><a class="link-arrow" href="${r}value.html" data-reveal style="--i:1">${esc(C.savings.home.link)} ${icon("arrow-right")}</a></div>`;
   let resultsBand = null;
   // the other results, each with whose program it was, and the way to all
   // six on the about page
@@ -2767,6 +2779,7 @@ ${fsVideo(r, FS.video)}
   <div class="grid c3 fs-layers">
     ${FS.layers.items.map(([ic, t, d, rep], n) => `<div class="card hoverable holder" data-reveal style="--i:${n}"><span class="card-icon">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p><small>${esc(rep)}</small></div>`).join("")}
   </div>
+  <p class="fs-layers-value" data-reveal><b>${esc(C.savings.flowsense.stat)}</b><span>${esc(FS.layers.value)}</span><a class="link-arrow" href="${r}value.html#flowsense">${esc(C.savings.home.link)} ${icon("arrow-right")}</a></p>
 </div></section>
 ${first.map(fsStop).join("")}
 <section class="section fs-band fs-psm" id="psm"><div class="wrap">
@@ -2877,7 +2890,7 @@ ${aboutBar(r)}
 </div></div>
 </section>
 <section class="section alt band-results" id="results"><div class="wrap">
-  <div class="section-head"><h2 class="h-lg" data-reveal>Results from the Field</h2></div>
+  <div class="section-head"><h2 class="h-lg" data-reveal>Results from the Field</h2><a class="link-arrow" href="${r}value.html" data-reveal style="--i:1">${esc(C.savings.home.link)} ${icon("arrow-right")}</a></div>
   ${resultCards(C.results)}
   <h3 class="h-md proj-head" id="projects" data-reveal>Recent Projects</h3>
   <ul class="proj">${tlProjects.map(([when, t, d], i) => `<li data-reveal style="--i:${i % 4}"><time>${when}</time><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ul>
@@ -2949,6 +2962,12 @@ ${pageHero(r, { crumbs: [["Resources"]], title: "White papers, downloads and sup
   <a class="card tool-card" href="${r}open-channel-flow-calculator.html" data-reveal>
     <span class="tool-copy"><span class="card-icon">${icon("calculator")}</span><h3>${esc(FC.title)}</h3><p>${esc(FC.card)}</p><span class="go" aria-hidden="true">${icon("arrow-right")}</span></span>
     <span class="tool-art diagram" aria-hidden="true"><svg viewBox="0 0 ${flowCalc.VB.w} ${flowCalc.VB.h}"><defs><pattern id="fc-cut" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e6ebea"/><path d="M0 0V6" stroke="#b4c2c0" stroke-width="1.1"/></pattern><linearGradient id="fc-air" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf1ef"/><stop offset="1" stop-color="#fbfdfc"/></linearGradient></defs>${fcExample.svg}</svg></span>
+  </a>
+  <a class="card sv-tool" href="${r}value.html#estimator" data-reveal>
+    <span class="card-icon">${icon("piggy-bank")}</span>
+    <h3>Savings estimator</h3>
+    <p>${esc(C.savings.card)}</p>
+    <span class="go" aria-hidden="true">${icon("arrow-right")}</span>
   </a>
 </div></section>
 <section class="section library" id="downloads"><div class="wrap">
@@ -3116,6 +3135,128 @@ ${pageHero(r, { crumbs: [["Resources", "resources.html"], [FC.title]], title: FC
   <aside class="aside"><div class="aside-card" data-reveal="right"><h2>${esc(FC.method.measure)}</h2><ul class="aside-links docs">${fcMeasure(r)}</ul></div></aside>
 </div></section>
 ${ctaSection(r, FC.cta)}`,
+});
+
+/* ---- what monitoring saves ---- */
+// value.html: EDS's own results, public figures with their sources, where
+// the savings come from, an estimator on the visitor's own figures, FlowSense
+// against the same tools bought separately, the ways to pay and the
+// documents with the working. The sums are src/js/savings.js, run here too
+// so the page is drawn with the starting figures worked out. The words are
+// `savings` in content.mjs.
+const SV = C.savings;
+const savings = (() => {
+  const ctx = { window: {} };
+  vm.runInNewContext(readFileSync(path.join(ROOT, "src/js/savings.js"), "utf8"), ctx);
+  return ctx.window.EDSSavings;
+})();
+const svField = ([k, label, unit, value, hint], { cls = "" } = {}) => {
+  const id = `sv-${k}`;
+  return `
+      <div class="field fc-field${cls ? ` ${cls}` : ""}">
+        <label for="${id}">${esc(label)}${unit ? ` <i>${esc(unit)}</i>` : ""}</label>
+        <input id="${id}" type="number" inputmode="decimal" min="0" step="any" value="${value ?? ""}" data-k="${k}"${hint ? ` aria-describedby="${id}-hint"` : ""} autocomplete="off">
+        ${hint ? `<small class="fc-hint" id="${id}-hint">${esc(hint)}</small>` : ""}
+      </div>`;
+};
+const svEstimator = () => {
+  const E = SV.estimator, O = E.out;
+  const start = Object.fromEntries(E.groups.flatMap((g) => g.fields.map(([k, , , v]) => [k, v])));
+  const s = savings.sums(start), f = savings.fmt;
+  const top = Math.max(...Object.values(s.lines), 1);
+  const words = { year: O.year, once: O.once, returnH: O.returnH, returnV: O.returnV, payback: O.payback, copy: E.copy, copied: E.copied, copyFailed: E.copyFailed };
+  const [ck, clabel, cunit, chint] = E.cost;
+  return `
+<div class="fc sv" data-savings="${esc(JSON.stringify(words))}">
+  <div class="fc-in">
+    ${E.groups.map((g) => `
+    <fieldset class="fc-group">
+      <legend>${esc(g.legend)}</legend>
+      <div class="fc-row">${g.fields.map((x) => svField(x)).join("")}</div>
+    </fieldset>`).join("")}
+  </div>
+  <div class="fc-out sv-out">
+    <div class="fc-flow">
+      <p class="fc-flow-h">${esc(O.year)}</p>
+      <p class="fc-q"><b data-sv="year">${f.money(s.year)}</b></p>
+      <p class="sv-once" data-sv="once"${s.once ? "" : " hidden"}>${esc(O.once.replace("{n}", f.money(s.once)))}</p>
+    </div>
+    <dl class="sv-lines">${O.lines.map(([k, label]) => `<div><dt>${esc(label)}</dt><dd data-sv="${k}">${f.money(s.lines[k])}</dd><span class="sv-bar" data-sv-bar="${k}" style="--w:${((100 * s.lines[k]) / top).toFixed(1)}%" aria-hidden="true"></span></div>`).join("")}</dl>
+    <fieldset class="fc-group sv-cost">
+      <legend class="sr-only">${esc(clabel)}</legend>
+      ${svField([ck, clabel, cunit, "", chint])}
+    </fieldset>
+    <div class="sv-return" data-sv-return hidden>
+      <p><span>${esc(O.returnH)}</span><b data-sv="ratio"></b></p>
+      <p class="sv-payback" data-sv="payback"></p>
+    </div>
+    <p class="fc-state" data-sv-nocost>${icon("info", false)}<span>${esc(O.noCost)}</span></p>
+    <p class="note">${esc(O.note)}</p>
+    <div class="fc-actions">
+      <button class="btn btn-outline btn-sm" type="button" data-sv-copy>${icon("link", false)}<span>${esc(E.copy)}</span></button>
+      <button class="btn btn-ghost btn-sm" type="button" data-sv-reset>${icon("rotate-ccw", false)}<span>${esc(E.reset)}</span></button>
+    </div>
+    <p class="sr-only" aria-live="polite" data-sv-live></p>
+  </div>
+</div>`;
+};
+const svPaper = C.papers.find((p) => p.id === "one-platform-many-sources").href;
+add({
+  file: "value.html",
+  title: SV.pageTitle,
+  description: SV.description,
+  current: "resources",
+  scripts: ["savings.js"],
+  body: (r) => `
+${pageHero(r, { crumbs: [[SV.title]], title: SV.heading, lede: SV.lede, actions: `<a class="btn btn-primary btn-lg" href="#estimator">Estimate your savings</a><a class="btn btn-ghost btn-lg" href="${contactHref(r, { product: SV.cta.product })}">Ask for a price</a>`, visual: heroToc([["results", "Results from the Field"], ["stakes", "What a Missed Problem Costs"], ["sources", "Where the Savings Come From"], ["estimator", "Savings Estimator"], ["flowsense", "EDS FlowSense"], ["ways", "Ways to Pay"], ["documents", "The Working"]]) })}
+<section class="section band-results" id="results"><div class="wrap">
+  <div class="section-head"><h2 class="h-lg" data-reveal>Results from the Field</h2></div>
+  ${resultCards(SV.results.map((stat) => C.results.find((x) => x.stat === stat)))}
+</div></section>
+<section class="section alt" id="stakes"><div class="wrap">
+  <div class="section-head"><h2 class="h-lg" data-reveal>${esc(SV.stakes.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(SV.stakes.lede)}</p></div>
+  <div class="sv-stakes">${SV.stakes.items.map(([v, t, src], n) => `
+    <figure class="sv-stake" data-reveal style="--i:${n}">
+      <b>${esc(v)}</b>
+      <p>${esc(t)}</p>
+      <figcaption>${esc(src)}</figcaption>
+    </figure>`).join("")}
+  </div>
+  <p class="sv-sources-note" data-reveal>${esc(SV.stakes.note)} <a class="link-arrow" href="${svPaper}" rel="noopener">Read the paper ${icon("download")}</a></p>
+</div></section>
+<section class="section" id="sources"><div class="wrap">
+  <div class="section-head"><h2 class="h-lg" data-reveal>${esc(SV.sources.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(SV.sources.lede)}</p></div>
+  <div class="grid c3">${SV.sources.items.map(([ic, t, d, href], n) => cardLink(r, { href, iconName: ic, title: t, text: d, n, cols: 3 })).join("")}</div>
+</div></section>
+<section class="section alt fc-section sv-section" id="estimator"><div class="wrap">
+  <div class="section-head"><h2 class="h-lg" data-reveal>${esc(SV.estimator.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(SV.estimator.lede)}</p></div>
+  ${svEstimator()}
+</div></section>
+<section class="section" id="flowsense"><div class="wrap sv-fs">
+  <div>
+    <div class="section-head"><p class="eyebrow">EDS FlowSense</p><h2 class="h-lg" data-reveal>${esc(SV.flowsense.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(SV.flowsense.lede)}</p></div>
+    ${flatItems(SV.flowsense.points)}
+    <div class="hero-actions"><a class="btn btn-primary" href="${r}flowsense.html">Discover FlowSense</a><a class="link-arrow" href="${SV.docs[0][2]}" rel="noopener">The value case ${icon("download")}</a></div>
+  </div>
+  <figure class="sv-ratio" data-reveal="right">
+    <b>${esc(SV.flowsense.stat)}</b>
+    <span>${esc(SV.flowsense.statLabel)}</span>
+    <figcaption>${esc(SV.flowsense.statNote)}</figcaption>
+  </figure>
+</div></section>
+${waysSection(r, { cls: "alt" })}
+<section class="section" id="documents"><div class="wrap">
+  <div class="section-head"><h2 class="h-lg" data-reveal>The working, in full.</h2><p class="lede" data-reveal style="--i:1">Every figure on this page, with its source and its sums.</p></div>
+  <div class="grid c3">${SV.docs.map(([t, d, href], n) => `
+    <a class="card" href="${href}" rel="noopener" data-reveal style="--i:${n}">
+      <span class="card-icon">${icon("file-text")}</span>
+      <h3>${esc(t)}</h3>
+      <p>${esc(d)}</p>
+      <span class="go" aria-hidden="true">${icon("download")}</span>
+    </a>`).join("")}
+  </div>
+</div></section>
+${ctaSection(r, SV.cta)}`,
 });
 
 /* ---- contact ---- */
@@ -3414,6 +3555,7 @@ function searchIndex() {
   put("Pages", "About EDS", "Australian owned and operated since 1991.", "about.html", { i: "building-2", b: text(C.about.intro, C.about.mission, C.about.approach.items.map(([, t, d]) => [t, d]), C.about.timeline, "history founders story") });
   put("Pages", "Resources", "White papers, downloads and support.", "resources.html", { i: "book-open", b: "manuals software drivers datasheets passwords rma" });
   put("Pages", C.flowCalc.title, C.flowCalc.card, "open-channel-flow-calculator.html", { i: "calculator", b: text(C.flowCalc.shapes.map((x) => x.name), C.flowCalc.method.items, "calculator flow rate discharge depth velocity area velocity partially part full pipe sewer culvert wetted area perimeter hydraulic radius froude litres per second") });
+  put("Pages", C.savings.title, C.savings.card, "value.html", { i: "piggy-bank", b: text(C.savings.heading, C.savings.lede, C.savings.stakes.items.map(([v, t]) => [v, t]), C.savings.sources.items.map(([, t, d]) => [t, d]), C.savings.flowsense.points, "savings estimator cost benefit return payback value business case roi overflow penalty capital deferred") });
   put("Pages", "Contact EDS", `${site.hours}. ${site.phone} from anywhere in Australia.`, "contact.html", { i: "messages-square", b: text(site.address, "enquiry form quote") });
   put("Pages", "All services", "Specialised services for water and wastewater networks.", "services/index.html", { i: "layout-grid" });
   put("Pages", "All solutions", "Monitoring matched to your problem.", "solutions/index.html", { i: "layout-grid" });
@@ -3588,6 +3730,7 @@ ${[["flowsense.html", "EDS FlowSense"], ["about.html", "About EDS"], ["resources
 ## Tools
 
 ${llmsLink("open-channel-flow-calculator.html", C.flowCalc.title)}
+${llmsLink("value.html", C.savings.title)}
 `
 );
 // The IndexNow key, which shows the search engines that the pings from the

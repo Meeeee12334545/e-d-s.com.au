@@ -5561,3 +5561,64 @@ svg .sc-flow text { font: 600 10.5px "EDS Text", "Helvetica Neue", Arial, sans-s
 .pj-photo img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
 .pj-photo a:focus-visible { outline: 2px solid var(--eds); outline-offset: 2px; }
 .pj-photo figcaption { font-size: var(--text-3); color: var(--muted); }
+
+/* What monitoring saves (value.html): public figures in a ruled row, each
+   with its source; the estimator, built on the flow calculator's panels;
+   FlowSense against the same tools bought separately. And its strip on the
+   home page. */
+.sv-stakes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--border-strong); border: 1px solid var(--border-strong); border-top: 2px solid var(--ink); }
+.sv-stake { margin: 0; display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 10px; padding: 26px; background: #fff; }
+.sv-stake b { font-family: var(--font-display); font-size: clamp(2rem, 3.2vw, 2.6rem); font-weight: 650; line-height: 1; letter-spacing: -.01em; color: var(--brand); font-variant-numeric: tabular-nums; }
+.sv-stake p { font-size: var(--text-4); line-height: 1.55; color: var(--ink-2); }
+.sv-stake figcaption { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--text-2); line-height: var(--lh-snug); color: var(--muted); }
+.sv-sources-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-top: 18px; font-size: var(--text-3); color: var(--muted); }
+
+.sv-section .section-head { margin-bottom: clamp(20px, 2.4vw, 30px); }
+.sv-once { font-size: var(--text-4); font-weight: 500; color: var(--brand-dark); }
+.sv-once[hidden] { display: none; }
+.sv-lines { margin: 0; border-top: 1px solid var(--border-strong); }
+.sv-lines > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 16px; padding: 10px 0 12px; border-bottom: 1px solid var(--border); }
+.sv-lines dt { font-size: var(--text-4); color: var(--ink-2); }
+.sv-lines dd { margin: 0; font-size: var(--text-4); font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sv-bar { grid-column: 1 / -1; height: 4px; background: var(--eds-soft); }
+.sv-bar::before { content: ""; display: block; width: var(--w, 0%); height: 100%; background: var(--eds); transition: width .3s var(--ease); }
+.sv-cost { padding-top: 4px; }
+.sv-cost .field input { border-color: var(--brand); }
+.sv-return { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--border-strong); border-left: 3px solid var(--brand); background: var(--foam); }
+.sv-return[hidden], .fc-state[hidden] { display: none; }
+.sv-return p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; font-size: var(--text-4); color: var(--ink-2); }
+.sv-return b { font-family: var(--font-display); font-size: clamp(1.7rem, 2.6vw, 2.1rem); font-weight: 620; line-height: 1.1; color: var(--brand); font-variant-numeric: tabular-nums; }
+.sv-payback { font-size: var(--text-5); font-weight: 500; color: var(--ink); }
+
+.sv-fs { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
+.sv-fs .flat-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 32px; margin-bottom: 30px; }
+.sv-fs .hero-actions { align-items: center; }
+.sv-ratio { margin: 0; display: grid; gap: 12px; padding: clamp(24px, 3vw, 36px); border: 1px solid var(--border-strong); border-top: 2px solid var(--ink); background: var(--foam); }
+.sv-ratio b { font-family: var(--font-display); font-size: clamp(4rem, 8vw, 6.4rem); font-weight: 600; line-height: .9; letter-spacing: -.03em; color: var(--brand); }
+.sv-ratio span { font-family: var(--font-display); font-size: var(--text-7); font-weight: 600; line-height: var(--lh-tight); color: var(--ink); text-wrap: balance; }
+.sv-ratio figcaption { padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--text-3); line-height: var(--lh-snug); color: var(--muted); }
+
+.hm-value-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--ink); }
+.hm-value-row li { display: grid; align-content: start; gap: 8px; padding: 24px 24px 0 0; }
+.hm-value-row li + li { padding-left: 24px; border-left: 1px solid var(--border-strong); }
+.hm-value-row b { font-family: var(--font-display); font-size: clamp(2.4rem, 4vw, 3.1rem); font-weight: 650; line-height: 1; letter-spacing: -.01em; color: var(--brand); }
+.hm-value-row span { font-family: var(--font-display); font-size: var(--text-6); font-weight: 620; line-height: var(--lh-tight); color: var(--ink); text-wrap: balance; }
+.hm-value-row small { font-size: var(--text-3); color: var(--muted); }
+
+@media (max-width: 980px) {
+  .sv-stakes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sv-fs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .sv-stakes { grid-template-columns: minmax(0, 1fr); }
+  .sv-stake { grid-row: auto; grid-template-rows: none; padding: 20px 18px; }
+  .sv-fs .flat-list { grid-template-columns: minmax(0, 1fr); }
+  .hm-value-row { grid-template-columns: minmax(0, 1fr); }
+  .hm-value-row li, .hm-value-row li + li { padding: 18px 0; border-left: 0; border-bottom: 1px solid var(--border-strong); }
+  .hm-value-row li:last-child { border-bottom: 0; padding-bottom: 0; }
+}
+.band-results .band-head .link-arrow, .band-results .section-head .link-arrow { justify-self: start; margin-top: 4px; }
+.sv-tool { margin-top: 18px; }
+.fs-layers-value { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 22px; padding: 18px 22px; border: 1px solid var(--border-strong); border-left: 3px solid var(--brand); background: #fff; font-size: var(--text-5); color: var(--ink-2); }
+.fs-layers-value b { font-family: var(--font-display); font-size: 2rem; font-weight: 650; line-height: 1; color: var(--brand); }
+.fs-layers-value span { flex: 1 1 30ch; }
