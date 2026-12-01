@@ -620,7 +620,7 @@ function layout({ file, title, description, current, menuTab, body, scripts = []
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="32x32" href="${r}assets/img/favicon-32.png">
 <link rel="apple-touch-icon" href="${r}assets/img/apple-touch-icon.png">
-<link rel="preload" href="${r}assets/fonts/saira-semiexpanded-latin.woff2" as="font" type="font/woff2" crossorigin>${preload.map((src) => `\n<link rel="preload" href="${src}" as="image" fetchpriority="high">`).join("")}
+<link rel="preload" href="${r}assets/fonts/saira-semiexpanded-latin.woff2" as="font" type="font/woff2" crossorigin>${preload.map((src) => typeof src === "string" ? `\n<link rel="preload" href="${src}" as="image" fetchpriority="high">` : `\n<link rel="preload" as="image" imagesrcset="${src.srcset}" imagesizes="${src.sizes}" fetchpriority="high">`).join("")}
 <script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.EDS_READY)document.documentElement.classList.remove("js")},4000)</script>
 <link rel="stylesheet" href="${asset(r, "css/site.css")}">
 ${jsonLd(file, crumbs, { description, service, image, app })}
@@ -1687,38 +1687,103 @@ const homeMedia = {
   cta: { src: "@root/assets/video/river-aerial-teal.mp4", poster: "@root/assets/video/river-aerial-teal.jpg" },
 };
 const ambientVideo = (m, cls) => `<video class="${cls}" src="${m.src}" poster="${m.poster}" muted loop playsinline${m.eager ? " autoplay" : ""} preload="${m.eager ? "auto" : "none"}" aria-hidden="true" tabindex="-1" data-ambient></video>`;
-const homeScripts = ["city-scene.js", "city-traffic.js", "city-sound.js", "city-weather.js", "city.js"];
+const homeScripts = ["dive.js", "city-scene.js", "city-traffic.js", "city-sound.js", "city-weather.js", "city.js"];
 // The eight ranges as one ruled sheet (the home page and the products page):
 // each with its count beside its name and a line saying what it is.
 const rangeGrid = (r) => `<div class="range-grid" data-reveal style="--i:1">
       ${C.brands.map((b) => { const count = products.filter((p) => p.brand === b).length; return `<a class="range-link" href="${r}products/${b.slug}.html"><span><b>${esc(b.title)} <i>${count}<span class="sr-only"> ${count === 1 ? "instrument" : "instruments"}</span></i></b><small>${esc(b.tagShort || b.tag)}</small></span><span class="go" aria-hidden="true">${icon("arrow-right", false)}</span></a>`; }).join("")}
     </div>`;
+// The home hero is a dive (December 2026): the page opens on a real manhole
+// lid, the lid lifts as the visitor scrolls, the camera drops down the shaft
+// to the crew member at the bottom, dissolves into the sewer where the flow
+// is "measured", comes up on the FlowSense map and opens out to the four
+// industries. Built only from EDS photos (src/assets/img/dive: the lid
+// retouched clear of its council crest and asset number, the grass beyond the
+// photo extended from the photo itself, the dark teal grade baked in).
+// dive.js drives it from the page scroll; without script the first frame
+// stands as a still hero. Readings are illustrative.
+const diveIndustries = [
+  ["solutions/wastewater-monitoring.html", "treatment-plant-clarifier-800x450.jpg", "A wastewater treatment plant clarifier", "Inflow 312 L/s", "Water and wastewater", "Councils, utilities and water authorities.", ["Sewer flow", "I/I studies", "Pump stations", "Blockage alarms"], "Wastewater monitoring"],
+  ["solutions/environmental-monitoring.html", "temperature-string-river-700x523.jpg", "A monitoring station on a river bank", "River temp 14.6 °C", "Environment", "Catchments, rivers and compliance monitoring.", ["Water quality", "River level", "Rainfall", "Temperature"], "Environmental monitoring"],
+  ["services/trade-waste.html", "sampler-open-channel-800x601.jpg", "A sampler being set up beside an open channel", "Sample 12 of 24", "Industrial", "Mining, manufacturing, power and trade waste.", ["Trade waste flow", "Composite sampling", "Closed channel flow"], "Trade waste monitoring"],
+  ["services/facility-management.html", "fire-training-pad-800x447.jpg", "A live fire on a fire training pad", "Run-off 18.4 L/s", "Fire and Defence", "Fire training built by EDS, and Defence sites looked after since 2003.", ["Facility management", "Servicing", "Monitoring"], "Facility management"],
+];
+// Labels pinned to things in the photos, moving with the camera: the photo
+// (1 the shaft, 2 the pipe), the point (fractions of the photo), when they
+// show (progress) and which side the words sit.
+const diveNotes = [
+  [1, 0.075, 0.16, 0.3, 0.47, "r", "Rescue line", "Runs up to the winch on the tripod above the manhole."],
+  [1, 0.13, 0.64, 0.31, 0.47, "r", "Ventilation duct", "Fresh air blown down the shaft for the whole entry."],
+  [1, 0.456, 0.56, 0.32, 0.47, "r", "Crew member", "On harness and rescue line, with the crew above."],
+  [2, 0.714, 0.69, 0.64, 0.79, "l", "Mounting band", "Holds the sensor at the bottom of the pipe."],
+  [2, 0.62, 0.86, 0.65, 0.79, "r", "Sensor cable", "Runs up to the logger, which sends readings over 4G."],
+];
+const diveSection = (r) => {
+  const words = ["Every", "drop,", "measured."];
+  const dimg = (f) => `${r}assets/img/dive/${f}`;
+  return `
+<section class="dive" id="dive" aria-label="From a manhole lid down to the sewer and up to FlowSense">
+  <div class="dive-stage">
+    <div class="dive-ground"><img src="${dimg("ground-1200.webp")}" srcset="${dimg("ground-1200.webp")} 1200w, ${dimg("ground-2000.webp")} 2000w" sizes="(max-width: 700px) 260vw, 115vw" width="2000" height="1739" alt="A cast-iron sewer lid in its concrete collar on grass" fetchpriority="high"></div>
+    <div class="dive-ph" data-fx=".456" data-fy=".567" data-h=".085" data-o=".41" data-w="1200" data-hh="1152"><img src="${dimg("shaft.jpg")}" width="1200" height="1152" alt="Looking down a deep manhole shaft to an EDS crew member at the bottom" decoding="async"></div>
+    <div class="dive-ph" data-fx=".492" data-fy=".76" data-o=".17" data-w="1400" data-hh="1050"><img src="${dimg("pipe.jpg")}" width="1400" height="1050" alt="Inside a sewer pipe, looking downstream" decoding="async"></div>
+    <div class="dive-lidshadow"></div>
+    <div class="dive-lid"><img src="${dimg("lid.webp")}" width="936" height="935" alt="" decoding="async"></div>
+    <div class="dive-grade"></div>
+    <div class="dive-vig"></div>
+    <canvas class="dive-motes" aria-hidden="true"></canvas>
+    <div class="dive-scrim"></div>
+    <div class="dive-hero wrap">
+      <h1 class="h-xl" aria-label="Every drop, measured.">${words.map((w, i) => `<span class="w" aria-hidden="true"><span style="--i:${i}">${w}</span></span>`).join(" ")}</h1>
+      <p class="lede">${esc(C.homeLede)}</p>
+    </div>
+    ${diveNotes.map(([layer, x, y, from, to, side, title, text]) => `<p class="dive-note ${side}" data-layer="${layer}" data-x="${x}" data-y="${y}" data-from="${from}" data-to="${to}"><span class="dot"></span><span class="lbl"><b>${esc(title)}</b>${esc(text)}</span></p>`).join("\n    ")}
+    <div class="dive-lock" data-x=".489" data-y=".83" aria-hidden="true"><i></i><i></i><i></i><i></i><b>Measured</b></div>
+    <p class="dive-note sensor r" aria-hidden="true"><span class="lbl"><b>Area velocity sensor</b>Sits in the flow at the invert and measures depth and velocity. Our MSFM fleet reads 0.03 to 4 m/s and depth to 3.5 m.</span></p>
+    <div class="dive-read" aria-hidden="true">
+      <header><span>Site 07, trunk sewer</span><em>Live</em></header>
+      <dl><div><dt>Depth</dt><dd class="num" data-r="d">214<small>mm</small></dd></div><div><dt>Velocity</dt><dd class="num" data-r="v">0.74<small>m/s</small></dd></div><div><dt>Flow</dt><dd class="num" data-r="f">40.2<small>L/s</small></dd></div><div><dt>Sent</dt><dd class="num">4G</dd></div></dl>
+      <svg viewBox="0 0 180 34" preserveAspectRatio="none"><path data-r="t"/></svg>
+      <p>Flow is worked out from depth, velocity and the pipe's shape. Illustrative readings.</p>
+    </div>
+    <div class="dive-fade"></div>
+    <div class="dive-map"><div class="dive-mapcard">${fsScreen()}<div class="dive-pin" aria-hidden="true"><div>Site 07 · <b class="num" data-r="p">214 mm</b> · just now</div><i></i><span></span></div></div></div>
+    <div class="dive-ind">
+      <div class="dive-ind-head"><div><p class="kicker">Not just sewers</p><h2 class="h-lg">Wherever water needs measuring.</h2></div><p>The same crews, instruments and data for water authorities, the environment, industry, and fire and Defence.</p></div>
+      <div class="dive-ind-grid">${diveIndustries.map(([href, photo, alt, reading, title, text, measures, link]) => `
+        <a class="dive-tile" href="${r}${href}"><img src="${r}assets/img/photos/${photo}" alt="${esc(alt)}" loading="lazy" decoding="async"><span class="dive-tile-read num">${esc(reading)}</span><span class="dive-tile-text"><b>${esc(title)}</b><span>${esc(text)}</span><small>${measures.map(esc).join(" · ")}</small><em>${esc(link)} ${icon("arrow-right", false)}</em></span></a>`).join("")}
+      </div>
+      <div class="dive-ind-cta"><p>Not sure where your site fits? Talk to the people who measure it. <small>Readings on this page are illustrative.</small></p><span><a class="btn btn-primary" href="${contactHref(r)}">Start an enquiry</a><a class="btn btn-ghost" href="${site.phoneHref}">${icon("phone")} ${site.phone}</a></span></div>
+    </div>
+    <div class="dive-cap"><p class="kicker">Field services</p><h2>Our crews go down so you don't have to.</h2><p>Confined space work on harness and rescue line, done by our own trained crews.</p></div>
+    <div class="dive-cap"><p class="kicker">Sewer flow monitoring</p><h2>Up the pipe, where every drop gets measured.</h2><p>An area velocity sensor on the pipe floor, intrinsically safe and certified under ATEX and IECEx, logged every 1 to 5 minutes and sent over 4G.</p></div>
+    <div class="dive-cap"><p class="kicker">EDS FlowSense</p><h2>On your screen within a minute.</h2><p>Every site on one map, refreshed every 60 seconds: the I/I heat map, Blockage Watch, Pump Station Manager, and alarms by SMS and email.</p><span class="dive-cap-acts"><a class="btn btn-primary" href="${r}services/index.html">Our services</a><a class="btn btn-ghost" href="${r}flowsense.html">Discover FlowSense</a></span></div>
+    <nav class="dive-rail" aria-label="Stops on the way down"><span></span><i></i></nav>
+    <p class="dive-depth num" aria-hidden="true">Street level</p>
+    <p class="dive-hint" aria-hidden="true">${icon("chevron-down", false)} Scroll to lift the lid</p>
+  </div>
+</section>`;
+};
 const homeBody = (r) => {
-    const words = ["Every", "drop,", "measured."];
-    // The page is seven bands, each one thing (November 2026): the hero with
-    // one line of clients, every service by group, the flagship instruments
-    // and the ranges, FlowSense, the city (the one interactive showpiece and
-    // the one deep band), the company in a paragraph, and the call to
-    // action. The results are on the service pages, buy/hire/DaaS on the
+    // The page (December 2026): the dive (lid, shaft, sewer, FlowSense and
+    // the four industries), one line of clients, the city (the one
+    // interactive showpiece), every service by group, the flagship
+    // instruments and the ranges, the company in a paragraph, and the call
+    // to action. The results are on the service pages, buy/hire/DaaS on the
     // services and products pages, the timeline and the office map on About.
     return `
-<section class="hero hm-hero has-stage">
-  <div class="wrap hero-body">
-    <h1 class="h-xl" aria-label="Every drop, measured.">${words.map((w, i) => `<span class="w" aria-hidden="true"><span style="--i:${i}">${w}</span></span>`).join(" ")}</h1>
-    <p class="lede" data-reveal style="--i:4">${esc(C.homeLede)}</p>
-    <div class="hero-actions" data-reveal style="--i:5">
-      <a class="btn btn-primary btn-lg" href="#services">Our services</a>
-      <a class="btn btn-ghost btn-lg" href="#products">Our products</a>
-    </div>
-    <div class="hm-stage" data-reveal style="--i:5">${ambientVideo(homeMedia.hero, "hm-stage-video")}${liveTile()}</div>
-  </div>
+${diveSection(r)}
+
+<section class="section hm-clients" aria-label="Clients">
   <div class="wrap">
-    <div class="hm-logos" data-reveal style="--i:6">
+    <div class="hm-logos" data-reveal>
       <p>Trusted by government, utilities, councils and industry</p>
       <ul aria-label="Clients">${C.homeClients.map((n) => C.clients.find((c) => c.name === n)).map((c) => `<li style="--h:${logoHeight(c.src)}px;--o:${logoOpacity(c.src)}"><img src="${c.src}" alt="${esc(c.name)}"></li>`).join("")}</ul>
     </div>
   </div>
 </section>
+
+${citySection(r)}
 
 <section class="section hm-band" id="services">
   <div class="wrap">
@@ -1756,26 +1821,6 @@ const homeBody = (r) => {
   </div>
 </section>
 
-<section class="section hm-band hm-fsband" id="flowsense">
-  <div class="wrap fs-grid">
-    <div>
-      <h2 class="h-lg" data-reveal>Every site on one map, in FlowSense.</h2>
-      <p class="lede" data-reveal style="--i:1">EDS FlowSense, built and supported in Australia. Every site we measure on one map, refreshed every 60 seconds.</p>
-      <div class="fs-list hm-fs" role="group" aria-label="FlowSense tools" data-auto data-reveal style="--i:2">
-        ${[["flame", "I/I Heat Map"], ["chart-spline", "Blockage Watch"], ["fan", "Pump Station Manager"], ["bell-ring", "Alarms that reach people"]]
-          .map(([ic, t], i) => `<button type="button" class="fs-item" aria-pressed="${i === 0}">${icon(ic, false)}<b>${t}</b></button>`).join("")}
-      </div>
-      <div class="hero-actions">
-        <a class="btn btn-primary btn-lg" href="${r}flowsense.html">Discover FlowSense</a>
-        <a class="btn btn-ghost btn-lg" href="${site.flowsenseUrl}" rel="noopener">Sign in ${icon("arrow-up-right")}</a>
-      </div>
-    </div>
-    ${fsScreen()}
-  </div>
-</section>
-
-${citySection(r)}
-
 <section class="section hm-band" id="about">
   <div class="wrap hm-about">
     <div>
@@ -1801,7 +1846,7 @@ add({
   description: "Environmental Data Services (EDS): flow meters, samplers, trained field crews and FlowSense data for water and wastewater. Australian owned since 1991.",
   current: "home",
   scripts: homeScripts,
-  preload: [homeMedia.hero.poster],
+  preload: [{ srcset: "@root/assets/img/dive/ground-1200.webp 1200w, @root/assets/img/dive/ground-2000.webp 2000w", sizes: "(max-width: 700px) 260vw, 115vw" }],
   body: (r) => homeBody(r),
 });
 
