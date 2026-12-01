@@ -3332,7 +3332,9 @@ a.card:hover > .card-media img { scale: 1.04; }
 .dg-facts li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
 .dg-facts li.plain { grid-template-columns: 1fr; }
 .dg-n, .anat-n, .ef-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 700 var(--text-1)/1 var(--font-body); color: #fff; font-variant-numeric: tabular-nums; }
-.dg-n.radar, .anat-pair.radar .anat-n, .anat-pin.radar { background: #a9590f; }
+.dg-n.radar { background: #a9590f; }
+/* The radar pair in the 3D figure is green (user's choice, Dec 2026) */
+.anat-pair.radar .anat-n, .anat-pin.radar { background: #23874b; }
 .dg-n.us, .anat-pair.us .anat-n, .anat-pin.us { background: #1d78a8; }
 /* mean velocity times wetted area is flow */
 .dg-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 10px; margin-top: 20px; }
@@ -3424,11 +3426,11 @@ a.card:hover > .card-media img { scale: 1.04; }
 .anat-img img { display: block; width: 100%; height: auto; }
 .anat-pin { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); translate: -50% -50%; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font: 700 var(--text-2)/1 var(--font-body); color: #fff; box-shadow: 0 0 0 3px #fff, 0 4px 12px rgba(6, 48, 44, .3); }
 .anat-pin::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid currentColor; opacity: 0; animation: anat-ring 3.2s calc(var(--x) * .03s) ease-out infinite; color: inherit; }
-.anat-pin.radar::after { border-color: #f08c2b; }
+.anat-pin.radar::after { border-color: #3fbf6f; }
 .anat-pin.us::after { border-color: #2b9bd0; }
 @keyframes anat-ring { 0% { scale: 1; opacity: .8; } 60%, 100% { scale: 1.9; opacity: 0; } }
 .anat-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; margin-top: 18px; }
-.anat-pair > p { padding-bottom: 8px; margin-bottom: 10px; border-bottom: 2px solid #f08c2b; font-family: var(--font-display); font-weight: 620; font-size: var(--text-5); color: var(--ink); }
+.anat-pair > p { padding-bottom: 8px; margin-bottom: 10px; border-bottom: 2px solid #3fbf6f; font-family: var(--font-display); font-weight: 620; font-size: var(--text-5); color: var(--ink); }
 .anat-pair.us > p { border-color: #2b9bd0; }
 /* EVO AV's build points: the logo teal */
 .anat-pair.body .anat-n, .anat-pin.body { background: #2c7a73; }

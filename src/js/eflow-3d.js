@@ -34,7 +34,7 @@ if (fig && stage && hasGL && !navigator.connection?.saveData) {
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
-const RADAR = 0xf6a04d, SONIC = 0x38bdf8;
+const RADAR = 0x45c97a, SONIC = 0x38bdf8;   // radar pair green, ultrasonic and pressure blue
 
 async function start() {
   const THREE = await import("./vendor/three.module.min.js");
