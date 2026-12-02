@@ -1,6 +1,6 @@
 // The EDS site server. Serves the built site in dist/, records visits at
 // /api/collect, hosts the password-protected analytics dashboard at /admin and
-// plays the FlowSense video at its private link, /watch/<code> (watch.mjs).
+// plays FlowSense videos at their private links, /watch/<code> (watch.mjs).
 //   npm run build && npm start   -> http://localhost:4173
 // Settings are environment variables (see .env.example and the README).
 import http from "node:http";
