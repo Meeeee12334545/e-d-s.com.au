@@ -3436,13 +3436,29 @@ ${pageHero(r, { compact: true, cls: "ask-hero", crumbs: [["Contact", "contact.ht
 });
 
 /* ---- not found ---- */
+// A link pasted into an email or a document often picks up something on the
+// end: a space, a full stop, a bracket, a slash, or capitals. The host treats
+// that as a different address and shows this page. So before the visit is
+// counted as a miss (track.js waits on EDS_RECOVER), tidy the address and, if
+// a page answers there, go to it. Asking the host, rather than checking a
+// list, keeps the unlisted pages out of the page source.
+const recover404 = String.raw`<script>window.EDS_RECOVER=(function(){
+var p=location.pathname,d=p,tries=[];
+try{d=decodeURIComponent(p)}catch(e){}
+var t=d.replace(/[\s ​-‍⁠﻿.,;:!?)\]>'"’”\/]+$/,"").replace(/\.html?\.html$/i,".html").replace(/\.htm$/i,".html");
+[t,t.toLowerCase()].forEach(function(c){c=encodeURI(c);if(c&&c!==p&&tries.indexOf(c)<0)tries.push(c)});
+if(!tries.length||!window.fetch||!window.Promise)return null;
+return tries.reduce(function(found,c){return found.then(function(hit){return hit||fetch(c,{method:"HEAD"}).then(function(r){return r.ok?c:""},function(){return""})})},Promise.resolve("")).then(function(c){if(c)location.replace(c+location.search+location.hash);return!!c});
+})()</script>`;
+
 add({
   file: "404.html",
   title: "Page not found | EDS",
   description: "This page could not be found.",
   current: "",
   body: (r) => `
-${pageHero(r, { crumbs: [["Page not found"]], title: "Page not found.", lede: "The page you were looking for has moved or no longer exists. Search for it, or try one of these instead.", actions: `<button class="btn btn-primary btn-lg" type="button" data-search-open>${icon("search")} Search the site</button><a class="btn btn-ghost btn-lg" href="${r}index.html">Home</a>`, after: `<div class="range-grid nf-grid" data-reveal style="--i:3">${[["Services", "services/index.html", `${C.services.length} services, in four groups`], ["Products", "products/index.html", `All ${products.length} instruments`], ["FlowSense", "flowsense.html", "The platform behind every reading"], ["Resources", "resources.html", "White papers, downloads and support"]].map(([t, h, s]) => `<a class="range-link" href="${r}${h}"><span><b>${t}</b><small>${s}</small></span><span class="go" aria-hidden="true">${icon("arrow-right", false)}</span></a>`).join("")}</div>` })}`,
+${pageHero(r, { crumbs: [["Page not found"]], title: "Page not found.", lede: "The page you were looking for has moved or no longer exists. Search for it, or try one of these instead.", actions: `<button class="btn btn-primary btn-lg" type="button" data-search-open>${icon("search")} Search the site</button><a class="btn btn-ghost btn-lg" href="${r}index.html">Home</a>`, after: `<div class="range-grid nf-grid" data-reveal style="--i:3">${[["Services", "services/index.html", `${C.services.length} services, in four groups`], ["Products", "products/index.html", `All ${products.length} instruments`], ["FlowSense", "flowsense.html", "The platform behind every reading"], ["Resources", "resources.html", "White papers, downloads and support"]].map(([t, h, s]) => `<a class="range-link" href="${r}${h}"><span><b>${t}</b><small>${s}</small></span><span class="go" aria-hidden="true">${icon("arrow-right", false)}</span></a>`).join("")}</div>` })}
+${recover404}`,
 });
 
 /* ---- client project pages ---- */

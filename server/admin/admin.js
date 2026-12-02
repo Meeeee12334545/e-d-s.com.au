@@ -285,6 +285,8 @@
   const fileName = (u) => { try { return decodeURIComponent(new URL(u).pathname.split("/").pop()) || u; } catch { return u; } };
   const site = (u) => { try { const x = new URL(u); return x.host.replace(/^www\./, "") + (x.pathname === "/" ? "" : x.pathname); } catch { return u; } };
   const contact = (t) => t.replace(/^(mailto|tel):/i, "");
+  // A missing address with a space or other unseen character in it looks just like the real one, so those are shown as codes (%20).
+  const plainPath = (p) => (p || "").replace(/[^\x21-\x7e]/g, encodeURIComponent);
   const join = (...parts) => parts.filter(Boolean).join(" · ");
   const onPage = (r) => (r.page ? `on ${r.page}` : r.pages > 1 ? `on ${r.pages} pages` : "");
   const visitors = [["visitors", "Visitors", num]];
@@ -348,7 +350,7 @@
       { label: "Outbound", key: "outbound", head: "Link", name: (r) => site(r.target), sub: (r) => join(r.label, onPage(r)), cols: [["count", "Clicks", num]] },
     ] },
     { id: "notfound", title: "Pages not found", note: "Broken or old links people followed", tabs: [
-      { label: "404s", key: "notFound", head: "Address", name: (r) => r.path, sub: (r) => r.linkedFrom && `linked from ${r.linkedFrom}`, cols: [["count", "Hits", num]] },
+      { label: "404s", key: "notFound", head: "Address", name: (r) => plainPath(r.path), sub: (r) => r.linkedFrom && `linked from ${r.linkedFrom}`, cols: [["count", "Hits", num]] },
     ] },
   ];
 
