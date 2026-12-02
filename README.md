@@ -84,7 +84,7 @@ The rest is outside the code, and it does more for EDS's place in search than an
 | `server/store.mjs` | The SQLite database (`data/analytics.db`) and the dashboard's queries. |
 | `server/collect.mjs` | Checks each visit, filters bots, works out source, device and location. |
 | `server/admin.mjs`, `server/admin/` | The sign-in and the dashboard page, styles and charts. |
-| `server/watch.mjs`, `server/watch/` | The FlowSense video's private page at `/watch/<code>`, and its upload. |
+| `server/watch.mjs`, `server/watch/` | The private video pages at `/watch/<code>`, their links and the uploads. |
 
 ## Analytics dashboard
 
@@ -129,21 +129,29 @@ card can name what its buttons belong to with `data-track-item`.
 
 Other settings (`PORT`, `DATA_DIR`, `ANALYTICS_TZ`, `SESSION_SECRET`, `TRUSTED_PROXIES`, `CLIENT_IP_HEADER`, `PAGES_URL`) are described in `.env.example`.
 
-## FlowSense video link
+## Private video links
 
-The FlowSense video tour is too detailed for the public site, and this repository is
-public, so the film is never committed. The FlowSense page offers it on request
+The FlowSense videos are too detailed for the public site, and this repository is
+public, so they are never committed. The FlowSense page offers the tour on request
 through the enquiry form, and EDS sends clients a private link instead:
 https://analytics.e-d-s.com.au/watch/<code>, where the code is 32 random characters.
 
-- **Upload** in the dashboard's "FlowSense video link" card (the "Video link" button at
-  the top of `/admin`). The film goes up 8 MiB at a time and is kept on the server's
-  disk in `DATA_DIR/video`, with the link in `link.json` beside it. Replacing the film
-  keeps the link.
-- **Private, not secret.** Nothing links to the page and it tells search engines to stay
-  away, but anyone with the link can watch, and pass it on. "Make a new link" stops the
-  old one working; whoever follows it gets a page asking them to contact EDS.
-- **Recorded:** only how many times the link was played, and when it was last played.
+- **Videos** are uploaded in the dashboard's "Private video links" card (the "Video
+  links" button at the top of `/admin`), several at once if need be. Each goes up
+  8 MiB at a time and is kept on the server's disk in `DATA_DIR/video` as `<id>.mp4`.
+  A video takes the title saved inside the file, or its file name, and can be renamed.
+  Replacing a video keeps the links that play it. The disk is 1 GB and shared with the
+  analytics database, so delete videos nobody is being sent any more.
+- **Links** are made one per client: who it is for (shown on the page) and which videos
+  it plays. One video fills the page; several sit one under another. The list of
+  videos and links is `videos.json`, beside the films. The one link from before
+  December 2026 (`link.json`, `tour.mp4`) carries over at the same address.
+- **Private, not secret.** Nothing links to the pages and they tell search engines to
+  stay away, but anyone with a link can watch, and pass it on. "Change the address" or
+  deleting a link stops the old address working; whoever follows it gets a page asking
+  them to contact EDS. Other clients' links are not touched.
+- **Recorded:** only how many times each video was played through each link, and when
+  the link was last played.
 
 ## Links that carry context
 

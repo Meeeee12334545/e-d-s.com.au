@@ -51,7 +51,7 @@ const redirect = (res, to, extra = {}) => { res.writeHead(303, { ...HEADERS, Loc
 /* ---- icons: Lucide, read from the same package the site build uses ---- */
 const ICONS = ["log-out", "download", "monitor", "smartphone", "tablet", "file-down", "mail", "phone", "external-link", "send", "triangle-alert", "file-text", "info", "users", "chevron-right",
   "mouse-pointer-click", "link", "search", "list-checks", "panels-top-left", "chevrons-up-down", "hash", "clock", "route", "building-2",
-  "circle-play", "upload", "copy", "refresh-cw"];
+  "circle-play", "upload", "copy", "refresh-cw", "pencil", "trash-2", "plus"];
 const sprite = `<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">${ICONS.map((name) => {
   const file = path.join(HERE, "../node_modules/lucide-static/icons", `${name}.svg`);
   const inner = existsSync(file) ? readFileSync(file, "utf8").replace(/^[\s\S]*?<svg[\s\S]*?>/, "").replace(/<\/svg>\s*$/, "").replace(/\s*\n\s*/g, "") : "";
@@ -108,7 +108,7 @@ const dashboard = () => page("Site analytics | EDS admin", `
     <a class="brand" href="/admin">${MARK}<span>EDS <b>Site analytics</b></span></a>
     <p class="live" id="live" aria-live="polite"><span class="pulse" aria-hidden="true"></span><span id="live-text">Checking who is on the site…</span></p>
     <div class="top-actions">
-      <a class="btn btn-quiet" href="#video">${icon("circle-play")}<span>Video link</span></a>
+      <a class="btn btn-quiet" href="#video">${icon("circle-play")}<span>Video links</span></a>
       <a class="btn btn-quiet" href="/" target="_blank" rel="noopener">${icon("external-link")}<span>View site</span></a>
       <form method="post" action="/admin/logout"><button class="btn btn-quiet" type="submit">${icon("log-out")}<span>Sign out</span></button></form>
     </div>
@@ -162,7 +162,7 @@ const dashboard = () => page("Site analytics | EDS admin", `
 
   <section class="card video-card" id="video" aria-labelledby="video-title">
     <div class="card-head">
-      <div><h2 id="video-title">FlowSense video link</h2><p class="sub">A private page that plays the FlowSense video tour, for sending to clients. Nothing links to it and search engines are told to skip it, so only people you send the link to can find it.</p></div>
+      <div><h2 id="video-title">Private video links</h2><p class="sub">Private pages that play FlowSense videos, for sending to clients. Upload the videos once, then make a link for each client and choose what it plays. Nothing links to these pages and search engines are told to skip them, so only people you send a link to can find it.</p></div>
     </div>
     <div id="video-body" aria-live="polite"><p class="sub">Loading…</p></div>
   </section>

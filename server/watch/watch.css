@@ -84,6 +84,12 @@ h1 { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 4.2vw, 
 .player p { padding: 24px; color: #fff; }
 .player p a { color: inherit; }
 
+/* Several films on one page: each under its own title. */
+.film { margin-top: clamp(32px, 5vw, 56px); padding-top: clamp(20px, 3vw, 28px); border-top: 1px solid var(--border); }
+.film h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.3rem, 2.4vw, 1.7rem); font-weight: 560; line-height: 1.15; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
+.film .meta { margin-top: 6px; font-size: .95rem; font-weight: 400; color: var(--muted); }
+.film .player { margin-top: 18px; }
+
 .after { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 28px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
