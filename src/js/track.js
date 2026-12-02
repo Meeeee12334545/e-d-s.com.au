@@ -34,7 +34,7 @@
   const flush = () => {
     if (shownAt) { engaged += performance.now() - shownAt; shownAt = 0; }
     measure();
-    if (engaged - reported > 500) { reported = engaged; send({ type: "engagement", pid, engaged: Math.round(engaged), scroll: depth }); }
+    if (pid && engaged - reported > 500) { reported = engaged; send({ type: "engagement", pid, engaged: Math.round(engaged), scroll: depth }); }
   };
   window.addEventListener("scroll", measure, { passive: true });
   document.addEventListener("visibilitychange", () => (document.visibilityState === "hidden" ? flush() : (shownAt = performance.now())));
@@ -168,5 +168,9 @@
   });
   window.addEventListener("pagehide", flushSearch);
 
-  pageview();
+  // The not-found page first checks whether the address was a near miss (a
+  // space or full stop on the end of a pasted link) and moves on if so; only
+  // a real miss is counted.
+  const recover = window.EDS_RECOVER;
+  if (recover) recover.then((moved) => moved || pageview()); else pageview();
 })();
