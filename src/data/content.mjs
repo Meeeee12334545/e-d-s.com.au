@@ -1096,7 +1096,7 @@ export const services = [
       {
         heading: "Pump Station Manager in FlowSense",
         lede: "FlowSense works out station flow and pump condition from the level and run signals a station already has. No flow meter needed.",
-        shot: { name: "psm", alt: "The FlowSense Pump Station Manager: the station's figures across the top, the wet well drawn to scale with its set-points, a briefing in words, and each pump's delivery against its rating on a dial.", caption: "The Pump Station Manager in FlowSense (demonstration account): the wet well to scale with its set-points, and each pump's delivery against its rating." },
+        shot: { name: "psm", alt: "The FlowSense Pump Station Manager: one station with four answers under its name, a line on what needs a person, its five tabs and period, and the wet well as a 3D model.", caption: "The Pump Station Manager in FlowSense (demonstration account): four answers under the station's name, and the wet well as a 3D model." },
         items: [
           ["What it needs", "The wet well level signal, the run state of each pump, and the dimensions of the well. Most stations already produce the first two."],
           ["What it reports", "Volume in and out, pump starts and run hours, and energy per megalitre pumped."],
@@ -3606,12 +3606,12 @@ export const flowsense = {
       id: "pump-condition", heading: "Pumps that are slipping, and why.",
       lede: "PSM measures what each pump delivers on every cycle. A pump that is slipping, or running long past its usual time, is named with its likeliest cause and a drawing of the station.",
       points: [
-        ["What is wrong, in words", "Here Pump 1 is delivering 72% of its rating, and its output has fallen 16% since August."],
+        ["What is wrong, in words", "Here Pump 1's output has fallen 16% since August, to 17.2 L/s on dry days against 20.3."],
         ["Five tabs, one station", "Overview, Flow, Pumps, Wet weather and Data. Wet weather sets each peak arrival against the pumps."],
         ["The likeliest cause", "A finding says what PSM saw and what most likely explains it, and stops where the record stops."],
         ["Where to look", "The station is drawn with the parts to check numbered in order, first to last."],
       ],
-      layout: "single", shots: [["pump-condition", "Pump condition in the FlowSense Pump Station Manager: a finding that Pump 1 is delivering below its rating, its likeliest cause, and a drawing of the station with the parts to check numbered."]],
+      layout: "single", shots: [["pump-condition", "Pump condition in the FlowSense Pump Station Manager: a finding that Pump 1's output has fallen since August, its likeliest cause, and the other causes weighed against the record."]],
     },
     {
       id: "analyse", group: "Analyse", heading: "Infiltration and inflow, in kilolitres.",
@@ -3700,13 +3700,26 @@ export const flowsense = {
   psm: {
     eyebrow: "Pump Station Manager",
     heading: "Pump station flow without a flow meter.",
-    lede: "A wet well fills as sewage arrives and empties as the pumps move it. So its level, the pump run states and its size make a flow record. EDS has built PSM on that idea since 1991. Today it's one of the most used tools in FlowSense.",
-    shot: ["psm", "The FlowSense Pump Station Manager: the station's figures across the top, the wet well drawn to scale with its set-points, a briefing in words, and each pump's delivery against its rating on a dial."],
+    lede: "PSM works out station flow from two records most pump stations already keep: the pump runs and the wet well level. Nothing is added to the station. It's only on FlowSense, and no other platform gives this level of oversight and information on a pump station. EDS has built PSM on that idea since 1991.",
+    // The film: the FlowSense 3D wet well playing a storm day back, filmed
+    // from the 4 December 2026 build (src/assets/video/flowsense-psm-storm).
+    film: {
+      name: "flowsense-psm-storm", width: 1246, height: 1060,
+      heading: "A storm, played back in the well.",
+      text: "PSM plays any day back on a 3D model of the wet well. This is a day of heavy rain at a demonstration station. 85 mm falls, the flow arriving climbs from about 6 L/s to 55, and the second pump cuts in to hold the level.",
+      label: "Film of the FlowSense Pump Station Manager playing a storm day back on a 3D model of a wet well. Rain falls on the station, the sewage arriving rises from about 6 to 55 litres a second, both pumps run, and a timeline under the model shows inflow, pump runs, well level and rain through the day.",
+      watch: [
+        ["Rain as hard as it fell", "Rain from the record falls on the model at the rate it fell, and the ground stays wet after."],
+        ["Every flow at its own rate", "The sewer's fall and the rising main move in step with what's arriving and what's pumped."],
+        ["Any day, at a click", "Play the last 24 hours, the wettest 24 hours, the highest inflow, or any of the period's top days."],
+      ],
+    },
+    shot: ["psm", "The FlowSense Pump Station Manager: one station with four answers under its name, a line on what needs a person, its five tabs and period, and the wet well as a 3D model."],
     pins: [
-      ["The station's figures first", "What arrived, what was pumped out, and the balance of the two over whole pump cycles.", 50, 39.5],
-      ["The wet well, in kilolitres", "An engineer's section of the well, with its start and stop levels and the volume each cycle moves.", 29, 60],
-      ["A finding, in words", "What is worth watching, said in a sentence, with a link to the runs behind it.", 67, 24.8],
-      ["Pump condition, with a date", "Each pump against its rating, a warning when its output slips, and remaining useful life as a range.", 85, 81.8],
+      ["Four answers first", "Right now, keeping up, pump health and storm cover, in plain words under the station's name.", 31, 27.6],
+      ["The wet well, as a 3D model", "Turn it, or switch to a section. The level, the set-points, what the sewer brings in and what the rising main carries.", 31, 71],
+      ["What needs a person", "Anything else worth a look is one line, linked to its evidence.", 54, 39.7],
+      ["One period for every figure", "Each tab answers for the period you choose, from a day to twelve months.", 66, 48.2],
     ],
     trace: {
       title: "Two slopes and a well volume are enough.",
@@ -3718,7 +3731,19 @@ export const flowsense = {
       ["Pump delivery measured, not rated", "Each pump's delivery is the median of its measured days, set against its nameplate or its own first month. Pumps sharing a rising main are never judged against their ratings added up, since together they deliver less."],
       ["Pump condition, with the time each pump has left", "On dry days each pump is compared with its own reference. A slow decline, a sudden drop or a stopped pump raises a finding and an alarm. Remaining useful life is given as a range, to ISO 13381-1."],
     ],
-    needs: "It needs very little: the wet well level signal, pump run states as numbers, and the well dimensions. Most stations already produce the first two, so this is usually the cheapest flow data an authority can add.",
+    more: {
+      heading: "What else the record tells you.",
+      items: [
+        ["Wet weather, storm by storm", "Each wet spell with its rain, what arrived above a typical dry day, and its peak arrival against what the pumps were measured pumping."],
+        ["A balance that adds up", "Pumped out is set against what arrived, run by run and over whole pump cycles, with the well's own change stated."],
+        ["Surcharge and overflow events", "Each time the well rides above its band or reaches its overflow is recorded as an event, with its start and end."],
+        ["Every cause weighed", "A fall in output opens each likely cause, ranked against the record, and a drawing of the station that numbers where to look."],
+        ["Checks sent to the crew", "A crew with no login can be sent the checks by link. What they read and find is judged at once."],
+        ["A report for every station", "The pump station performance report, built from the same record, plus findings in the weekly email."],
+      ],
+    },
+    quote: ["There is nothing on our SCADA that gives us this level of information and oversight of our pump station.", "A council running the Pump Station Manager on its pump stations"],
+    needs: "It needs very little: the wet well level signal, the pump run states, and the well dimensions. Most stations already record the first two, so this is usually the cheapest flow data an authority can add.",
     link: ["services/pump-station-monitoring.html", "Pump station monitoring by EDS"],
   },
   connect: {

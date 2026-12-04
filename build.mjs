@@ -2807,6 +2807,16 @@ ${first.map(fsStop).join("")}
     <h2 class="h-lg" data-reveal>${esc(FS.psm.heading)}</h2>
     <p class="lede" data-reveal style="--i:1">${esc(FS.psm.lede)}</p>
   </div>
+  <div class="fs-psm-film">
+    <figure class="fs-frame fs-film" data-reveal style="--i:2">
+      <video controls muted loop playsinline preload="none" width="${FS.psm.film.width}" height="${FS.psm.film.height}" poster="${r}assets/video/${FS.psm.film.name}.jpg" src="${r}assets/video/${FS.psm.film.name}.mp4" aria-label="${esc(FS.psm.film.label)}" data-ambient></video>
+    </figure>
+    <div class="fs-film-copy">
+      <h3 data-reveal>${esc(FS.psm.film.heading)}</h3>
+      <p data-reveal style="--i:1">${esc(FS.psm.film.text)}</p>
+      ${fsPoints(FS.psm.film.watch)}
+    </div>
+  </div>
   <div class="fs-psm-stage">
     <figure class="fs-frame lg fs-pinned" data-reveal style="--i:2">
       ${shot(FS.psm.shot[0], FS.psm.shot[1], { sizes: "(max-width: 980px) calc(100vw - 40px), 760px" })}
@@ -2820,6 +2830,14 @@ ${first.map(fsStop).join("")}
     ${fsTrace(FS.psm.trace)}
     ${fsPoints(FS.psm.points)}
   </div>
+  <div class="fs-psm-facts">
+    <h3 data-reveal>${esc(FS.psm.more.heading)}</h3>
+    <ul>${FS.psm.more.items.map(([t, d], n) => `<li data-reveal style="--i:${n % 3}"><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ul>
+  </div>
+  <figure class="fs-psm-quote" data-reveal>
+    <blockquote>“${esc(FS.psm.quote[0])}”</blockquote>
+    <figcaption>${esc(FS.psm.quote[1])}</figcaption>
+  </figure>
   <p class="fs-psm-needs" data-reveal>${esc(FS.psm.needs)}</p>
   <div class="hero-actions" data-reveal style="--i:1">
     <a class="btn btn-primary btn-lg" href="${r}${FS.psm.link[0]}">${esc(FS.psm.link[1])}</a>
@@ -3586,7 +3604,7 @@ function searchIndex() {
   }
   for (const b of C.brands) put("Product ranges", b.title, b.tag, `products/${b.slug}.html`, { i: b.icon, b: text(b.name, b.summary, b.intro, blockText(b.blocks), b.groups.map((g) => g.name)) });
   put("Pages", "Instrument finder", `All ${products.length} instruments, filtered by type or searched by name.`, "products/index.html#finder", { i: "package-search", b: "products catalogue range brands" });
-  put("Pages", "EDS FlowSense", "Sewer network intelligence: flow analytics and engineering insight.", "flowsense.html", { i: "waves", b: text(C.flowsense.lede, C.flowsense.tour.flatMap((t) => [[t.heading, t.lede], ...t.points]), [[C.flowsense.psm.heading, C.flowsense.psm.lede], ...C.flowsense.psm.points], C.flowsense.apart.items, C.flowsense.standards.items.map(([, t, d]) => [t, d]), C.flowsense.faq) });
+  put("Pages", "EDS FlowSense", "Sewer network intelligence: flow analytics and engineering insight.", "flowsense.html", { i: "waves", b: text(C.flowsense.lede, C.flowsense.tour.flatMap((t) => [[t.heading, t.lede], ...t.points]), [[C.flowsense.psm.heading, C.flowsense.psm.lede], [C.flowsense.psm.film.heading, C.flowsense.psm.film.text], ...C.flowsense.psm.points, ...C.flowsense.psm.more.items], C.flowsense.apart.items, C.flowsense.standards.items.map(([, t, d]) => [t, d]), C.flowsense.faq) });
   put("Pages", "About EDS", "Australian owned and operated since 1991.", "about.html", { i: "building-2", b: text(C.about.intro, C.about.mission, C.about.approach.items.map(([, t, d]) => [t, d]), C.about.timeline, "history founders story") });
   put("Pages", "Resources", "White papers, downloads and support.", "resources.html", { i: "book-open", b: "manuals software drivers datasheets passwords rma" });
   put("Pages", C.flowCalc.title, C.flowCalc.card, "open-channel-flow-calculator.html", { i: "calculator", b: text(C.flowCalc.shapes.map((x) => x.name), C.flowCalc.method.items, "calculator flow rate discharge depth velocity area velocity partially part full pipe sewer culvert wetted area perimeter hydraulic radius froude litres per second") });
