@@ -690,7 +690,7 @@ export const services = [
       },
       {
         heading: "Blockage Watch in FlowSense",
-        shot: { name: "blockage-watch", alt: "FlowSense Blockage Watch: the sites needing a decision first, each with its score, mechanism and case, and clear sites folded below.", caption: "Blockage Watch in FlowSense, from the platform's demonstration account: the sites needing a decision first." },
+        shot: { name: "blockage-watch", alt: "FlowSense Blockage Watch: a site coming off the list, with its score, the numbers behind it and its case, and the clear sites folded below.", caption: "Blockage Watch in FlowSense, from the platform's demonstration account: each site with its score, the numbers behind it and its case." },
         nav: "Blockage Watch",
         lede: "Where flow meters are in, FlowSense reads the dry weather record and finds a blockage weeks before it overflows. It's included on every site. It tells you a line is blocking, not exactly where, so you still want a level alarm in the chamber.",
         items: [
@@ -1048,7 +1048,7 @@ export const services = [
       },
       {
         heading: "How the data reaches you",
-        shot: { name: "overview", alt: "The FlowSense network overview: headline counts across the top, the sites needing attention listed worst first, and the network map beside them.", caption: "The network overview in FlowSense, from the platform's demonstration account: open alarms and quiet loggers first." },
+        shot: { name: "overview", alt: "The FlowSense network overview: a headline of where the network stands over the network map, with the sites needing attention named on it and status figures beneath.", caption: "The network overview in FlowSense, from the platform's demonstration account: open alarms and quiet loggers first." },
         items: [
           ["4G from the field", "EDS and Detectronic loggers report over the mobile network. The battery-powered EDS Hawk lives inside the manhole, with no cabinet or mains power."],
           ["EDS FlowSense", "Every site on one map, refreshed every 60 seconds, worst first: open alarms, quiet loggers and sites outside their normal range."],
@@ -1197,7 +1197,7 @@ export const services = [
       {
         heading: "How the analysis is done",
         lede: "Every calculated figure in EDS FlowSense shows how it was worked out: the method, the constants and the assumptions, in plain language.",
-        shot: { name: "rdii-hydrograph", alt: "An RDII hydrograph in EDS FlowSense: measured flow in blue, the modelled dry weather baseline dashed beneath it, and the rainfall-derived inflow in red, over four weeks with two storms.", caption: "Measured flow, the dry weather baseline and the rainfall-derived inflow in FlowSense, from the platform's demonstration account." },
+        shot: { name: "rdii-hydrograph", alt: "An RDII hydrograph in EDS FlowSense: measured flow in blue, the modelled dry weather baseline dashed beneath it, and the rainfall-derived inflow in red, over two months of storms.", caption: "Measured flow, the dry weather baseline and the rainfall-derived inflow in FlowSense, from the platform's demonstration account." },
         items: [
           ["Dry weather flow", "Sanitary flow and groundwater infiltration separated from qualifying dry days only, with a daily pattern for each type of day."],
           ["Every storm on its own", "Isolated storms detected automatically, each with its peak, volume, lag and rise above dry weather flow."],
@@ -1562,7 +1562,7 @@ export const solutions = [
     blocks: [
       {
         heading: "What we monitor",
-        shot: { name: "network-map", alt: "The FlowSense network map on aerial imagery, with the Layers panel narrowing it to alarms, telemetry, battery and hydraulic risk.", caption: "Every site on one map in FlowSense, from the platform's demonstration account." },
+        shot: { name: "network-map", alt: "The map on the FlowSense Network Overview: every site on aerial imagery, the sites that need attention named beside it, and the Layers panel narrowing it to alarms, telemetry and hydraulic risk.", caption: "Every site on one map in FlowSense, from the platform's demonstration account." },
         items: [
           ["Flow", "Area velocity flow meters in sewers and channels, including the Detectronic MSFM, EDS E-Flow 3 and the Hach range."],
           ["Level and alarms", "Radar and pressure level sensors, and self-contained alarms that warn of blockages and surcharges."],
@@ -3498,8 +3498,8 @@ export const flowsense = {
   // The Network Overview under the hero, and the key figures beneath it.
   stage: {
     shot: "overview",
-    alt: "The FlowSense Network Overview: six status figures across the top, a list of the sites that need attention, and a map of the network on aerial imagery.",
-    caption: "The Network Overview lists the sites that need attention, worst first, beside a map of where they are. It refreshes every sixty seconds.",
+    alt: "The FlowSense Network Overview: a headline of where the network stands, over an aerial map with the sites that need attention named on it, then four status figures and one timeline of the last 24 hours and the next 72.",
+    caption: "The Network Overview opens on an aerial of your network, with a headline of where it stands and the sites that need attention named on the map. It refreshes every sixty seconds.",
   },
   facts: [
     ["60", "s", "refresh rate across the whole network"],
@@ -3538,14 +3538,14 @@ export const flowsense = {
   tour: [
     {
       id: "monitor", group: "Monitor", heading: "Sites that need attention, listed first.",
-      lede: "The Overview opens with the sites that need attention, listed beside a map that shows where they are. Point at a row and its site is ringed on the map. Filter the map by what is wrong, then click through to the site.",
+      lede: "The Overview opens on an aerial of your network, with a headline of where it stands and the sites that need attention named on the map. Filter the map by what is wrong, then click through to the site.",
       points: [
-        ["Six figures across the top", "Five open their own list. Alarms to acknowledge are kept apart from any still breaching."],
+        ["Four figures and one timeline", "Alarms, offline sites, telemetry health and battery alerts, over the last 24 hours and the next 72. Alarms to acknowledge are kept apart from any still breaching."],
         ["Since you last looked", "One line on what changed since your last visit: alarms raised, blockage warnings, sites gone quiet."],
         ["Needs attention, worst first", "One row per site with its reason: alarms newest first, then recent failures, then the backlog."],
         ["Where it is", "Every site on aerial imagery, ringed amber while an alarm waits and red while one is breaching. Rain radar is one click away."],
       ],
-      layout: "single", shots: [["network-map", "The FlowSense network map on aerial imagery, with the Layers panel narrowing it to alarms, telemetry, battery and hydraulic risk."]],
+      layout: "single", shots: [["network-map", "The map on the FlowSense Network Overview: every site on aerial imagery, the sites that need attention named beside it, and the Layers panel narrowing it to alarms, telemetry and hydraulic risk."]],
     },
     {
       id: "forecast", heading: "Overflows forecast before the storm.",
@@ -3578,7 +3578,7 @@ export const flowsense = {
         ["Any window on one time axis", "Each measurement has its own pane, with pump runs and alarms drawn as lanes on the same axis."],
         ["Honest about gaps", "Every trace breaks where the logger went quiet, rather than drawing across the gap."],
       ],
-      layout: "stack", shots: [["site-page", "A FlowSense site page: the verdict against usual beside the site's name, then tiles for flow, depth, velocity and temperature."], ["site-month", "A month of flow, depth, velocity and temperature on one time axis in FlowSense, with a storm and its alarm flagged on the trace."]],
+      layout: "stack", shots: [["site-page", "A FlowSense site page: the verdict against usual beside the site's name, then tiles for flow, depth, velocity and temperature."], ["site-month", "A month of flow, depth, velocity and temperature on one time axis in FlowSense, with the late November storms standing out on every trace."]],
     },
     {
       id: "fleet", heading: "Failing loggers flagged before they stop.",
@@ -3600,7 +3600,7 @@ export const flowsense = {
         ["The numbers behind it", "Overnight level and its trend, the headroom left in the pipe, evidence strength and dry days judged."],
         ["Tested on your own history", "A one-click backtest replays the detector against the overflows already in your register. The hit rate you see is yours."],
       ],
-      layout: "beside", shots: [["blockage-watch", "FlowSense Blockage Watch: the sites needing a decision first, each with its score, mechanism and case, and clear sites folded below."], ["blockage-case", "A Blockage Watch case file in FlowSense: the verdict on its score ladder, the key numbers, and every night of evidence behind it."]],
+      layout: "beside", shots: [["blockage-watch", "FlowSense Blockage Watch: a site coming off the list, with its score, the numbers behind it and its case, and the clear sites folded below."], ["blockage-case", "A Blockage Watch case file in FlowSense: the verdict on its score ladder, the key numbers, and every night of evidence behind it."]],
     },
     {
       id: "pump-condition", heading: "Pumps that are slipping, and why.",
@@ -3690,7 +3690,7 @@ export const flowsense = {
         ["A link for the contractor", "A single-use link with no login opens one job and nothing else. What they find comes back as a field note, photographs attached."],
         ["The instrument's history", "Zero checks, reference readings and meter comparisons kept against the site, for the year somebody asks."],
       ],
-      layout: "tall", shots: [["phone", "The FlowSense Network Overview on a phone: what needs attention first, and a tab bar for the pages used most."]],
+      layout: "tall", shots: [["phone", "The FlowSense Network Overview on a phone: the headline of where the network stands, the map, and a tab bar for the pages used most."]],
     },
   ],
   // The showpiece. PSM is the oldest idea in EDS and one of the most used
@@ -3808,7 +3808,7 @@ export const flowsense = {
   ],
   docs: [
     { label: "Platform overview", note: "The short introduction: what FlowSense does, from the instrument in the pipe to the board paper.", href: localDoc("eds-flowsense-platform-overview.pdf") },
-    { label: "Platform brochure", note: "The whole platform at a glance, in twenty pages: the screens, the 72-hour forecast, alarms, pump condition, the assistant and the pricing.", href: localDoc("eds-flowsense-brochure.pdf") },
+    { label: "Platform brochure", note: "The whole platform at a glance, in 21 pages: the screens, the 72-hour forecast, alarms, pump condition, the assistant and the pricing.", href: localDoc("eds-flowsense-brochure.pdf") },
     { label: "Detailed brochure", note: "The longer read: each screen explained, how Blockage Watch and the Pump Station Manager reach a verdict, and the pricing terms in full.", href: localDoc("eds-flowsense-platform-brochure.pdf") },
     { label: "Platform datasheet", note: "The technical reference: every way data gets in and out, the engineering tools, the standards and where the boundaries sit.", href: localDoc("eds-flowsense-datasheet.pdf") },
     { label: "Features and benefits", note: "What FlowSense does to monitor, analyse and engineer a sewer network.", href: localDoc("eds-flowsense-features-and-benefits.pdf") },
