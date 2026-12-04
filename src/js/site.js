@@ -489,16 +489,28 @@
     const mins = (hm) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
     const clock = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}${mm ? `:${String(mm).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`; };
     const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    // A break (spec.closures, such as Christmas) shuts head office all day
+    // from its first day to the day before it reopens. Dates are YYYY-MM-DD
+    // in head office time, walked as UTC days.
+    const shutOn = (ds) => (spec.closures || []).find((c) => ds >= c.from && ds < c.reopens);
+    const isoDay = (t) => new Date(t).toISOString().slice(0, 10);
     const update = () => {
       const parts = Object.fromEntries(new Intl.DateTimeFormat("en-AU", { timeZone: spec.timeZone, weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date()).map((p) => [p.type, p.value]));
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: spec.timeZone }).format(new Date());
       const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday);
       const now = Number(parts.hour) * 60 + Number(parts.minute);
-      const open = spec.days.includes(day) && now >= mins(spec.opens) && now < mins(spec.closes);
+      const shut = shutOn(today);
+      const open = !shut && spec.days.includes(day) && now >= mins(spec.opens) && now < mins(spec.closes);
       let text = `Head office open now, until ${clock(mins(spec.closes))}`;
       if (!open) {
-        let d = day, ahead = 0;
-        if (!(spec.days.includes(day) && now < mins(spec.opens))) do { d = (d + 1) % 7; ahead++; } while (!spec.days.includes(d));
-        text = `Head office closed, opens ${clock(mins(spec.opens))} ${ahead === 0 ? "today" : ahead === 1 ? "tomorrow" : DAYS[d]}`;
+        // The next day it opens, past weekends and any break on the way.
+        let t = Date.parse(`${today}T00:00:00Z`), ahead = 0, via = shut;
+        if (shut || !(spec.days.includes(day) && now < mins(spec.opens))) do { t += 864e5; ahead++; via = via || shutOn(isoDay(t)); } while (!spec.days.includes(new Date(t).getUTCDay()) || shutOn(isoDay(t)));
+        const back = new Date(t);
+        text = via
+          ? `Head office closed for ${via.name}, back ${clock(mins(spec.opens))} ${DAYS[back.getUTCDay()]} ${back.getUTCDate()} ${MONTHS[back.getUTCMonth()]}`
+          : `Head office closed, opens ${clock(mins(spec.opens))} ${ahead === 0 ? "today" : ahead === 1 ? "tomorrow" : DAYS[back.getUTCDay()]}`;
       }
       const tz = spec.timeZone === "Australia/Brisbane" ? " (Brisbane time)" : "";
       $$("[data-open-status]").forEach((el) => {
