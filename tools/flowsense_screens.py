@@ -16,6 +16,8 @@ content.mjs especially.
 
 The screens were last taken from the 25 November 2026 reissue (FlowSense
 brochure 2.0, platform brochure 2.12).
+The two Pump Station Manager screens (psm, pump-condition) were retaken from
+the 2 December 2026 build on 5 December, on their own.
 """
 import os, sys
 from PIL import Image
