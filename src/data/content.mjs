@@ -44,7 +44,16 @@ export const site = {
   // The live address, used for canonical links, the sitemap and share cards.
   url: "https://www.e-d-s.com.au",
   // Head office hours, in head office time. Drives the "open now" status.
-  openingHours: { days: [1, 2, 3, 4, 5], opens: "07:30", closes: "16:30", timeZone: "Australia/Brisbane" },
+  // `closures` are breaks when head office is shut all day: from `from` to
+  // the day before `reopens` (dates in head office time). The status names
+  // the break and the day it reopens.
+  openingHours: { days: [1, 2, 3, 4, 5], opens: "07:30", closes: "16:30", timeZone: "Australia/Brisbane",
+    closures: [{ name: "Christmas", from: "2026-12-18", reopens: "2027-01-04" }] },
+  // Christmas on the home page: a greeting with the dates of the closure
+  // named here (above), a sprig of Christmas bush, festoon lights. It shows
+  // from `from` to `to`, both days included, by the date in head office time
+  // (build.mjs: christmasCheck), so it comes off by itself.
+  christmas: { from: "2026-12-04", to: "2027-01-01", closure: "Christmas" },
   logo: img("eds-logo-colour.png"),
   logoWhite: img("eds-logo-white-large.png"),
   flowsenseUrl: "https://edsflowsense.au/",
@@ -1087,7 +1096,7 @@ export const services = [
       {
         heading: "Pump Station Manager in FlowSense",
         lede: "FlowSense works out station flow and pump condition from the level and run signals a station already has. No flow meter needed.",
-        shot: { name: "psm", alt: "The FlowSense Pump Station Manager: four answers under the station's name (right now, keeping up, pump health and storm cover), the five tabs and the period, and the wet well as a 3D model, cut away to show the incoming sewer, the level and the pump start.", caption: "The Pump Station Manager in FlowSense (demonstration account): four answers in plain words, and the wet well as a 3D model." },
+        shot: { name: "psm", alt: "The FlowSense Pump Station Manager: one station with four answers under its name, a line on what needs a person, its five tabs and period, and the wet well as a 3D model.", caption: "The Pump Station Manager in FlowSense (demonstration account): four answers under the station's name, and the wet well as a 3D model." },
         items: [
           ["What it needs", "The wet well level signal, the run state of each pump, and the dimensions of the well. Most stations already produce the first two."],
           ["What it reports", "Volume in and out, pump starts and run hours, and energy per megalitre pumped."],
@@ -3597,12 +3606,12 @@ export const flowsense = {
       id: "pump-condition", heading: "Pumps that are slipping, and why.",
       lede: "PSM measures what each pump delivers on every cycle. A pump that is slipping, or running long past its usual time, is named with its likeliest cause and a drawing of the station.",
       points: [
-        ["What is wrong, in words", "Here Pump 1's output has fallen 16% since August, while Pump 2 holds steady."],
+        ["What is wrong, in words", "Here Pump 1's output has fallen 16% since August, to 17.2 L/s on dry days against 20.3."],
         ["Five tabs, one station", "Overview, Flow, Pumps, Wet weather and Data. Wet weather sets each peak arrival against the pumps."],
         ["The likeliest cause", "A finding says what PSM saw and what most likely explains it, and stops where the record stops."],
         ["Where to look", "The station is drawn with the parts to check numbered in order, first to last."],
       ],
-      layout: "single", shots: [["pump-condition", "Pump condition in the FlowSense Pump Station Manager: a finding that Pump 1's output has fallen 16% since August, the likeliest cause with the reasons for it, and where to look."]],
+      layout: "single", shots: [["pump-condition", "Pump condition in the FlowSense Pump Station Manager: a finding that Pump 1's output has fallen since August, its likeliest cause, and the other causes weighed against the record."]],
     },
     {
       id: "analyse", group: "Analyse", heading: "Infiltration and inflow, in kilolitres.",
@@ -3691,13 +3700,26 @@ export const flowsense = {
   psm: {
     eyebrow: "Pump Station Manager",
     heading: "Pump station flow without a flow meter.",
-    lede: "A wet well fills as sewage arrives and empties as the pumps move it. So its level, the pump run states and its size make a flow record. EDS has built PSM on that idea since 1991. Today it's one of the most used tools in FlowSense.",
-    shot: ["psm", "The FlowSense Pump Station Manager: four answers under the station's name (right now, keeping up, pump health and storm cover), the five tabs and the period, and the wet well as a 3D model, cut away to show the incoming sewer, the level and the pump start."],
+    lede: "PSM works out station flow from two records most pump stations already keep: the pump runs and the wet well level. Nothing is added to the station. It's only on FlowSense, and no other platform gives this level of oversight and information on a pump station. EDS has built PSM on that idea since 1991.",
+    // The film: the FlowSense 3D wet well playing a storm day back, filmed
+    // from the 4 December 2026 build (src/assets/video/flowsense-psm-storm).
+    film: {
+      name: "flowsense-psm-storm", width: 1246, height: 1060,
+      heading: "A storm, played back in the well.",
+      text: "PSM plays any day back on a 3D model of the wet well. This is a day of heavy rain at a demonstration station. 85 mm falls, the flow arriving climbs from about 6 L/s to 55, and the second pump cuts in to hold the level.",
+      label: "Film of the FlowSense Pump Station Manager playing a storm day back on a 3D model of a wet well. Rain falls on the station, the sewage arriving rises from about 6 to 55 litres a second, both pumps run, and a timeline under the model shows inflow, pump runs, well level and rain through the day.",
+      watch: [
+        ["Rain as hard as it fell", "Rain from the record falls on the model at the rate it fell, and the ground stays wet after."],
+        ["Every flow at its own rate", "The sewer's fall and the rising main move in step with what's arriving and what's pumped."],
+        ["Any day, at a click", "Play the last 24 hours, the wettest 24 hours, the highest inflow, or any of the period's top days."],
+      ],
+    },
+    shot: ["psm", "The FlowSense Pump Station Manager: one station with four answers under its name, a line on what needs a person, its five tabs and period, and the wet well as a 3D model."],
     pins: [
-      ["Four answers, in plain words", "What the station is doing now, whether it's keeping up, pump health and storm cover. Each opens the tab that holds its evidence.", 55, 17.3],
-      ["The wet well, as a 3D model", "Turn it, or switch to a section: the level, the pump start, what the sewer brings in and what the rising main carries. Then play the day back.", 31, 69],
-      ["Anything else, in one line", "Whatever else needs attention is one line under the answers, linked to its evidence. Here, runs long enough to suggest a stuck pump contact.", 52, 39.9],
-      ["One period for every figure", "Each tab answers for the period you choose, from a day to twelve months.", 68, 48.1],
+      ["Four answers first", "Right now, keeping up, pump health and storm cover, in plain words under the station's name.", 31, 27.6],
+      ["The wet well, as a 3D model", "Turn it, or switch to a section. The level, the set-points, what the sewer brings in and what the rising main carries.", 31, 71],
+      ["What needs a person", "Anything else worth a look is one line, linked to its evidence.", 54, 39.7],
+      ["One period for every figure", "Each tab answers for the period you choose, from a day to twelve months.", 66, 48.2],
     ],
     trace: {
       title: "Two slopes and a well volume are enough.",
@@ -3709,7 +3731,19 @@ export const flowsense = {
       ["Pump delivery measured, not rated", "Each pump's delivery is the median of its measured days, set against its nameplate or its own first month. Pumps sharing a rising main are never judged against their ratings added up, since together they deliver less."],
       ["Pump condition, with the time each pump has left", "On dry days each pump is compared with its own reference. A slow decline, a sudden drop or a stopped pump raises a finding and an alarm. Remaining useful life is given as a range, to ISO 13381-1."],
     ],
-    needs: "It needs very little: the wet well level signal, pump run states as numbers, and the well dimensions. Most stations already produce the first two, so this is usually the cheapest flow data an authority can add.",
+    more: {
+      heading: "What else the record tells you.",
+      items: [
+        ["Wet weather, storm by storm", "Each wet spell with its rain, what arrived above a typical dry day, and its peak arrival against what the pumps were measured pumping."],
+        ["A balance that adds up", "Pumped out is set against what arrived, run by run and over whole pump cycles, with the well's own change stated."],
+        ["Surcharge and overflow events", "Each time the well rides above its band or reaches its overflow is recorded as an event, with its start and end."],
+        ["Every cause weighed", "A fall in output opens each likely cause, ranked against the record, and a drawing of the station that numbers where to look."],
+        ["Checks sent to the crew", "A crew with no login can be sent the checks by link. What they read and find is judged at once."],
+        ["A report for every station", "The pump station performance report, built from the same record, plus findings in the weekly email."],
+      ],
+    },
+    quote: ["There is nothing on our SCADA that gives us this level of information and oversight of our pump station.", "A council running the Pump Station Manager on its pump stations"],
+    needs: "It needs very little: the wet well level signal, the pump run states, and the well dimensions. Most stations already record the first two, so this is usually the cheapest flow data an authority can add.",
     link: ["services/pump-station-monitoring.html", "Pump station monitoring by EDS"],
   },
   connect: {
