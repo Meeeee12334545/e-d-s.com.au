@@ -5645,3 +5645,34 @@ svg .sc-flow text { font: 600 10.5px "EDS Text", "Helvetica Neue", Arial, sans-s
 .fs-layers-value { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 22px; padding: 18px 22px; border: 1px solid var(--border-strong); border-left: 3px solid var(--brand); background: #fff; font-size: var(--text-5); color: var(--ink-2); }
 .fs-layers-value b { font-family: var(--font-display); font-size: 2rem; font-weight: 650; line-height: 1; color: var(--brand); }
 .fs-layers-value span { flex: 1 1 30ch; }
+
+/* ---- Christmas (December 2026) ----
+   Shown only while the home page carries the "xmas" class: from
+   site.christmas.from to site.christmas.to (build.mjs: christmasCheck). One festive red, the NSW Christmas bush's,
+   with gold among the lights; everything else stays the house ink and teal,
+   flat, with no glow. christmas.mjs draws the bush, christmas.js hangs the
+   lights. */
+.xm-wrap, .xm-sprig, .xm-bud, .xm-lights { display: none; }
+.xm-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.xmas .xm-wrap { display: block; }
+.xmas .hm-hero { padding-top: calc(var(--header-h) + clamp(14px, 1.8vw, 24px)); }
+.xm-note { position: relative; display: flex; align-items: center; gap: 12px; margin: 0 0 clamp(44px, 5.4vw, 76px); padding-bottom: 12px; border-bottom: 1px solid var(--border-strong); font-size: var(--text-4); line-height: var(--lh-snug); color: var(--muted); }
+.xm-note b { font-weight: 550; color: var(--ink); }
+.xm-mark { flex: none; width: 28px; height: 24px; }
+.xmas .hm-stop { color: #c1272d; }
+.xmas .xm-bud { display: inline-block; width: 15px; height: 15px; margin-right: 8px; vertical-align: -2px; }
+.xmas .xm-lights { display: block; position: absolute; left: 0; width: 100%; overflow: visible; pointer-events: none; }
+.xm-note .xm-lights { top: 100%; height: 34px; }
+.cta .xm-lights { top: 0; height: 48px; z-index: 1; }
+.xm-lights .tw { animation: xm-twinkle var(--d, 3.2s) ease-in-out var(--t, 0s) infinite; }
+@keyframes xm-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .xm-lights .tw { animation-duration: 6s; } }
+/* The sprig sits right of the headline where the line leaves room for it. */
+@media (min-width: 1240px) {
+  .xmas .hm-hero .hero-body { position: relative; }
+  .xmas .xm-sprig { display: block; position: absolute; z-index: 0; top: -40px; right: var(--gutter); width: clamp(180px, 16.4vw, 236px); height: auto; pointer-events: none; }
+}
+@media (max-width: 640px) {
+  .xm-note { align-items: flex-start; margin-bottom: 40px; }
+  .xm-mark { margin-top: 1px; }
+}

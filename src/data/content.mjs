@@ -44,7 +44,16 @@ export const site = {
   // The live address, used for canonical links, the sitemap and share cards.
   url: "https://www.e-d-s.com.au",
   // Head office hours, in head office time. Drives the "open now" status.
-  openingHours: { days: [1, 2, 3, 4, 5], opens: "07:30", closes: "16:30", timeZone: "Australia/Brisbane" },
+  // `closures` are breaks when head office is shut all day: from `from` to
+  // the day before `reopens` (dates in head office time). The status names
+  // the break and the day it reopens.
+  openingHours: { days: [1, 2, 3, 4, 5], opens: "07:30", closes: "16:30", timeZone: "Australia/Brisbane",
+    closures: [{ name: "Christmas", from: "2026-12-18", reopens: "2027-01-04" }] },
+  // Christmas on the home page: a greeting with the dates of the closure
+  // named here (above), a sprig of Christmas bush, festoon lights. It shows
+  // from `from` to `to`, both days included, by the date in head office time
+  // (build.mjs: christmasCheck), so it comes off by itself.
+  christmas: { from: "2026-12-04", to: "2027-01-01", closure: "Christmas" },
   logo: img("eds-logo-colour.png"),
   logoWhite: img("eds-logo-white-large.png"),
   flowsenseUrl: "https://edsflowsense.au/",

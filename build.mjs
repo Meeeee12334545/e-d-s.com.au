@@ -12,6 +12,7 @@ import vm from "node:vm";
 import * as C from "./src/data/content.mjs";
 import { diagram, efDefs, efDefsFlat, efSensor, efSection, efBeam, sfMethod, sfSection, sfInstall, sfSite, sfDims, sfCatch } from "./diagrams.mjs";
 import * as K from "./scene.mjs";
+import { christmasBush, christmasMark, christmasBud } from "./christmas.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, "dist");
@@ -622,7 +623,7 @@ function layout({ file, title, description, current, menuTab, body, scripts = []
 <link rel="icon" type="image/png" sizes="32x32" href="${r}assets/img/favicon-32.png">
 <link rel="apple-touch-icon" href="${r}assets/img/apple-touch-icon.png">
 <link rel="preload" href="${r}assets/fonts/saira-semiexpanded-latin.woff2" as="font" type="font/woff2" crossorigin>${preload.map((src) => `\n<link rel="preload" href="${src}" as="image" fetchpriority="high">`).join("")}
-<script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.EDS_READY)document.documentElement.classList.remove("js")},4000)</script>
+<script>document.documentElement.classList.add("js");${file === "index.html" ? christmasCheck : ""}setTimeout(function(){if(!window.EDS_READY)document.documentElement.classList.remove("js")},4000)</script>
 <link rel="stylesheet" href="${asset(r, "css/site.css")}">
 ${jsonLd(file, crumbs, { description, service, image, app })}
 </head>
@@ -1689,7 +1690,7 @@ const homeMedia = {
   cta: { src: "@root/assets/video/river-aerial-teal.mp4", poster: "@root/assets/video/river-aerial-teal.jpg" },
 };
 const ambientVideo = (m, cls) => `<video class="${cls}" src="${m.src}" poster="${m.poster}" muted loop playsinline${m.eager ? " autoplay" : ""} preload="${m.eager ? "auto" : "none"}" aria-hidden="true" tabindex="-1" data-ambient></video>`;
-const homeScripts = ["city-scene.js", "city-traffic.js", "city-sound.js", "city-weather.js", "city.js"];
+const homeScripts = ["city-scene.js", "city-traffic.js", "city-sound.js", "city-weather.js", "city.js", "christmas.js"];
 // The eight ranges as one ruled sheet (the home page and the products page):
 // each with its count beside its name and a line saying what it is.
 const rangeGrid = (r) => `<div class="range-grid" data-reveal style="--i:1">
@@ -1698,9 +1699,21 @@ const rangeGrid = (r) => `<div class="range-grid" data-reveal style="--i:1">
 // The line that opens each home band (December 2026): its name on the left,
 // the band's one link on the right, one ink rule under both. It took the
 // place of the boxed "All services" style buttons beside the headings.
-const bandLabel = (name, link) => `<div class="wrap"><div class="hm-label"><span>${name}</span>${link ? `<a class="link-arrow" href="${link.href}"${link.external ? ' rel="noopener"' : ""}>${link.text} ${icon(link.external ? "arrow-up-right" : "arrow-right")}</a>` : ""}</div></div>`;
+const bandLabel = (name, link) => `<div class="wrap"><div class="hm-label"><span>${xmBud}${name}</span>${link ? `<a class="link-arrow" href="${link.href}"${link.external ? ' rel="noopener"' : ""}>${link.text} ${icon(link.external ? "arrow-up-right" : "arrow-right")}</a>` : ""}</div></div>`;
+// Christmas (December 2026, christmas.mjs): from site.christmas.from to
+// site.christmas.to, a line in the page head puts the "xmas" class on the
+// home page, by the date in head office time, so the season comes and goes
+// without a rebuild. Under it: a greeting line
+// with the closure dates above the headline, a sprig of Christmas bush
+// beside it, a red full stop, a flower on each band label, and festoon
+// lights (christmas.js). Out of season all of it stays hidden (site.css).
+const xmClosure = site.openingHours.closures.find((c) => c.name === site.christmas.closure);
+const christmasCheck = `(function(){var d=new Intl.DateTimeFormat("en-CA",{timeZone:"${site.openingHours.timeZone}"}).format(new Date());if(d>="${site.christmas.from}"&&d<="${site.christmas.to}")document.documentElement.classList.add("xmas")})();`;
+const xmDay = (ds) => new Date(`${ds}T00:00:00Z`).toLocaleDateString("en-AU", { day: "numeric", month: "long", timeZone: "UTC" }).replace(" ", "&nbsp;");
+const xmBud = `<svg class="xm-bud" aria-hidden="true" focusable="false"><use href="#xm-bud"/></svg>`;
+const xmNote = () => `<div class="wrap xm-wrap"><p class="xm-note"><svg class="xm-sprite" aria-hidden="true" focusable="false">${christmasBud()}</svg>${christmasMark()}<span><b>Merry Christmas from all of us at EDS.</b> We’re closed from ${xmDay(xmClosure.from)} and back on ${xmDay(xmClosure.reopens)}.</span></p></div>`;
 const homeBody = (r) => {
-    const words = ["Every", "drop,", "measured."];
+    const words = ["Every", "drop,", "measured<span class=\"hm-stop\">.</span>"];
     // The page is eight bands, each one thing: the hero with one line of
     // clients, every service by group, the flagship instruments and the
     // ranges, FlowSense, three figures on what monitoring saves (December
@@ -1710,7 +1723,9 @@ const homeBody = (r) => {
     // services and products pages, the timeline and the office map on About.
     return `
 <section class="hero hm-hero has-stage">
+  ${xmNote()}
   <div class="wrap hero-body">
+    <img class="xm-sprig" src="@root/assets/img/christmas-bush.svg" alt="" width="266" height="186" loading="lazy" decoding="async">
     <h1 class="h-xl" aria-label="Every drop, measured.">${words.map((w, i) => `<span class="w" aria-hidden="true"><span style="--i:${i}">${w}</span></span>`).join(" ")}</h1>
     <p class="lede" data-reveal style="--i:4">${esc(C.homeLede)}</p>
     <div class="hero-actions" data-reveal style="--i:5">
@@ -3616,6 +3631,7 @@ await cp(path.join(ROOT, "src/js"), path.join(DIST, "assets/js"), { recursive: t
 await mkdir(path.join(DIST, "assets/js/vendor"), { recursive: true });
 await cp(path.join(ROOT, "node_modules/three/build/three.module.min.js"), path.join(DIST, "assets/js/vendor/three.module.min.js"));
 await cp(path.join(ROOT, "src/assets/img"), path.join(DIST, "assets/img"), { recursive: true });
+await writeFile(path.join(DIST, "assets/img/christmas-bush.svg"), christmasBush());
 // Packed product models for the 3D bands (tools/evo_model.py)
 await cp(path.join(ROOT, "src/assets/models"), path.join(DIST, "assets/models"), { recursive: true });
 await cp(path.join(ROOT, "src/assets/docs"), path.join(DIST, "assets/docs"), { recursive: true });
