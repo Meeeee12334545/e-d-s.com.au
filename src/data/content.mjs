@@ -1150,7 +1150,6 @@ export const services = [
           ["Does anything need to be installed on our SCADA?", "No. There's no agent, connector or gateway to install. OPC UA, DNP3 and Modbus aren't touched in either direction, and there's no control path into your systems."],
           ["Are the readings changed on the way?", "No. Values are sent exactly as stored, with no gap filling and no smoothing. A missing reading is left blank, not estimated."],
           ["How long does a connection take to commission?", "Usually an afternoon. We commission each one with you, and it isn't done until a reading has arrived and been checked."],
-          ["Is there a charge for the feeds?", "No. Feeds, the API and webhooks cost nothing extra with a FlowSense subscription."],
         ],
       },
     ],
@@ -3516,9 +3515,10 @@ export const flowsense = {
       ["chart-line", "Analyse", "Rainfall-derived infiltration and inflow in kilolitres, dry weather flow profiled, depth and velocity hydraulics, catchment flow balance and data quality scores.", "Replaces spreadsheets and manual I&I studies"],
       ["drafting-compass", "Engineer", "Project workspaces for calibrated rainfall response (RTK) models, a dynamic wave network model, the I/I heat map, and the cost per kilolitre of infiltration removed.", "Replaces a modelling consultancy engagement"],
     ],
-    // under the three layers, with the stat from `savings.flowsense` (the
-    // value case's worked example; EDS's rates stay off the site)
-    value: "Bought separately, the same tools cost about six times as much at 50 sites, on published prices. Every user, feed and export is included.",
+    // under the three layers: the cost comparison is the value case's worked
+    // example. The user kept this line on 6 December 2026 when the rest of
+    // the FlowSense pricing came off; no rates, fees or terms beside it.
+    value: { stat: "6×", text: "Bought separately, the same tools cost about six times as much at 50 sites, on published prices. Built and delivered in Australia, for Australians." },
   },
   // The tour: one stop per screen, in the order the platform's own menu
   // runs (Monitor, Analyse, Engineer, Deliver). `group` labels the first stop
@@ -3731,7 +3731,7 @@ export const flowsense = {
       ["Models you keep", "Storm-by-storm calibration, a dynamic wave network and a costed plan, in one workspace."],
       ["Data both ways", "Five ways in from your SCADA, and the validated record back out."],
       ["Every number shows its working", "“How this is calculated” on the figures that matter, naming the method and the standard."],
-      ["Priced by the site", "Everything included, unlimited users, and no editions to choose between."],
+      ["Room for the whole team", "Unlimited users, role-based access, and admin you can hand to your own people."],
     ],
   },
   standards: {
@@ -3763,7 +3763,7 @@ export const flowsense = {
     clientsNote: "Logos are of organisations EDS has supplied, monitored or worked for since 1991. They are the trademarks of their owners and do not indicate use of FlowSense.",
   },
   faq: [
-    ["Who owns the data?", "You do. Export it in open formats at no charge, and if you cancel at renewal, all of it goes with you."],
+    ["Who owns the data?", "You do. Export it in open formats, and if you cancel at renewal, all of it goes with you."],
     ["Do we need to install anything?", "No. FlowSense runs in the browser on desktop, tablet and phone. Connecting your SCADA needs no agent, connector or gateway on your systems, and FlowSense has no control path into them."],
     ["Does it only work with EDS instruments?", "No. FlowSense is vendor independent. It can collect from your own loggers, or take data from your SCADA by HTTPS, MQTT, API, SFTP or FTPS."],
     ["Where is the data hosted, and how is it secured?", "In Australia, in DigitalOcean's Sydney region. Sign-in supports two-factor codes, and you set each person's access down to individual sites and channels. An audit trail records every sign-in, view, change and export."],
@@ -3774,11 +3774,11 @@ export const flowsense = {
   ],
   docs: [
     { label: "Platform overview", note: "The short introduction: what FlowSense does, from the instrument in the pipe to the board paper.", href: localDoc("eds-flowsense-platform-overview.pdf") },
-    { label: "Platform brochure", note: "The whole platform at a glance, in twenty pages: the screens, the 72-hour forecast, alarms, pump condition, the assistant and the pricing.", href: localDoc("eds-flowsense-brochure.pdf") },
-    { label: "Detailed brochure", note: "The longer read: each screen explained, how Blockage Watch and the Pump Station Manager reach a verdict, and the pricing terms in full.", href: localDoc("eds-flowsense-platform-brochure.pdf") },
+    { label: "Platform brochure", note: "The whole platform at a glance, in twenty pages: the screens, the 72-hour forecast, alarms, pump condition and the assistant.", href: localDoc("eds-flowsense-brochure.pdf") },
+    { label: "Detailed brochure", note: "The longer read: each screen explained, and how Blockage Watch and the Pump Station Manager reach a verdict.", href: localDoc("eds-flowsense-platform-brochure.pdf") },
     { label: "Platform datasheet", note: "The technical reference: every way data gets in and out, the engineering tools, the standards and where the boundaries sit.", href: localDoc("eds-flowsense-datasheet.pdf") },
     { label: "Features and benefits", note: "What FlowSense does to monitor, analyse and engineer a sewer network.", href: localDoc("eds-flowsense-features-and-benefits.pdf") },
-    { label: "The value case", note: "Monitoring, modelling, alerting and the infiltration study in one subscription, priced against what the market publishes.", href: localDoc("eds-flowsense-value-case.pdf") },
+    { label: "The value case", note: "Monitoring, modelling, alerting and the infiltration study in one platform, where most authorities buy the four separately.", href: localDoc("eds-flowsense-value-case.pdf") },
     { label: "Competitive brochure", note: "Why depth and velocity together matter, and how FlowSense compares with ADS, StormHarvester and Kallipr.", href: localDoc("eds-flowsense-competitive-brochure.pdf") },
     { label: "Connecting your SCADA", note: "The five ways readings get in, with ports and setup. For engineering, control systems and IT teams.", href: localDoc("eds-flowsense-connecting-your-scada.pdf") },
     { label: "Sending data to your SCADA", note: "The four standing feeds back out to your SCADA, historian or reporting tools.", href: localDoc("eds-flowsense-data-to-scada.pdf") },
@@ -3926,10 +3926,8 @@ export const results = [
 // figure comes from EDS's own results above, the white papers or the
 // industry paper "One Platform, Many Sources", which cites the public
 // sources named with each stake. No court penalties or fines: the user
-// took the NSW EPA figures off on 2 December 2026. The FlowSense ratio is the value case's
-// worked example (50 sites, published prices, August 2026); EDS's own rates
-// stay off the site, so the stack's dollar totals do too (they would give
-// the rate away). The estimator starts from the industry paper's worked
+// took the NSW EPA figures off on 2 December 2026. FlowSense pricing stays
+// off the site altogether (6 December 2026). The estimator starts from the industry paper's worked
 // example for a 40-site regional utility, and every figure can be changed.
 export const savings = {
   title: "What Monitoring Saves",
@@ -4007,21 +4005,8 @@ export const savings = {
     copyFailed: "Couldn't copy the link",
     reset: "Start again",
   },
-  flowsense: {
-    heading: "Four purchases in one subscription.",
-    lede: "Most authorities buy an analytics portal, modelling software, an alerting layer and an I&I study separately. EDS FlowSense does all four.",
-    stat: "6×",
-    statLabel: "what the same tools cost bought separately, at 50 sites, on published prices",
-    statNote: "Before the alerting layer and the I&I study, which aren't priced publicly. The working is in the value case.",
-    points: [
-      ["Unlimited users", "No per-user, per-report or per-export fees."],
-      ["Feeds at no charge", "The API, webhooks and SCADA feeds cost nothing extra."],
-      ["Free to leave", "Cancel at renewal, and every reading exports with you."],
-      ["Keep your loggers", "FlowSense reads other brands, so there's no new hardware to buy."],
-    ],
-  },
   docs: [
-    ["The FlowSense value case", "The four purchases priced from published sources, with the working shown.", localDoc("eds-flowsense-value-case.pdf")],
+    ["The FlowSense value case", "An analytics portal, modelling software, an alerting layer and an I&I study in one platform, with the working shown.", localDoc("eds-flowsense-value-case.pdf")],
     ["One Platform, Many Sources", "The savings from one platform for every logger brand and your SCADA, with the public sources.", localDoc("eds-industry-paper-one-platform-many-sources.pdf")],
     ["Measuring the Invisible Problem", "How I&I monitoring avoided a $6M treatment plant expansion.", localDoc("eds-white-paper-measuring-the-invisible-problem.pdf")],
   ],

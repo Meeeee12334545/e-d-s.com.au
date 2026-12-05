@@ -5613,13 +5613,6 @@ svg .sc-flow text { font: 600 10.5px "EDS Text", "Helvetica Neue", Arial, sans-s
 .sv-return b { font-family: var(--font-display); font-size: clamp(1.7rem, 2.6vw, 2.1rem); font-weight: 620; line-height: 1.1; color: var(--brand); font-variant-numeric: tabular-nums; }
 .sv-payback { font-size: var(--text-5); font-weight: 500; color: var(--ink); }
 
-.sv-fs { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
-.sv-fs .flat-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 32px; margin-bottom: 30px; }
-.sv-fs .hero-actions { align-items: center; }
-.sv-ratio { margin: 0; display: grid; gap: 12px; padding: clamp(24px, 3vw, 36px); border: 1px solid var(--border-strong); border-top: 2px solid var(--ink); background: var(--foam); }
-.sv-ratio b { font-family: var(--font-display); font-size: clamp(4rem, 8vw, 6.4rem); font-weight: 600; line-height: .9; letter-spacing: -.03em; color: var(--brand); }
-.sv-ratio span { font-family: var(--font-display); font-size: var(--text-7); font-weight: 600; line-height: var(--lh-tight); color: var(--ink); text-wrap: balance; }
-.sv-ratio figcaption { padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--text-3); line-height: var(--lh-snug); color: var(--muted); }
 
 .hm-value-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border-strong); }
 .hm-value-row li { display: grid; align-content: start; gap: 8px; padding: 24px 24px 0 0; }
@@ -5630,12 +5623,10 @@ svg .sc-flow text { font: 600 10.5px "EDS Text", "Helvetica Neue", Arial, sans-s
 
 @media (max-width: 980px) {
   .sv-stakes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sv-fs { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
   .sv-stakes { grid-template-columns: minmax(0, 1fr); }
   .sv-stake { grid-row: auto; grid-template-rows: none; padding: 20px 18px; }
-  .sv-fs .flat-list { grid-template-columns: minmax(0, 1fr); }
   .hm-value-row { grid-template-columns: minmax(0, 1fr); }
   .hm-value-row li, .hm-value-row li + li { padding: 18px 0; border-left: 0; border-bottom: 1px solid var(--border-strong); }
   .hm-value-row li:last-child { border-bottom: 0; padding-bottom: 0; }
