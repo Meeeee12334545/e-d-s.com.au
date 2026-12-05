@@ -14,8 +14,8 @@ Nothing is graded: screens keep their own colours. Needs Pillow
 screenshots, then check the page, and the Pump Station Manager pins in
 content.mjs especially.
 
-The screens were last taken from the 25 November 2026 reissue (FlowSense
-brochure 2.0, platform brochure 2.12).
+The screens were last taken from the 2 December 2026 reissue (FlowSense
+brochure 2.3, platform brochure 2.14).
 """
 import os, sys
 from PIL import Image
@@ -25,6 +25,10 @@ OUT = os.path.join(ROOT, "src/assets/img/flowsense")
 
 # source (folder/file under docs/images), name, widths to write, crop
 # (keep the top of a long screen at this height to width ratio, or None)
+# BOX cuts a screen to part of itself first, as fractions of its width and
+# height (left, top, right, bottom): the network map is the Overview with its
+# Layers panel open, shown without the menu and the panels beneath the map.
+BOX = {"network-map": (0.14, 0.057, 1.0, 0.60)}
 SCREENS = [
     ("brochure/command-centre.png", "overview", (2240, 1200), None),
     ("brochure/mobile.png", "phone", (600, 320), None),
@@ -58,6 +62,9 @@ for f in os.listdir(OUT):
     os.remove(os.path.join(OUT, f))
 for src, name, widths, crop in SCREENS:
     im = Image.open(os.path.join(SRC, src)).convert("RGB")
+    if name in BOX:
+        l, t, r, b = BOX[name]
+        im = im.crop((round(l * im.width), round(t * im.height), round(r * im.width), round(b * im.height)))
     if crop and im.height > im.width * crop:
         im = im.crop((0, 0, im.width, round(im.width * crop)))
     for w in sorted({min(w, im.width) for w in widths}, reverse=True):
