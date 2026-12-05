@@ -192,6 +192,77 @@
     list.addEventListener("animationend", (e) => { if (e.animationName === "fs-progress" && list.hasAttribute("data-auto")) show((i + 1) % fsItems.length); });
   }
 
+  /* ---- FlowSense showreel ---- */
+  // The screens under the FlowSense hero sit in a sideways scroller, so touch
+  // and trackpad move it natively. The tabs, the arrows and a click on a
+  // waiting screen glide it here, and it plays through on its own: the line
+  // under a tab fills (site.css: fs-reel-progress) and the next screen comes
+  // up when it is full. Anything the reader does to the reel ends the play.
+  const reel = $("[data-reel]");
+  if (reel) {
+    const track = $(".fs-reel-track", reel), slides = $$(".fs-reel-slide", track);
+    const tabList = $(".fs-reel-tabs", reel), tabs = $$("button", tabList);
+    const caps = $$(".fs-reel-caps li", reel), num = $(".fs-reel-n b", reel);
+    const films = slides.map((s) => $("video", s));
+    let i = 0, tween = 0, seen = false, queued = false;
+    const left = (n) => slides[n].offsetLeft - (track.clientWidth - slides[n].offsetWidth) / 2;
+    const playing = () => films.forEach((v, k) => { if (v) (k === i && seen ? v.play().catch(() => {}) : v.pause()); });
+    const mark = (n) => {
+      i = n;
+      slides.forEach((s, k) => s.classList.toggle("on", k === n));
+      tabs.forEach((b, k) => b.setAttribute("aria-pressed", String(k === n)));
+      caps.forEach((c, k) => c.classList.toggle("on", k === n));
+      if (num) num.textContent = String(n + 1).padStart(2, "0");
+      if (tabList.scrollWidth > tabList.clientWidth) tabList.scrollTo({ left: tabs[n].offsetLeft - (tabList.clientWidth - tabs[n].offsetWidth) / 2, behavior: "smooth" });
+      playing();
+    };
+    const go = (n) => {
+      n = (n + slides.length) % slides.length;
+      mark(n);
+      cancelAnimationFrame(tween);
+      const from = track.scrollLeft, to = left(n), t0 = performance.now();
+      const dur = Math.min(1300, 620 + Math.abs(to - from) * .22);
+      track.style.scrollSnapType = "none";
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        track.scrollLeft = from + (to - from) * e;
+        if (p < 1) tween = requestAnimationFrame(step);
+        else { tween = 0; track.style.scrollSnapType = ""; }
+      };
+      tween = requestAnimationFrame(step);
+    };
+    const stop = () => tabList.removeAttribute("data-auto");
+    tabs.forEach((b, k) => b.addEventListener("click", () => { stop(); go(k); }));
+    $$("[data-step]", reel).forEach((b) => b.addEventListener("click", () => { stop(); go(i + Number(b.dataset.step)); }));
+    tabList.addEventListener("animationend", (e) => { if (e.animationName === "fs-reel-progress" && tabList.hasAttribute("data-auto")) go(i + 1); });
+    // a waiting screen comes to the middle; only the one on show opens larger
+    track.addEventListener("click", (e) => {
+      const s = e.target.closest(".fs-reel-slide");
+      if (!s || s.classList.contains("on")) return;
+      e.preventDefault(); e.stopPropagation();
+      stop(); go(slides.indexOf(s));
+    }, true);
+    // the reader moving the row by hand: follow it, and stop the play
+    track.addEventListener("scroll", () => {
+      if (tween || queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        if (tween) return;
+        let best = 0;
+        slides.forEach((_, k) => { if (Math.abs(left(k) - track.scrollLeft) < Math.abs(left(best) - track.scrollLeft)) best = k; });
+        if (best !== i) mark(best);
+      });
+    }, { passive: true });
+    track.addEventListener("touchstart", stop, { passive: true });
+    track.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop(); }, { passive: true });
+    track.addEventListener("focusin", stop);
+    track.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") reel.classList.add("hold"); });
+    track.addEventListener("pointerleave", () => reel.classList.remove("hold"));
+    new IntersectionObserver(([en]) => { seen = en.isIntersecting; reel.classList.toggle("offscreen", !seen); playing(); }, { threshold: .15 }).observe(reel);
+    addEventListener("resize", () => { if (!tween) track.scrollLeft = left(i); }, { passive: true });
+  }
+
   /* ---- Pump Station Manager pins ---- */
   // On the FlowSense page the PSM screen carries four numbered pins and a
   // key beside it. Pointing at a line in the key lights its pin, and the

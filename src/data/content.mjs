@@ -1095,7 +1095,7 @@ export const services = [
       },
       {
         heading: "Pump Station Manager in FlowSense",
-        lede: "FlowSense works out station flow and pump condition from the level and run signals a station already has. No flow meter needed.",
+        lede: "FlowSense works out station flow and pump condition from the level and run signals a station already has. No flow meter needed. It then shows the station as a live 3D model, through its highest flows, which no other platform does.",
         shot: { name: "psm", alt: "The FlowSense Pump Station Manager: one station with four answers under its name, a line on what needs a person, its five tabs and period, and the wet well as a 3D model.", caption: "The Pump Station Manager in FlowSense (demonstration account): four answers under the station's name, and the wet well as a 3D model." },
         items: [
           ["What it needs", "The wet well level signal, the run state of each pump, and the dimensions of the well. Most stations already produce the first two."],
@@ -3500,6 +3500,23 @@ export const flowsense = {
     alt: "The FlowSense Network Overview: a headline of where the network stands, over an aerial map with the sites that need attention named on it, then four status figures and one timeline of the last 24 hours and the next 72.",
     caption: "The Network Overview opens on an aerial of your network, with a headline of where it stands and the sites that need attention named on the map. It refreshes every sixty seconds.",
   },
+  // The showreel under the hero: seven of the platform's screens side by
+  // side, the one in the middle lit. Each is [screen, its name on the tab,
+  // the section of this page that explains it]; the line under the reel is
+  // that section's own heading unless a fifth entry gives another. The Pump Station Manager's is its film of the
+  // 3D wet well ("film"), which plays while it is the one on show and holds
+  // the reel for longer. `live` are the sites on the Overview's map
+  // that are waiting on someone (x and y as % of the screen), ringed here.
+  reel: [
+    ["overview", "Network Overview", "monitor"],
+    ["psm", "Pump stations in 3D", "psm", "film", "Your pump station in 3D, through its highest flows. Only on FlowSense."],
+    ["blockage-watch", "Blockage Watch", "blockage-watch"],
+    ["flow-analytics", "Flow Analytics", "usual"],
+    ["heat-map", "I/I Heat Map", "engineer"],
+    ["rtk-calibration", "Model calibration", "modelling"],
+    ["report-builder", "Reports", "reports"],
+  ],
+  live: [[60.4, 13.29], [63.71, 19.71], [67.68, 33.5], [61.47, 18.14], [63.35, 24.07], [70.09, 17.07], [71.03, 36.57]],
   facts: [
     ["60", "s", "refresh rate across the whole network"],
     ["5", "", "ways to connect your SCADA, with nothing installed on it"],
@@ -3700,15 +3717,16 @@ export const flowsense = {
   psm: {
     eyebrow: "Pump Station Manager",
     heading: "Pump station flow without a flow meter.",
-    lede: "PSM works out station flow from two records most pump stations already keep: the pump runs and the wet well level. Nothing is added to the station. It's only on FlowSense, and no other platform gives this level of oversight and information on a pump station. EDS has built PSM on that idea since 1991.",
+    lede: "PSM works out station flow from two records most pump stations already keep: the pump runs and the wet well level. Nothing is added to the station. Then it shows you the station at work, as a live 3D model. It's only on FlowSense, and no other platform gives this level of oversight and information on a pump station. EDS has built PSM on that idea since 1991.",
     // The film: the FlowSense 3D wet well playing a storm day back, filmed
     // from the 4 December 2026 build (src/assets/video/flowsense-psm-storm).
     film: {
       name: "flowsense-psm-storm", width: 1246, height: 1060,
-      heading: "A storm, played back in the well.",
-      text: "PSM plays any day back on a 3D model of the wet well. This is a day of heavy rain at a demonstration station. 85 mm falls, the flow arriving climbs from about 6 L/s to 55, and the second pump cuts in to hold the level.",
+      heading: "Watch your pump station in 3D, at its highest flows.",
+      text: "No other platform lets you watch a pump station like this. PSM shows the wet well as a 3D model, live or played back through its wettest day or highest inflow, so you see where the station is under most load and which pump is slowing. Here, at a demonstration station, 85 mm of rain falls, the flow arriving climbs from about 6 L/s to 55, and the second pump cuts in to hold the level.",
       label: "Film of the FlowSense Pump Station Manager playing a storm day back on a 3D model of a wet well. Rain falls on the station, the sewage arriving rises from about 6 to 55 litres a second, both pumps run, and a timeline under the model shows inflow, pump runs, well level and rain through the day.",
       watch: [
+        ["A slowing pump, in plain sight", "Each pump's flow is drawn at the rate it's delivering, so one falling behind shows as you watch."],
         ["Rain as hard as it fell", "Rain from the record falls on the model at the rate it fell, and the ground stays wet after."],
         ["Every flow at its own rate", "The sewer's fall and the rising main move in step with what's arriving and what's pumped."],
         ["Any day, at a click", "Play the last 24 hours, the wettest 24 hours, the highest inflow, or any of the period's top days."],
@@ -3754,18 +3772,22 @@ export const flowsense = {
     out: ["Back to your SCADA, on a schedule", "CSV by SFTP or FTPS, CSV or JSON by MQTT", "A read API and signed webhooks, for your historian or BI stack", "Model exports: EPA SWMM 5, GeoJSON, Excel", "Branded reports, PDF and CSV, under your name", "Everything, on exit: your record leaves with you"],
     note: "Commissioned with you. We set up every connection with your IT or SCADA people, using documents written for them. A connection isn't done until a reading has arrived and been checked.",
   },
+  // What sets FlowSense apart, straight under the showreel. Each item is
+  // [title, text, the section of the page that shows it]; `compare` is the
+  // label on the link to the competitive brochure in `docs`.
   apart: {
+    compare: "How FlowSense compares",
     heading: "Eight things you won't find together elsewhere in Australia.",
     lede: "No other platform sold in Australia carries a reading the whole way, from the chamber to the capital plan, on one record and in one subscription. Each of these answers a question an authority is asked every year.",
     items: [
-      ["One record, end to end", "The reading in the chamber and the figure in the board paper are the same number, never retyped."],
-      ["Blockages read from the pipe", "Eight dry weather signatures that name the mechanism and the action, backtested on your own overflows."],
-      ["Flow from every pump station", "Station inflow and pump condition from the level and run signals you already have."],
-      ["Infiltration that adds up", "Sanitary, groundwater and rainfall-derived flow, summing exactly to the metered total."],
-      ["Models you keep", "Storm-by-storm calibration, a dynamic wave network and a costed plan, in one workspace."],
-      ["Data both ways", "Five ways in from your SCADA, and the validated record back out."],
-      ["Every number shows its working", "“How this is calculated” on the figures that matter, naming the method and the standard."],
-      ["Room for the whole team", "Unlimited users, role-based access, and admin you can hand to your own people."],
+      ["One record, end to end", "The reading in the chamber and the figure in the board paper are the same number, never retyped.", "connect"],
+      ["Blockages read from the pipe", "Eight dry weather signatures that name the mechanism and the action, backtested on your own overflows.", "blockage-watch"],
+      ["Your pump station in live 3D", "The wet well as a 3D model, from the level and run signals you already have. See where the station is under load and which pump is slowing.", "psm"],
+      ["Infiltration that adds up", "Sanitary, groundwater and rainfall-derived flow, summing exactly to the metered total.", "analyse"],
+      ["Models you keep", "Storm-by-storm calibration, a dynamic wave network and a costed plan, in one workspace.", "modelling"],
+      ["Data both ways", "Five ways in from your SCADA, and the validated record back out.", "connect"],
+      ["Every number shows its working", "“How this is calculated” on the figures that matter, naming the method and the standard.", "standards"],
+      ["Room for the whole team", "Unlimited users, role-based access, and admin you can hand to your own people.", "questions"],
     ],
   },
   standards: {

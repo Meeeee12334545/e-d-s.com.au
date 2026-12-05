@@ -2703,6 +2703,7 @@ const FS_SIZES = {
   besideB: "(max-width: 700px) calc(100vw - 40px), (max-width: 980px) calc(43vw - 24px), 300px",
   column: "(max-width: 980px) calc(100vw - 40px), 700px",
   wide: "(max-width: 980px) calc(100vw - 40px), 1240px",
+  reel: "(max-width: 1320px) calc(100vw - 40px), 1240px",
   tall: "(max-width: 980px) 70vw, 300px",
 };
 const fsFrame = (name, alt, { sizes, cls = "", eager = false, i } = {}) => `<a class="fs-frame${cls ? ` ${cls}` : ""}" href="${shotHref(name)}" data-zoom data-reveal${i != null ? ` style="--i:${i}"` : ""}>${shot(name, alt, { sizes, eager })}${zoomMark()}</a>`;
@@ -2719,9 +2720,49 @@ function fsStop(s, n) {
     <div>${fsPoints(s.points)}${s.tools ? `<p class="fs-tags-note" data-reveal>${esc(s.toolsNote)}</p>${fsTags(s.tools)}` : ""}</div>
   </div>`;
   const tone = n % 2 ? " alt" : "";
-  if (s.layout === "wide") return `<section class="section band fs-stop wide${tone}" id="${s.id}"><div class="wrap">${copy}${media}</div></section>`;
+  if (s.layout === "wide") return `<section class="section band fs-stop wide dark" id="${s.id}"><div class="wrap">${copy}${media}</div></section>`;
   return `<section class="section band fs-stop${n % 2 ? " rev" : ""}${tone}${s.layout === "tall" ? " tall" : ""}" id="${s.id}"><div class="wrap fs-stop-in">${copy}${media}</div></section>`;
 }
+// The showreel under the hero: the platform's screens in a row on the deep
+// band, the middle one lit and the next ones waiting at the page's edges. It
+// plays through on its own (site.js), a line running under the tab of the
+// screen on show, until the reader picks one. Under it, the key figures.
+const fsReel = (r) => {
+  const stops = Object.fromEntries(FS.tour.map((s) => [s.id, s]));
+  const film = FS.psm.film;
+  const slides = FS.reel.map(([name, tab, to, kind, own]) => {
+    const s = to === "psm" ? { heading: FS.psm.heading, shots: [FS.psm.shot] } : stops[to];
+    if (!s) throw new Error(`The FlowSense reel points at "${to}", which is not a stop on the tour`);
+    return { name, tab, to, kind, line: own || s.heading, alt: name === FS.stage.shot ? FS.stage.alt : (s.shots.find(([n]) => n === name) || s.shots[0])[1] };
+  });
+  const two = (n) => String(n).padStart(2, "0");
+  return `
+<section class="fs-reel dark" id="screens" aria-label="FlowSense in ${slides.length} screens" data-reel>
+  <div class="wrap">
+    <div class="fs-reel-tabs" role="group" aria-label="Choose a screen" data-auto>
+      ${slides.map((s, i) => `<button type="button" aria-pressed="${i === 0}"${s.kind === "film" ? ' style="--dur:16s"' : ""}>${esc(s.tab)}</button>`).join("")}
+    </div>
+  </div>
+  <div class="fs-reel-track" data-reveal>
+    ${slides.map((s, i) => s.kind === "film" ? `<figure class="fs-reel-slide film"><a class="fs-frame" href="#${s.to}"><video muted loop playsinline preload="none" width="${film.width}" height="${film.height}" poster="${r}assets/video/${film.name}.jpg" src="${r}assets/video/${film.name}.mp4" aria-label="${esc(film.label)}"></video></a></figure>` : `<figure class="fs-reel-slide${i ? "" : " on"}"><a class="fs-frame" href="${shotHref(s.name)}" data-zoom>${shot(s.name, s.alt, { sizes: FS_SIZES.reel, eager: !i })}${i ? "" : FS.live.map(([x, y], n) => `<span class="fs-live" style="--x:${x};--y:${y};--n:${n}" aria-hidden="true"></span>`).join("")}${zoomMark()}</a></figure>`).join("\n    ")}
+  </div>
+  <div class="wrap fs-reel-foot">
+    <ul class="fs-reel-caps">
+      ${slides.map((s, i) => `<li${i ? "" : ' class="on"'}><b>${esc(s.line)}</b><a class="link-arrow" href="#${s.to}">See how it works ${icon("arrow-down")}</a></li>`).join("")}
+    </ul>
+    <div class="fs-reel-nav">
+      <span class="fs-reel-n" aria-hidden="true"><b>01</b> / ${two(slides.length)}</span>
+      <button type="button" data-step="-1" aria-label="Previous screen">${icon("arrow-left", false)}</button>
+      <button type="button" data-step="1" aria-label="Next screen">${icon("arrow-right", false)}</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <ul class="fs-facts">
+      ${FS.facts.map(([v, u, l], n) => `<li data-reveal style="--i:${n}"><b><i data-count="${esc(v)}">${esc(v)}</i>${u ? `<small>${esc(u)}</small>` : ""}</b><span>${esc(l)}</span></li>`).join("")}
+    </ul>
+  </div>
+</section>`;
+};
 // The video tour is not on the site and not in this repository: a visitor
 // asks for it, and EDS sends it once it knows who is asking. The button opens
 // the enquiry form with the FlowSense topic picked and the video named as
@@ -2738,7 +2779,7 @@ const fsVideo = (r, v) => `
 // the walkthrough as its action.
 const fsBar = (r) => `
 <nav class="secbar" aria-label="On this page"><div class="wrap secbar-in">
-  <ol>${[["video", "Video"], ["platform", "Platform"], ["monitor", "Monitor"], ["blockage-watch", "Blockage Watch"], ["psm", "Pump Stations"], ["analyse", "Analyse"], ["engineer", "Engineer"], ["reports", "Reports"], ["connect", "Connect"], ["standards", "Standards"], ["questions", "Questions"], ["documents", "Documents"]].map(([id, label]) => `<li><a href="#${id}">${label}</a></li>`).join("")}</ol>
+  <ol>${[["apart", "Why FlowSense"], ["video", "Video"], ["platform", "Platform"], ["monitor", "Monitor"], ["blockage-watch", "Blockage Watch"], ["psm", "Pump Stations"], ["analyse", "Analyse"], ["engineer", "Engineer"], ["reports", "Reports"], ["connect", "Connect"], ["standards", "Standards"], ["questions", "Questions"], ["documents", "Documents"]].map(([id, label]) => `<li><a href="#${id}">${label}</a></li>`).join("")}</ol>
   <a class="btn btn-ghost secbar-cta" href="${contactHref(r, { topic: "EDS FlowSense" })}">Request a walkthrough</a>
 </div></nav>`;
 // The wet well trace beside the Pump Station Manager: five hours of level
@@ -2772,7 +2813,7 @@ const fsTrace = (t) => {
 add({
   file: "flowsense.html",
   title: "EDS FlowSense | Sewer network intelligence",
-  description: "EDS FlowSense: live operations, infiltration and inflow, pump stations and calibrated hydraulic models on one validated record. Built in Australia by EDS.",
+  description: "EDS FlowSense: live operations, infiltration and inflow, pump stations in 3D and calibrated hydraulic models on one validated record. Built in Australia by EDS.",
   current: "flowsense",
   body: (r) => {
     const cut = FS.tour.findIndex((s) => s.id === "analyse");
@@ -2780,18 +2821,12 @@ add({
     const walkthrough = contactHref(r, { topic: "EDS FlowSense" });
     return `
 ${pageHero(r, { cls: "fs-hero", crumbs: [["FlowSense"]], eyebrow: "Sewer network intelligence", title: FS.title, lede: FS.lede, compact: true, actions: `<a class="btn btn-primary btn-lg" href="${site.flowsenseUrl}" rel="noopener">Open FlowSense ${icon("arrow-up-right")}</a><a class="btn btn-ghost btn-lg" href="${walkthrough}">Request a walkthrough</a>` })}
-<section class="fs-stage" aria-label="The FlowSense Network Overview">
-  <div class="wrap">
-    <figure class="fs-stage-shot">
-      ${fsFrame(FS.stage.shot, FS.stage.alt, { sizes: FS_SIZES.wide, cls: "lg", eager: true, i: 3 })}
-      <figcaption data-reveal style="--i:4">${esc(FS.stage.caption)}</figcaption>
-    </figure>
-    <ul class="fs-facts">
-      ${FS.facts.map(([v, u, l], n) => `<li data-reveal style="--i:${n}"><b>${esc(v)}${u ? `<small>${esc(u)}</small>` : ""}</b><span>${esc(l)}</span></li>`).join("")}
-    </ul>
-  </div>
-</section>
+${fsReel(r)}
 ${fsBar(r)}
+<section class="section band" id="apart"><div class="wrap">
+  <div class="band-head fs-apart-head"><div><h2 class="h-lg" data-reveal>${esc(FS.apart.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(FS.apart.lede)}</p></div><a class="link-arrow" href="${FS.docs.find((d) => d.label === "Competitive brochure").href}" rel="noopener" data-reveal style="--i:2">${esc(FS.apart.compare)} ${icon("download")}</a></div>
+  <ol class="fs-apart">${FS.apart.items.map(([t, d, to], n) => `<li data-reveal style="--i:${n % 4}"><a href="#${to}"><i aria-hidden="true">${String(n + 1).padStart(2, "0")}</i><b>${esc(t)}</b><span>${esc(d)}</span><span class="go" aria-hidden="true">${icon("arrow-down", false)}</span></a></li>`).join("")}</ol>
+</div></section>
 ${fsVideo(r, FS.video)}
 <section class="section band alt" id="platform"><div class="wrap">
   <div class="band-head"><h2 class="h-lg" data-reveal>${esc(FS.layers.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(FS.layers.lede)}</p></div>
@@ -2853,10 +2888,6 @@ ${second.map(fsStop).join("")}
     <div data-reveal style="--i:2"><h3>${icon("arrow-up-from-line", false)} Out</h3><ul>${FS.connect.out.map((l) => `<li>${icon("check", false)}<span>${esc(l)}</span></li>`).join("")}</ul></div>
   </div>
   <p class="fs-flow-note" data-reveal>${esc(FS.connect.note)}</p>
-</div></section>
-<section class="section band alt" id="apart"><div class="wrap">
-  <div class="band-head"><h2 class="h-lg" data-reveal>${esc(FS.apart.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(FS.apart.lede)}</p></div>
-  <ul class="deliv n4">${FS.apart.items.map(([t, d], n) => `<li data-reveal style="--i:${n % 4}"><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ul>
 </div></section>
 <section class="section band" id="standards"><div class="wrap">
   <div class="band-head"><h2 class="h-lg" data-reveal>${esc(FS.standards.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(FS.standards.lede)}</p></div>
