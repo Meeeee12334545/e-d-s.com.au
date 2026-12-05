@@ -3783,8 +3783,8 @@ export const flowsense = {
     ],
     methods: ["Saint-Venant", "Preissmann slot", "Manning", "Colebrook-White", "Muskingum-Cunge", "Rational Method", "Nash-Sutcliffe", "Kling-Gupta", "Theil-Sen", "Hampel", "Matérn 3/2 Gaussian process", "ISO 8601 on every boundary", "WCAG 2.1 AA contrast"],
     methodsNote: "Published methods implemented rather than approximated.",
-    instruments: "The instruments EDS supplies carry their own certification. The Detectronic LIDoTT range is MCERTS certified for flow metering and rated ATEX and IECEx Zone 0 for hazardous atmospheres. A certified meter keeps its certification when its readings reach FlowSense, which stores the field time and the raw value.",
-    note: "FlowSense is built to these standards and tested against them on every release. EDS does not describe the software as certified, accredited or endorsed by the bodies that publish them.",
+    instruments: "The instruments EDS supplies are certified. The Detectronic LIDoTT range is MCERTS certified for flow metering and rated ATEX and IECEx Zone 0 for hazardous atmospheres. A certified meter keeps its certification when its readings reach FlowSense, which stores the field time and the raw value.",
+    note: "FlowSense is built to these standards and tested against them on every release.",
     assurance: [
       ["server", "Hosted in Sydney", "DigitalOcean's Sydney region, backed up nightly."],
       ["lock", "Encrypted in transit", "Current TLS, with strict transport security."],
