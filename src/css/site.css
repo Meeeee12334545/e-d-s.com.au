@@ -4452,22 +4452,69 @@ dialog.shot-view[open] { display: flex; }
 .fs-band .fs-frame { border-color: rgba(255, 255, 255, .3); box-shadow: none; }
 .fs-stage .fs-frame { border-color: var(--border-strong); }
 
-/* The Network Overview under the hero: the hero's dark band runs on behind
-   the top of the screen and the page's white takes over under it. The split
-   is a share of the screen's width, so it lands on the screen at any size. */
-/* The platform's own screen stands on the step between the hero's shallows
-   and the white page below. */
-.fs-stage { --split: calc(min(100vw - var(--gutter) * 2, var(--wrap)) * .3); position: relative; isolation: isolate; padding-bottom: clamp(48px, 6vw, 80px); background: linear-gradient(180deg, var(--bg-alt) 0 var(--split), #fff var(--split) 100%); }
+/* The showreel under the hero: the platform's screens in a row on the deep
+   band. The one in the middle is lit, the next ones wait dimmed at the
+   page's edges, and the row is a plain sideways scroller, so a finger or a
+   trackpad moves it as well as the tabs and arrows. A screen is never wider
+   than the page's measure nor taller than the window leaves room for. */
 .page-hero.fs-hero { background: radial-gradient(70% 90% at 92% 0%, rgba(61, 153, 145, .2) 0%, rgba(61, 153, 145, 0) 62%), linear-gradient(180deg, #f1f9f7 0%, var(--bg-alt) 100%); }
-.page-hero.fs-hero::after { background: linear-gradient(90deg, rgba(246, 251, 250, .92) 0%, rgba(246, 251, 250, .6) 55%, rgba(246, 251, 250, .1) 100%), linear-gradient(0deg, var(--bg-alt) 0%, rgba(238, 246, 244, 0) 34%); }
-.fs-stage-shot { margin: 0; }
-.fs-stage-shot figcaption { margin-top: 16px; max-width: 34em; font-size: var(--text-4); line-height: 1.55; color: var(--ink-2); }
-.fs-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: clamp(36px, 5vw, 56px) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
-.fs-facts li { padding: 24px 24px 0 0; }
-.fs-facts li + li { padding-left: 24px; border-left: 1px solid var(--border); }
-.fs-facts b { display: block; font-family: var(--font-display); font-size: clamp(2rem, 3.4vw, 2.8rem); font-weight: 650; letter-spacing: -.01em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
-.fs-facts b small { font-size: .5em; font-weight: 600; color: var(--brand); margin-left: 3px; }
-.fs-facts span { display: block; margin-top: 8px; font-size: var(--text-4); line-height: var(--lh-snug); color: var(--muted); max-width: 30ch; }
+.page-hero.fs-hero::after { background: linear-gradient(90deg, rgba(246, 251, 250, .92) 0%, rgba(246, 251, 250, .6) 55%, rgba(246, 251, 250, .1) 100%); }
+.fs-reel { --slide: min(var(--wrap), 100vw - var(--gutter) * 2, max(520px, (100svh - 312px) * 1.6)); --gap: clamp(12px, 2.2vw, 32px); position: relative; overflow: hidden; padding: clamp(10px, 1.6vw, 18px) 0 clamp(44px, 5.5vw, 72px); }
+.fs-reel-tabs { display: flex; gap: clamp(18px, 2.6vw, 34px); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line-dark-strong); }
+.fs-reel-tabs::-webkit-scrollbar, .fs-reel-track::-webkit-scrollbar { display: none; }
+.fs-reel-tabs button { position: relative; flex: none; padding: 16px 0 15px; font-family: var(--font-display); font-size: var(--text-5); font-weight: 560; letter-spacing: -.005em; white-space: nowrap; color: var(--on-dark-faint); transition: color .2s var(--ease); -webkit-tap-highlight-color: transparent; }
+.fs-reel-tabs button[aria-pressed="true"] { color: #fff; }
+@media (hover: hover) { .fs-reel-tabs button:hover { color: #fff; } }
+.fs-reel-tabs button:focus-visible { outline-offset: -3px; }
+.fs-reel-tabs button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aqua); transform-origin: 0 50%; scale: 0 1; }
+.fs-reel-tabs button[aria-pressed="true"]::after { scale: 1 1; }
+.js .fs-reel-tabs[data-auto] button[aria-pressed="true"]::after { animation: fs-reel-progress var(--dur, 6.5s) linear both; }
+.fs-reel:is(.offscreen, .hold) .fs-reel-tabs button::after, .fs-reel.offscreen .fs-live { animation-play-state: paused; }
+@keyframes fs-reel-progress { from { scale: 0 1; } to { scale: 1 1; } }
+.fs-reel-track { position: relative; display: flex; gap: var(--gap); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; padding-top: clamp(18px, 2.6vw, 32px); }
+.fs-reel-track::before, .fs-reel-track::after { content: ""; flex: none; width: calc((100% - var(--slide)) / 2 - var(--gap)); }
+.fs-reel-slide { flex: none; width: var(--slide); margin: 0; scroll-snap-align: center; opacity: .3; transition: opacity .55s var(--ease); }
+.fs-reel-slide.on { opacity: 1; }
+.fs-reel-slide .fs-frame { aspect-ratio: 16 / 10; border-color: rgba(255, 255, 255, .24); background: var(--deep-2); }
+.fs-reel-slide .fs-frame :is(picture, img) { height: 100%; }
+.fs-reel-slide .fs-frame img { object-fit: cover; object-position: 0 0; }
+/* the film of the wet well is nearly square: it stands whole in the middle
+   of its slide, on the white of its own background */
+.fs-reel-slide.film .fs-frame { background: #fff; }
+.fs-reel-slide.film video { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.fs-reel-slide:not(.on) .fs-frame { cursor: pointer; }
+.fs-reel-slide:not(.on) .fs-zoom { display: none; }
+@media (hover: hover) { .fs-reel a.fs-frame:hover { border-color: #fff; } .fs-reel-slide:not(.on):hover { opacity: .5; } }
+/* the sites waiting on someone, ringed on the Overview's own map */
+.fs-live { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 1.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: 2px solid #f5a524; opacity: 0; pointer-events: none; animation: fs-live 3.4s var(--ease-out) infinite; animation-delay: calc(var(--n) * .42s + 1s); }
+@keyframes fs-live { 0% { scale: 1; opacity: .95; } 55%, 100% { scale: 3.4; opacity: 0; } }
+.fs-reel-foot { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; margin-top: clamp(18px, 2.2vw, 26px); }
+.fs-reel-caps { flex: 1; min-width: 0; display: grid; margin: 0; padding: 0; list-style: none; }
+.fs-reel-caps li { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; opacity: 0; visibility: hidden; translate: 0 6px; transition: opacity .25s var(--ease), translate .25s var(--ease), visibility 0s .25s; }
+.fs-reel-caps li.on { opacity: 1; visibility: visible; translate: 0 0; transition: opacity .45s var(--ease-out) .18s, translate .45s var(--ease-out) .18s, visibility 0s; }
+.fs-reel-caps b { font-family: var(--font-display); font-size: clamp(1.05rem, 1.5vw, 1.3rem); font-weight: 600; letter-spacing: -.01em; line-height: var(--lh-tight); color: #fff; text-wrap: balance; }
+.fs-reel-caps .link-arrow { font-size: var(--text-4); white-space: nowrap; }
+.fs-reel-nav { flex: none; display: flex; align-items: center; gap: 8px; }
+.fs-reel-n { margin-right: 10px; font: 500 var(--text-3) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--on-dark-faint); }
+.fs-reel-n b { font-weight: 500; color: #fff; }
+.fs-reel-nav button { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid var(--line-dark-strong); border-radius: var(--radius); color: #fff; font-size: 18px; transition: border-color .2s var(--ease), background-color .2s var(--ease); }
+@media (hover: hover) { .fs-reel-nav button:hover { border-color: #fff; background: rgba(255, 255, 255, .08); } }
+.fs-reel :focus-visible { outline-color: #fff; }
+.fs-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: clamp(36px, 5vw, 60px) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line-dark-strong); }
+.fs-facts li { padding: 26px 24px 0 0; }
+.fs-facts li + li { padding-left: 24px; border-left: 1px solid var(--line-dark-strong); }
+.fs-facts b { display: block; font-family: var(--font-display); font-size: clamp(2.3rem, 4.4vw, 3.6rem); font-weight: 620; letter-spacing: -.02em; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.fs-facts b i { font-style: normal; }
+.fs-facts b small { font-size: .45em; font-weight: 600; color: var(--aqua-text); margin-left: 4px; letter-spacing: 0; }
+.fs-facts li > span { display: block; margin-top: 10px; font-size: var(--text-4); line-height: var(--lh-snug); color: var(--on-dark-soft); max-width: 30ch; }
+@media (max-width: 700px) {
+  .fs-reel { --slide: calc(100vw - var(--gutter) * 2 - 20px); --gap: 10px; }
+  .fs-reel-foot { flex-direction: column; align-items: stretch; }
+  .fs-reel-caps li { min-height: 3.4em; align-content: start; }
+  .fs-reel-nav { justify-content: flex-end; }
+  .fs-reel-n { margin-right: auto; }
+  .fs-live { border-width: 1.5px; width: 2.4%; }
+}
 
 /* Three products in one: the card family, with the purchase each replaces. */
 .fs-layers .card small { display: block; margin-top: auto; padding-top: 14px; font-size: var(--text-2); font-weight: 500; color: var(--brand-dark); }
@@ -4509,6 +4556,18 @@ dialog.shot-view[open] { display: flex; }
 .fs-stop.tall .fs-frame { width: min(100%, 292px); border-radius: var(--radius); border: 7px solid #0b1512; box-shadow: 0 0 0 1px rgba(15, 43, 42, .2); }
 .fs-stop.wide .fs-stop-copy { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); align-items: end; margin-bottom: clamp(28px, 4vw, 48px); }
 
+/* The I/I heat map is the second showpiece: its screen runs the width of the
+   measure on the deep band, and grows the last tenth as it scrolls in. */
+.fs-stop.wide.dark .fs-points li { border-top-color: var(--line-dark-strong); }
+.fs-stop.wide.dark .fs-points b { color: #fff; }
+.fs-stop.wide.dark .fs-points span { color: var(--on-dark-soft); }
+.fs-stop.wide.dark .fs-frame { border-color: rgba(255, 255, 255, .24); transform-origin: 50% 100%; }
+@media (hover: hover) { .fs-stop.wide.dark a.fs-frame:hover { border-color: #fff; } }
+.fs-stop.wide.dark :focus-visible { outline-color: #fff; }
+@supports (animation-timeline: view()) {
+  .fs-stop.wide .fs-frame { animation: fs-grow linear both; animation-timeline: view(); animation-range: entry 5% cover 42%; }
+  @keyframes fs-grow { from { scale: .9; } to { scale: 1; } }
+}
 /* The Pump Station Manager: the one showpiece. Its screen is pinned and
    keyed, with the wet well trace beside what it reads from it. */
 .fs-band .lede { color: rgba(255, 255, 255, .92); }
@@ -4589,7 +4648,11 @@ dialog.shot-view[open] { display: flex; }
 .fs-psm .hero-actions { margin-top: 0; }
 
 /* In, one record, out. */
-.fs-flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .95fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.fs-flow { --run: clamp(28px, 4vw, 56px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .95fr) minmax(0, 1fr); gap: var(--run); align-items: stretch; }
+/* readings run from one column to the next: a dashed line across each gap */
+.fs-flow > div { position: relative; }
+.fs-flow > div + div::before { content: ""; position: absolute; right: 100%; top: 50%; width: var(--run); height: 2px; margin-top: -1px; background: repeating-linear-gradient(90deg, var(--eds) 0 6px, transparent 6px 14px); background-size: 14px 2px; animation: fs-run .7s linear infinite; }
+@keyframes fs-run { to { background-position: 14px 0; } }
 .fs-flow > div { padding: 24px 26px 26px; border-radius: var(--radius); border: 1px solid transparent; background: var(--bg-alt); }
 .fs-flow > .mid { background: var(--brand-band); color: #fff; border-color: transparent; }
 .fs-flow h3 { display: flex; align-items: center; gap: 9px; font-size: var(--text-7); margin-bottom: 14px; }
@@ -4599,6 +4662,24 @@ dialog.shot-view[open] { display: flex; }
 .fs-flow li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; align-items: start; font-size: var(--text-4); line-height: var(--lh-snug); color: var(--ink-2); }
 .fs-flow li .icon { font-size: 16px; color: var(--brand); margin-top: 3px; }
 .fs-flow .mid li { color: rgba(255, 255, 255, .92); } .fs-flow .mid li .icon { color: #c9fff5; }
+/* What sets FlowSense apart: a ruled sheet of eight numbered cells, each a
+   link down to the section that shows it. The sheet's ground is the line
+   colour, seen through a 1 px gap. */
+.fs-apart-head { display: flex; align-items: end; justify-content: space-between; gap: 20px 40px; flex-wrap: wrap; max-width: none; }
+.fs-apart-head > div { display: grid; gap: 20px; max-width: 820px; }
+.fs-apart-head .link-arrow { margin-bottom: 6px; white-space: nowrap; }
+.fs-apart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0; padding: 1px 0; list-style: none; background: var(--border-strong); border-top: 2px solid var(--ink); }
+.fs-apart li { display: grid; background: #fff; }
+.fs-apart a { position: relative; display: grid; align-content: start; gap: 8px; padding: 22px var(--cell-x) 26px 0; color: inherit; transition: background-color .2s var(--ease); }
+.fs-apart li:not(:nth-child(4n + 1)) a { padding-left: var(--cell-x); }
+.fs-apart i { margin-bottom: 14px; font: 500 var(--text-3) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--brand); }
+.fs-apart b { font-family: var(--font-display); font-size: var(--text-8); font-weight: 620; line-height: var(--lh-tight); color: var(--ink); text-wrap: balance; }
+.fs-apart a > span:not(.go) { font-size: var(--text-4); line-height: var(--lh-read); color: var(--ink-2); text-wrap: pretty; }
+.fs-apart .go { position: absolute; top: 20px; right: var(--cell-x); font-size: 17px; color: var(--brand); transition: translate .3s var(--ease-out); }
+.fs-apart a:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .fs-apart a:hover { background: var(--foam); } .fs-apart a:hover .go { translate: 0 3px; } }
+@media (max-width: 980px) { .fs-apart { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fs-apart li:not(:nth-child(4n + 1)) a { padding-left: 0; } .fs-apart li:nth-child(even) a { padding-left: var(--cell-x); } }
+@media (max-width: 560px) { .fs-apart { grid-template-columns: 1fr; } .fs-apart li:nth-child(n) a { padding-left: 0; padding-right: 40px; } .fs-apart .go { right: 4px; } .fs-apart i { margin-bottom: 4px; } }
 .fs-flow-note { margin-top: 22px; max-width: 34em; font-size: var(--text-5); line-height: 1.55; color: var(--muted); }
 
 /* Standards, methods, assurance and the organisations EDS has measured for. */
@@ -4629,6 +4710,8 @@ dialog.shot-view[open] { display: flex; }
   .fs-stop .fs-media { order: 2; }
   .fs-stop-copy > div:last-child { order: 3; }
   .fs-stop.wide .fs-stop-copy { align-items: start; }
+  .fs-flow > div + div::before { right: auto; left: 50%; top: auto; bottom: 100%; width: 2px; height: var(--run); margin: 0 0 0 -1px; background: repeating-linear-gradient(180deg, var(--eds) 0 6px, transparent 6px 14px); background-size: 2px 14px; animation-name: fs-run-down; }
+  @keyframes fs-run-down { to { background-position: 0 14px; } }
   .fs-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fs-facts li:nth-child(3) { padding-left: 0; border-left: 0; }
   .fs-facts li:nth-child(n + 3) { padding-top: 20px; }
@@ -4641,11 +4724,11 @@ dialog.shot-view[open] { display: flex; }
   .fs-media.stack { padding: 0; display: grid; gap: 12px; }
   .fs-media.stack .over { position: static; width: 100%; }
   .fs-pin { font-size: var(--text-1); }
-  .fs-facts b { font-size: 1.9rem; }
+  .fs-facts b { font-size: 2.1rem; }
   .fs-facts { grid-template-columns: 1fr; }
-  .fs-facts li, .fs-facts li + li, .fs-facts li:nth-child(n + 3) { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr); align-items: baseline; column-gap: 14px; padding: 14px 0; border-left: 0; border-bottom: 1px solid var(--border); }
+  .fs-facts li, .fs-facts li + li, .fs-facts li:nth-child(n + 3) { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: baseline; column-gap: 14px; padding: 14px 0; border-left: 0; border-bottom: 1px solid var(--line-dark-strong); }
   .fs-facts li:last-child { border-bottom: 0; padding-bottom: 0; }
-  .fs-facts span { margin-top: 0; max-width: none; }
+  .fs-facts li > span { margin-top: 0; max-width: none; }
   .fs-assure { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
   .doc-list .card-icon { display: none; }
   .doc-list a { grid-template-columns: minmax(0, 1fr) auto; }
