@@ -3794,7 +3794,7 @@ export const flowsense = {
       ["key-round", "Tokens that only write", "A leaked token cannot read a stored value."],
     ],
     clientsHeading: "Since 1991, EDS has measured water and wastewater for",
-    clientsNote: "Logos are of organisations EDS has supplied, monitored or worked for since 1991. They are the trademarks of their owners and do not indicate use of FlowSense.",
+    clientsNote: "Logos are of organisations EDS has supplied, monitored or worked for since 1991.",
   },
   faq: [
     ["Who owns the data?", "You do. Export it in open formats, and if you cancel at renewal, all of it goes with you."],
