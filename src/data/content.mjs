@@ -3830,7 +3830,7 @@ export const about = {
   // the heading says Australian owned
   homeIntro: "Graham and Cynthia Harper founded EDS in Queensland in 1991. Today we make instruments, install and maintain them with our own crews, and deliver the data. One team answers for all of it.",
   // under the client marks on the about page (the FlowSense page has its own, which adds that the marks do not mean use of FlowSense)
-  clientsNote: "Logos are of organisations EDS has supplied, monitored or worked for since 1991. They are the trademarks of their owners.",
+  clientsNote: "Logos are of organisations EDS has supplied, monitored or worked for since 1991.",
   intro: [
     "Graham and Cynthia Harper founded Environmental Data Services (EDS) in Queensland in 1991. Today we're Australia's largest supplier of monitoring equipment to the water and wastewater industry, and still Australian owned.",
     "We also supply instruments and services to mining, manufacturing, power and processing. Our team covers every part of environmental monitoring, from the manhole to the final report.",
