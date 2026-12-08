@@ -3392,7 +3392,7 @@ const enquiryForm = (r, { heading = "", panel = false } = {}) => `
       ${botcheck}
       <div class="form-submit">
         <button class="btn btn-brand btn-lg" type="submit"><span>Send enquiry</span><i class="spin" aria-hidden="true"></i></button>
-        <p class="note">${icon("lock", false)}Goes straight to our team. <a href="${r}privacy.html">Privacy policy</a></p>
+        <p class="note">${icon("lock", false)}Goes straight to our team, with the pages you viewed on this visit. <a href="${r}privacy.html">Privacy policy</a></p>
       </div>
       <p class="form-error" role="alert" data-done="error" hidden>${icon("circle-alert", false)}<span>Your enquiry didn't go through. Please try again in a moment, or call <a href="${site.phoneHref}">${site.phone}</a>.</span></p>
     </div>

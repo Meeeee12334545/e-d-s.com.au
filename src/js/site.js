@@ -504,6 +504,9 @@
     if (data.get("Email")) body.set("replyto", data.get("Email"));
     if (data.get("subject")) body.set("Interested in", data.get("subject"));
     data.forEach((v, k) => { if (!UNSENT.has(k) && String(v).trim()) body.append(k, v); });
+    // What they looked at on this visit (track.js), so we know what they were reading.
+    const visit = form.matches(".enquiry") && window.EDS_VISIT?.summary();
+    if (visit) body.set("Their visit", visit);
     try {
       // AbortSignal.timeout is missing before Safari 16; there, send without a limit
       // rather than fail every time.

@@ -4,13 +4,14 @@ This website is run by EDS & DAUS Pty Ltd, the Australian company behind Environ
 1. The short version
 - The site sets no cookies and runs no advertising or social media trackers.
 - Nothing you type into a form is kept on the website. It's emailed to us.
+- When you send an enquiry, it tells us which pages you looked at on that visit.
 - We count visits with a code that changes every day, not with your IP address, which we never store.
 - We don't sell your information or pass it to anyone for their marketing.
 - You can browse without telling us who you are, and you can ring us instead of using a form.
 - You can ask us what we hold about you, and ask us to fix it or delete it.
 The rest of this page explains each of those in more detail.
 2. When you get in touch
-The enquiry form asks for your name, your email address and what you'd like to talk about. Your organisation and phone number are optional, and you can tell us whether you'd rather an email or a call back. If you've built a quote list, the products and quantities on it go with your enquiry. The “Register for updates” box in the footer asks only for your email address.
+The enquiry form asks for your name, your email address and what you'd like to talk about. Your organisation and phone number are optional, and you can tell us whether you'd rather an email or a call back. If you've built a quote list, the products and quantities on it go with your enquiry. So does a list of what you looked at on this visit: the pages you opened, how long you spent on each, and the links, buttons and options you clicked, with the time of each. It covers only the browser tab you sent the enquiry from, since you opened it, and never includes anything you typed into a form. It helps us understand what you were reading so we can answer properly. The footer sign-up doesn't send it. The “Register for updates” box in the footer asks only for your email address.
 When you press send, the page passes your message to Web3Forms, a form delivery service, which emails it to us at eds@e-d-s.com.au. Nothing you type is saved on this website. Web3Forms says it doesn't store submissions either: it forwards each one to us and clears its server logs every two months. Its servers are in the United States.
 We use what you send us to reply, to quote or arrange the work you asked about, or to send you the updates you signed up for. We won't add you to a mailing list you didn't ask for.
 If you register for updates, we'll email you now and then about EDS projects, equipment and servicing. Tell us at any time if you'd rather not get them and we'll take you off the list.
@@ -30,9 +31,10 @@ Before your address is dropped, the server uses it for two quick lookups. It ask
 Visits from bots and crawlers are filtered out, and nothing is recorded when a browser is being driven by automated testing tools.
 4. Cookies, and what your browser remembers
 This website sets no cookies. There's no cookie banner because there's nothing to ask you about.
-A few features keep small notes in your own browser's storage so they're there when you come back. These never leave your device, and we can't see them:
+A few features keep small notes in your own browser's storage so they're there when you come back. We can't see them, and they leave your device only in an enquiry you choose to send:
 - Your quote list: the products and quantities you've added, until you clear it.
 - The instruments you're comparing, for the length of your visit.
+- The list of pages you've looked at and what you clicked, for the browser tab you're in. It's cleared when you close the tab, and goes to us only with an enquiry.
 - Whether you prefer the instrument finder as a grid or a table.
 - Your last few site searches, so they're easy to repeat.
 You can clear all of these at any time by clearing your browser's site data for e-d-s.com.au.
@@ -60,6 +62,6 @@ Everything between your browser and this site, and between your browser and our 
 9. Other sites and systems
 This policy covers www.e-d-s.com.au only. It doesn't cover EDS FlowSense, our customer data platform at edsflowsense.au, or DetectData, Detectronic's portal for its instruments. Those have their own sign-ins. If you'd like to know how FlowSense handles your data, ask us. The site also links to manufacturers' and other organisations' websites, and each has its own privacy policy.
 10. Changes to this policy
-When the site changes in a way that matters to your privacy, we'll update this page and the date at the top. This version is dated 23 October 2026.
+When the site changes in a way that matters to your privacy, we'll update this page and the date at the top. This version is dated 8 December 2026.
 11. How to contact us
 Environmental Data Services (EDS & DAUS Pty Ltd), 13/20-22 Ellerslie Road, Meadowbrook QLD 4131, Australia. Email eds@e-d-s.com.au or ring 1300 721 683, Monday to Friday, 7:30am to 4:30pm.

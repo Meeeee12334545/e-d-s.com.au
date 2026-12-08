@@ -1,17 +1,93 @@
-// Visit counting for the admin dashboard (server/). No cookies, and nothing
-// is stored on the visitor's device. Reports page views, time on screen,
-// scroll depth, and each thing a visitor does: every link and button they
-// click (named by its words and where on the page it is), downloads, email
-// and phone clicks, links to other sites, what they type into site search,
-// options they pick in forms (never what they type) and form submissions.
+// Visit counting for the admin dashboard (server/). No cookies. Reports page
+// views, time on screen, scroll depth, and each thing a visitor does: every
+// link and button they click (named by its words and where on the page it
+// is), downloads, email and phone clicks, links to other sites, what they type
+// into site search, options they pick in forms (never what they type) and
+// form submissions.
+// The same steps are also kept in this tab's sessionStorage as the visit's
+// trail, which goes with an enquiry (site.js) so the email says what the
+// person looked at. It leaves the device only that way, and is gone when the
+// tab closes.
 (() => {
   const me = document.currentScript;
-  if (!me || location.protocol === "file:" || navigator.webdriver) return;
-  try { if (localStorage.getItem("eds-analytics-ignore")) return; } catch {}
+  if (!me || location.protocol === "file:") return;
+  // Staff browsers and automated tests aren't counted, but still keep a trail.
+  let quiet = !!navigator.webdriver;
+  try { if (localStorage.getItem("eds-analytics-ignore")) quiet = true; } catch {}
   const endpoint = me.dataset.endpoint || new URL("../../api/collect", me.src).href;
+
+  /* ---- the visit's trail, for the enquiry email ---- */
+  const TRAIL = "eds-visit", MAX = 80;
+  const load = () => { try { return JSON.parse(sessionStorage.getItem(TRAIL)) || null; } catch { return null; } };
+  const save = (v) => { try { sessionStorage.setItem(TRAIL, JSON.stringify(v)); } catch {} };
+  const remember = (data) => {
+    const v = load() || { start: Date.now(), steps: [] };
+    const { type, pid, title, status, label, target, area, item } = data;
+    const step = { t: Date.now(), type, pid, title, status, label, target, area, item };
+    if (type === "pageview") {
+      step.path = location.pathname.replace(/index\.html$/, "") + location.search;
+      let ref;
+      try { ref = new URL(data.referrer); } catch {}
+      if (ref && ref.host !== location.host) step.referrer = ref.host.replace(/^www\./, "");
+      const q = new URLSearchParams(location.search);
+      step.source = q.get("utm_source") || undefined;
+      step.campaign = q.get("utm_campaign") || undefined;
+    }
+    if (v.steps.length >= MAX) v.steps.splice(1, 1); // keep where they came in
+    v.steps.push(step);
+    save(v);
+  };
+  // Time on the page and scroll depth go onto its own step.
+  const rememberTime = (pid, engaged, scroll) => {
+    const v = load();
+    const step = v?.steps.findLast?.((s) => s.pid === pid) || v?.steps.filter((s) => s.pid === pid).pop();
+    if (!step) return;
+    Object.assign(step, { engaged, scroll });
+    save(v);
+  };
+  const clock = (t) => new Date(t).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" });
+  const span = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}`; };
+  const quote = (s) => (s ? `“${s}”` : "");
+  const line = (s) => {
+    const where = s.area && s.area !== "Page" ? ` (${s.area}${s.item ? `, ${s.item}` : ""})` : s.item ? ` (${s.item})` : "";
+    switch (s.type) {
+      case "pageview": {
+        const extra = [s.status === 404 ? "page not found" : "", s.engaged ? span(s.engaged) : "", s.scroll ? `read ${s.scroll}%` : ""].filter(Boolean).join(", ");
+        return `Viewed ${(s.title || s.path).replace(/ \| EDS$/, "")} – ${s.path}${extra ? ` (${extra})` : ""}`;
+      }
+      case "link": return `Clicked ${quote(s.label)}${where}`;
+      case "button": return `Pressed ${quote(s.label)}${where}`;
+      case "toggle": return `${s.target === "open" ? "Opened" : "Closed"} ${quote(s.label)}${where}`;
+      case "tab": return `Picked the ${quote(s.label)} tab${where}`;
+      case "download": return `Downloaded ${quote(s.label)} – ${s.target}`;
+      case "contact": return `Clicked ${s.target.replace(/^(mailto|tel):/i, "")}`;
+      case "outbound": return `Went to ${s.target}${s.label ? ` via ${quote(s.label)}` : ""}`;
+      case "search": return `Searched for ${quote(s.label)}${where}`;
+      case "choice": return `Chose ${quote(s.label)}${s.item ? ` for ${s.item}` : ""}`;
+      case "form": return `Sent the ${s.label}`;
+      default: return s.label || s.type;
+    }
+  };
+  // Plain text for the email: when and how they came, then each step.
+  const summary = () => {
+    const v = load();
+    if (!v?.steps.length) return "";
+    const first = v.steps[0];
+    const from = first.source ? `, from ${first.source}` : first.referrer ? `, from ${first.referrer}` : ", typed in or bookmarked";
+    const head = `Visit started ${clock(v.start)}${from}${first.campaign ? ` (campaign “${first.campaign}”)` : ""}. Times are the visitor's own.`;
+    const lines = v.steps.map((s) => `${clock(s.t)}  ${line(s)}`);
+    let text = [head, ...lines].join("\n");
+    // Web3Forms takes plenty, but an email should stay readable.
+    while (text.length > 6000 && lines.length > 2) { lines.splice(1, 1); text = [head, "…", ...lines].join("\n"); }
+    return text;
+  };
+  window.EDS_VISIT = { summary };
 
   // text/plain keeps the request "simple", so it works across origins too
   const send = (data) => {
+    if (data.type === "engagement") rememberTime(data.pid, data.engaged, data.scroll);
+    else remember(data);
+    if (quiet) return;
     const body = JSON.stringify({ ...data, url: location.href });
     if (!navigator.sendBeacon?.(endpoint, body)) fetch(endpoint, { method: "POST", body, keepalive: true, mode: "no-cors" }).catch(() => {});
   };
