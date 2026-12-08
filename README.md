@@ -89,14 +89,18 @@ The rest is outside the code, and it does more for EDS's place in search than an
 
 ## Analytics dashboard
 
-Sign in at `/admin` to see visitors, visits, page views, bounce rate and time on
-page for any period against the period before, plus top pages, entry pages,
+Sign in at `/admin`. It opens with "At a glance", the period in a few plain
+sentences, then tiles (people, visits, got in touch, downloaded, pages viewed,
+time on a page, left after one page, clicks) against the period before, and
+"Worth following up": organisations on their own network, those that got in
+touch or downloaded first, each with a button that narrows "Every visit" to them
+(`/admin/api/visits?org=`). Below are top pages, entry pages,
 sources and campaigns (`utm_*` tags), locations (Australian states from the time
 zone), devices, document downloads, email and phone clicks, form submissions,
 links to other sites and pages not found. "What people clicked" lists every link,
 button, menu, tab and question clicked, named by the words on it, what it belonged
 to (a product, say) and where on the page it was (the header, the footer, a section
-by its heading), plus searches and the options picked in forms. "Visitor activity"
+by its heading), plus searches and the options picked in forms. "Every visit"
 shows each visit in the period with every step in order, labelled in plain words
 ("Clicked the button “Add to quote” for Hach FL900"). Nothing typed into a form is
 recorded. Everything exports to CSV, with an `action` column in plain words. A
