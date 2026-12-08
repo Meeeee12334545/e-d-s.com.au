@@ -1709,7 +1709,12 @@ const bandLabel = (name, link) => `<div class="wrap"><div class="hm-label"><span
 // lights (christmas.js). Out of season all of it stays hidden (site.css).
 const xmClosure = site.openingHours.closures.find((c) => c.name === site.christmas.closure);
 const christmasCheck = `(function(){var d=new Intl.DateTimeFormat("en-CA",{timeZone:"${site.openingHours.timeZone}"}).format(new Date());if(d>="${site.christmas.from}"&&d<="${site.christmas.to}")document.documentElement.classList.add("xmas")})();`;
-const xmDay = (ds) => new Date(`${ds}T00:00:00Z`).toLocaleDateString("en-AU", { day: "numeric", month: "long", timeZone: "UTC" }).replace(" ", "&nbsp;");
+// "18th&nbsp;December": the day with its ordinal (1st, 2nd, 3rd, 4th, 11th…).
+const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const xmDay = (ds) => {
+  const d = new Date(`${ds}T00:00:00Z`);
+  return `${ordinal(d.getUTCDate())}&nbsp;${d.toLocaleDateString("en-AU", { month: "long", timeZone: "UTC" })}`;
+};
 const xmBud = `<svg class="xm-bud" aria-hidden="true" focusable="false"><use href="#xm-bud"/></svg>`;
 const xmNote = () => `<div class="wrap xm-wrap"><p class="xm-note"><svg class="xm-sprite" aria-hidden="true" focusable="false">${christmasBud()}</svg>${christmasMark()}<span><b>Merry Christmas from all of us at EDS.</b> We’re closed from ${xmDay(xmClosure.from)} and back on ${xmDay(xmClosure.reopens)}.</span></p></div>`;
 const homeBody = (r) => {
