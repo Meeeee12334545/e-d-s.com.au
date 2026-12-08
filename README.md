@@ -79,7 +79,7 @@ The rest is outside the code, and it does more for EDS's place in search than an
 | `tools/fonts.py` | Makes the heading font, `src/assets/fonts/saira-semiexpanded-latin.woff2`, from Saira's variable font in `node_modules` (semi-expanded width, weights 400 to 700). Needs Python with fontTools and brotli. |
 | `tools/indexnow.mjs` | Tells IndexNow which pages a publish changed, once GitHub Pages serves them (run by the publish workflow). |
 | `tools/perf_check.py` | Scrolls the main pages with Chrome's own wheel gesture and counts dropped frames, then hovers and sweeps the home page city and counts compositor layers (Python Playwright). Run it before and after a change to the city or the stylesheet. |
-| `src/js/track.js` | Counts visits and records each click, search and form choice for the analytics dashboard. No cookies. |
+| `src/js/track.js` | Counts visits and records each click, search and form choice for the analytics dashboard. No cookies. Also keeps the visit's trail in the tab's sessionStorage, which site.js adds to an enquiry as "Their visit". |
 | `server/index.mjs` | The site server: serves `dist/`, takes visits at `/api/collect`, hosts `/admin`. |
 | `server/store.mjs` | The SQLite database (`data/analytics.db`) and the dashboard's queries. |
 | `server/collect.mjs` | Checks each visit, filters bots, works out source, device and location. |
