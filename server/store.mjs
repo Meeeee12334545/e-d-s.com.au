@@ -165,7 +165,11 @@ export function openStore(dir) {
       avg(engaged) FILTER (WHERE status IS NULL) avgTime FROM events WHERE ${PV} AND hour <= ?`).get(from, to, hours);
     const b = st(`SELECT count(*) visits, sum(n = 1) bounces FROM (SELECT count(*) n FROM events WHERE ${PV} AND hour <= ? GROUP BY session)`).get(from, to, hours);
     const c = st(`SELECT count(*) n FROM events WHERE ${CLICK} AND day BETWEEN ? AND ? AND hour <= ?`).get(from, to, hours);
+    // visits that ended in someone getting in touch, and visits with a download
+    const g = st(`SELECT count(DISTINCT session) FILTER (WHERE type IN ('form', 'contact')) contacted, count(DISTINCT session) FILTER (WHERE type = 'download') downloaded
+      FROM events WHERE type IN ('form', 'contact', 'download') AND day BETWEEN ? AND ? AND hour <= ?`).get(from, to, hours);
     return {
+      contacted: g.contacted, downloaded: g.downloaded,
       visitors: a.visitors, visits: a.visits, pageviews: a.pageviews,
       perVisit: a.visits ? a.pageviews / a.visits : null,
       bounceRate: b.visits ? b.bounces / b.visits : null,
@@ -181,6 +185,8 @@ export function openStore(dir) {
     const bounce = new Map(st(`SELECT k, count(*) visits, sum(n = 1) bounces FROM
       (SELECT min(${k}) k, count(*) n FROM events WHERE ${PV} GROUP BY session) GROUP BY k`).all(from, to).map((r) => [String(r.k), r]));
     const clicks = new Map(st(`SELECT ${k} k, count(*) n FROM events WHERE ${CLICK} AND day BETWEEN ? AND ? GROUP BY k`).all(from, to).map((r) => [String(r.k), r.n]));
+    const goals = new Map(st(`SELECT ${k} k, count(DISTINCT session) FILTER (WHERE type IN ('form', 'contact')) contacted, count(DISTINCT session) FILTER (WHERE type = 'download') downloaded
+      FROM events WHERE type IN ('form', 'contact', 'download') AND day BETWEEN ? AND ? GROUP BY k`).all(from, to).map((r) => [String(r.k), r]));
     const now = local(Date.now());
     return buckets(from, to, unit).map((key) => {
       // hours that have not happened yet are left empty rather than drawn as zero
@@ -193,6 +199,8 @@ export function openStore(dir) {
         bounceRate: b?.visits ? b.bounces / b.visits : null,
         avgTime: r.avgTime,
         clicks: clicks.get(key) || 0,
+        contacted: goals.get(key)?.contacted || 0,
+        downloaded: goals.get(key)?.downloaded || 0,
       };
     });
   }
@@ -203,6 +211,18 @@ export function openStore(dir) {
   const clicks = (type, from, to) =>
     st(`SELECT target, max(label) label, count(*) count, count(DISTINCT visitor) visitors, ${ON_PAGE}
       FROM events WHERE type = ? AND day BETWEEN ? AND ? GROUP BY target ORDER BY count DESC LIMIT 100`).all(type, from, to);
+
+  // Organisations worth a call: each named organisation's visits in the
+  // period, how many ended in an enquiry or a download, and what they read most.
+  const leadsSt = st(`WITH s AS (SELECT session, max(org) org FROM events WHERE type = 'pageview' AND org_kind = 'organisation' AND day BETWEEN ? AND ? GROUP BY session)
+    SELECT s.org name, count(DISTINCT s.session) visits, count(DISTINCT e.session) FILTER (WHERE e.type IN ('form', 'contact')) contacted,
+      count(DISTINCT e.session) FILTER (WHERE e.type = 'download') downloaded, count(*) FILTER (WHERE e.type = 'pageview') views,
+      sum(e.engaged) FILTER (WHERE e.type = 'pageview') reading, max(e.ts) last
+    FROM s JOIN events e ON e.session = s.session GROUP BY s.org
+    ORDER BY contacted DESC, downloaded DESC, visits DESC, views DESC LIMIT 50`);
+  const leadPagesSt = st(`SELECT max(title) title, path, count(*) n FROM events WHERE type = 'pageview' AND status IS NULL AND org = ? AND org_kind = 'organisation'
+    AND day BETWEEN ? AND ? GROUP BY path ORDER BY n DESC, max(engaged) DESC LIMIT 3`);
+  const leads = (from, to) => leadsSt.all(from, to).map((r, i) => ({ ...r, pages: i < 20 ? leadPagesSt.all(r.name, from, to) : [] }));
 
   function stats(q) {
     const r = resolveRange(q);
@@ -221,6 +241,7 @@ export function openStore(dir) {
       sources: top(`SELECT coalesce(source, 'Direct') name, count(*) visits FROM events WHERE ${PV} AND entry = 1 GROUP BY name ORDER BY visits DESC`, from, to),
       campaigns: top(`SELECT campaign name, max(source) source, max(medium) medium, count(*) visits FROM events
         WHERE ${PV} AND entry = 1 AND campaign IS NOT NULL GROUP BY campaign ORDER BY visits DESC`, from, to),
+      leads: leads(from, to),
       orgs: top(`SELECT org name, count(DISTINCT visitor) visitors, count(DISTINCT session) visits, count(*) views, max(ts) last
         FROM events WHERE ${PV} AND org_kind = 'organisation' GROUP BY org ORDER BY visitors DESC, views DESC`, from, to),
       providers: top(`SELECT org name, count(DISTINCT visitor) visitors FROM events WHERE ${PV} AND org_kind IN ('provider', 'hosting')
@@ -267,15 +288,19 @@ export function openStore(dir) {
   };
   function visits(q) {
     const { from, to } = resolveRange(q);
-    const having = SHOW[q.show] ?? "";
+    // one organisation's visits only, when `org` names it
+    const org = typeof q.org === "string" && q.org ? q.org.slice(0, 200) : null;
+    const having = [SHOW[q.show]?.replace(/^HAVING /, ""), org && "max(org = ? AND org_kind = 'organisation') = 1"].filter(Boolean).join(" AND ");
+    const hv = having ? `HAVING ${having}` : "";
+    const args = org ? [org] : [];
     const limit = Math.max(1, Math.min(100, parseInt(q.limit, 10) || 20));
     const offset = Math.max(0, parseInt(q.offset, 10) || 0);
-    const total = st(`SELECT count(*) n FROM (SELECT session FROM events WHERE day BETWEEN ? AND ? GROUP BY session ${having})`).get(from, to).n;
-    const sessions = st(`SELECT session FROM events WHERE day BETWEEN ? AND ? GROUP BY session ${having}
-      ORDER BY max(ts) DESC LIMIT ? OFFSET ?`).all(from, to, limit, offset).map((r) => r.session);
+    const total = st(`SELECT count(*) n FROM (SELECT session FROM events WHERE day BETWEEN ? AND ? GROUP BY session ${hv})`).get(from, to, ...args).n;
+    const sessions = st(`SELECT session FROM events WHERE day BETWEEN ? AND ? GROUP BY session ${hv}
+      ORDER BY max(ts) DESC LIMIT ? OFFSET ?`).all(from, to, ...args, limit, offset).map((r) => r.session);
     const counts = st(`SELECT count(*) "all", coalesce(sum(o), 0) orgs, coalesce(sum(t), 0) contacted, coalesce(sum(d), 0) downloaded, coalesce(sum(c), 0) clicked
       FROM (SELECT max(org_kind = 'organisation') o, max(type IN ('contact', 'form')) t, max(type = 'download') d, max(${CLICK}) c
-        FROM events WHERE day BETWEEN ? AND ? GROUP BY session)`).get(from, to);
+        FROM events WHERE day BETWEEN ? AND ? GROUP BY session ${org ? "HAVING max(org = ? AND org_kind = 'organisation') = 1" : ""})`).get(from, to, ...args);
     const rows = st(`SELECT session, visitor, ts, type, path, title, status, source, referrer, medium, campaign, device, browser, os, region, country, city, org, org_kind,
       target, label, item, area, engaged, scroll FROM events WHERE session IN (SELECT value FROM json_each(?)) ORDER BY ts, id`).all(JSON.stringify(sessions));
     // the same visitor's earlier visits that day (the daily hash cannot see further back)

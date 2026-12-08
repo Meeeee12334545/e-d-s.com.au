@@ -51,7 +51,7 @@ const redirect = (res, to, extra = {}) => { res.writeHead(303, { ...HEADERS, Loc
 /* ---- icons: Lucide, read from the same package the site build uses ---- */
 const ICONS = ["log-out", "download", "monitor", "smartphone", "tablet", "file-down", "mail", "phone", "external-link", "send", "triangle-alert", "file-text", "info", "users", "chevron-right",
   "mouse-pointer-click", "link", "search", "list-checks", "panels-top-left", "chevrons-up-down", "hash", "clock", "route", "building-2",
-  "circle-play", "upload", "copy", "refresh-cw", "pencil", "trash-2", "plus"];
+  "circle-play", "upload", "copy", "refresh-cw", "pencil", "trash-2", "plus", "sparkles", "phone-call", "trending-up", "trending-down", "eye", "compass"];
 const sprite = `<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">${ICONS.map((name) => {
   const file = path.join(HERE, "../node_modules/lucide-static/icons", `${name}.svg`);
   const inner = existsSync(file) ? readFileSync(file, "utf8").replace(/^[\s\S]*?<svg[\s\S]*?>/, "").replace(/<\/svg>\s*$/, "").replace(/\s*\n\s*/g, "") : "";
@@ -127,7 +127,20 @@ const dashboard = () => page("Site analytics | EDS admin", `
     <a class="btn btn-quiet btn-small push" id="export" href="/admin/api/export.csv">${icon("download")}<span>Export CSV</span></a>
   </div>
 
-  <section class="kpis" id="kpis" aria-label="Totals for the period"></section>
+  <section class="card glance" aria-labelledby="glance-title">
+    <h2 id="glance-title">At a glance</h2>
+    <ul class="glance-list" id="glance"></ul>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Totals for the period. Pick one to chart it."></section>
+
+  <section class="card leads-card" aria-labelledby="leads-title">
+    <div class="card-head">
+      <div><h2 id="leads-title">Worth following up</h2><p class="sub">Organisations that visited from their own network, with those that got in touch or downloaded something first.</p></div>
+    </div>
+    <ol class="leads" id="leads"></ol>
+    <button class="more" type="button" id="leads-more" hidden></button>
+  </section>
 
   <section class="card chart-card" aria-labelledby="chart-title">
     <div class="card-head">
@@ -140,19 +153,13 @@ const dashboard = () => page("Site analytics | EDS admin", `
 
   <section class="card visits-card" aria-labelledby="visits-title">
     <div class="card-head">
-      <div><h2 id="visits-title">Who visited and what they did</h2><p class="sub">Every visit in the period: who it was, how interested they were, and what they did. Open a visit for everything known about it, page by page.</p></div>
+      <div><h2 id="visits-title">Every visit</h2><p class="sub">Newest first: who it was, how interested they seemed and what they did. Open one to follow it page by page.</p></div>
       <div class="seg" id="visit-filter" role="group" aria-label="Which visits to show">
-        ${[["all", "All visits"], ["orgs", "Organisations"], ["contacted", "Got in touch"], ["downloaded", "Downloaded"], ["clicked", "Clicked something"]]
+        ${[["all", "All"], ["contacted", "Got in touch"], ["downloaded", "Downloaded"], ["orgs", "Named organisations"], ["clicked", "Clicked something"]]
           .map(([v, l], i) => `<button type="button" data-show="${v}" aria-pressed="${!i}">${l} <span class="n"></span></button>`).join("")}
       </div>
     </div>
-    <div class="key-row" aria-label="What the action labels mean">
-      <span class="ev-tag t-page">${icon("file-text")}Page view</span>
-      <span class="ev-tag t-click">${icon("mouse-pointer-click")}Click</span>
-      <span class="ev-tag t-search">${icon("search")}Search or choice</span>
-      <span class="ev-tag t-goal">${icon("send")}Enquiry or download</span>
-      <span class="ev-tag t-leave">${icon("external-link")}Left the site</span>
-    </div>
+    <p class="visit-org" id="visit-org" hidden>${icon("building-2")}<span>Only visits from <b id="visit-org-name"></b></span><button class="btn btn-quiet btn-small" type="button" id="visit-org-clear">Show everyone</button></p>
     <p class="visit-count" id="visit-count" aria-live="polite"></p>
     <ol class="visits" id="visits"></ol>
     <button class="more" type="button" id="visits-more" hidden>Show more visits</button>
@@ -172,10 +179,10 @@ const dashboard = () => page("Site analytics | EDS admin", `
     <ul>
       <li><b>No cookies.</b> Visitors are counted with a hash of their IP address and browser that is reset every day. IP addresses are never stored, so a person who comes back tomorrow counts as a new visitor.</li>
       <li><b>Organisations</b> are whoever holds the visitor's network in the public internet registries, so they name a business, council or university only when it has its own network. People at home, on a phone or at a business that just buys internet show under their internet provider; cloud networks are usually VPNs, iCloud Private Relay or bots that got through.</li>
-      <li><b>A visit</b> ends after 30 minutes with no activity. <b>Bounce rate</b> is the share of visits that saw one page. <b>Time on page</b> counts only the time the page was on screen.</li>
+      <li><b>A visit</b> ends after 30 minutes with no activity. <b>Left after one page</b> (often called bounce rate) is the share of visits that saw one page. <b>Time on page</b> counts only the time the page was on screen.</li>
       <li><b>Clicks</b> are every link, button, menu, tab and question a visitor clicked, named by the words on it, with what it belonged to (a product, say) and where on the page it was: the header, the footer, or a section by its heading. <b>Searches</b> are the words typed into site search or the instrument finder. <b>Choices</b> are options picked in a form, such as the enquiry topic; nothing typed into a form is recorded.</li>
       <li><b>Interest</b> sums up each visit. <b>Got in touch</b>: sent a form, or clicked the phone number or an email address. <b>Strong interest</b>: downloaded something, searched, read 3 or more pages or spent 2 minutes or more reading. <b>Browsing</b>: opened more than one page, clicked something, read for 30 seconds or stayed a minute or more. <b>Quick look</b>: one page, under 30 seconds of reading, no clicks.</li>
-      <li><b>Form submissions</b> are counted when someone presses send on a complete form.</li>
+      <li><b>Form submissions</b> are counted when someone presses send on a complete form. Each enquiry email also lists the pages the person viewed on that visit, so you can match an enquiry to the visit here.</li>
       <li><b>Locations</b> in Australia come from the visitor's time zone, so Sydney and Canberra share one row. Cities are approximate, from <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>, and on mobile networks can be hundreds of kilometres out. Bots and crawlers are left out. Times are in ${TZ.replace("_", " ")} time.</li>
       <li><label class="check"><input type="checkbox" id="ignore"> Don't count my own visits from this browser</label></li>
     </ul>

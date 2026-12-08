@@ -38,20 +38,24 @@
   const dur = (ms) => {
     if (ms == null) return "–";
     const t = Math.round(ms / 1000);
+    if (t >= 3600) return `${Math.floor(t / 3600)}h ${String(Math.round((t % 3600) / 60)).padStart(2, "0")}m`;
     return t < 60 ? `${t}s` : `${Math.floor(t / 60)}m ${String(t % 60).padStart(2, "0")}s`;
   };
   const pct = (v) => (v == null ? "–" : `${Math.round(v * 100)}%`);
-  const dec = (v) => (v == null ? "–" : v.toFixed(1));
 
+  // The tiles, in plain words, each with a line on what it counts.
   const METRICS = {
-    visitors: { label: "Visitors", fmt: num, good: 1 },
-    visits: { label: "Visits", fmt: num, good: 1 },
-    pageviews: { label: "Page views", fmt: num, good: 1 },
-    perVisit: { label: "Pages per visit", fmt: dec, good: 1 },
-    bounceRate: { label: "Bounce rate", fmt: pct, good: -1, points: true },
-    avgTime: { label: "Time on page", fmt: dur, good: 1 },
-    clicks: { label: "Clicks", fmt: num, good: 1 },
+    visitors: { label: "People", hint: "Different people, counted afresh each day", fmt: num, good: 1 },
+    visits: { label: "Visits", hint: "Times someone came to the site", fmt: num, good: 1 },
+    contacted: { label: "Got in touch", hint: "Visits that sent a form, rang or emailed", fmt: num, good: 1 },
+    downloaded: { label: "Downloaded", hint: "Visits that took a datasheet or document", fmt: num, good: 1 },
+    pageviews: { label: "Pages viewed", hint: "Every page opened", fmt: num, good: 1 },
+    avgTime: { label: "Time on a page", hint: "Average time a page was on screen", fmt: dur, good: 1 },
+    bounceRate: { label: "Left after one page", hint: "Share of visits that opened only one page", fmt: pct, good: -1, points: true },
+    clicks: { label: "Clicks", hint: "Links, buttons, menus and tabs", fmt: num, good: 1 },
   };
+  // what each period is compared with, in words
+  const BEFORE = { today: "yesterday up to this time", "7d": "the 7 days before", "30d": "the 30 days before", "90d": "the 90 days before", "12m": "the 12 months before", custom: "the same number of days before" };
 
   // Bucket keys are calendar dates in the site's time zone, so format them as UTC.
   const utc = (key) => new Date(Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, key.length > 7 ? +key.slice(8, 10) : 1));
@@ -100,7 +104,7 @@
   function render() {
     const { range, totals, prev } = state.data;
     for (const b of $("#ranges").children) b.setAttribute("aria-pressed", String(b.dataset.range === range.range));
-    $("#period").textContent = `${period(range.from, range.to)}, compared with ${period(range.prevFrom, range.prevTo)}`;
+    $("#period").textContent = `${period(range.from, range.to)}. Changes are against ${BEFORE[range.range]} (${period(range.prevFrom, range.prevTo)}).`;
     const custom = $("#custom");
     custom.elements.from.max = custom.elements.to.max = range.today;
     let notice = $("#notice");
@@ -108,7 +112,9 @@
       if (!notice) { notice = h("p", "notice"); notice.id = "notice"; $("#kpis").before(notice); }
       notice.textContent = "No visits recorded in this period yet. They appear here as soon as someone opens a page on the site.";
     } else notice?.remove();
+    renderGlance();
     renderKpis();
+    renderLeads();
     renderChart();
     renderCards();
   }
@@ -116,13 +122,13 @@
   /* ---- tiles ---- */
   function delta(cur, old, m) {
     const el = h("span", "delta flat");
-    if (cur == null || old == null) { el.textContent = "No earlier data"; return el; }
-    if (!m.points && old === 0) { el.textContent = cur > 0 ? "New this period" : "No change"; return el; }
+    if (cur == null || old == null) { el.textContent = "Nothing to compare with"; return el; }
+    if (!m.points && old === 0) { el.textContent = cur > 0 ? "None before" : "Same as before"; return el; }
     const r = Math.round(m.points ? (cur - old) * 100 : ((cur - old) / old) * 100);
-    if (r === 0) { el.textContent = "No change"; return el; }
+    if (r === 0) { el.textContent = "Same as before"; return el; }
     el.className = `delta ${r * m.good > 0 ? "good" : "bad"}`;
-    el.textContent = `${r > 0 ? "▲" : "▼"} ${Math.abs(r)}${m.points ? " pts" : "%"}`;
-    el.append(h("span", "sr", ` ${r > 0 ? "up" : "down"} on the previous period`));
+    el.append(icon(r > 0 ? "trending-up" : "trending-down"), `${r > 0 ? "Up" : "Down"} ${Math.abs(r)}${m.points ? (Math.abs(r) === 1 ? " point" : " points") : "%"}`);
+    el.title = `Was ${m.fmt(old)} in ${BEFORE[state.data.range.range]}`;
     return el;
   }
   function renderKpis() {
@@ -133,7 +139,7 @@
       const b = h("button", "kpi");
       b.type = "button";
       b.setAttribute("aria-pressed", String(key === state.metric));
-      b.append(h("span", "kpi-label", m.label), h("span", "kpi-value", m.fmt(totals[key])), delta(totals[key], prev[key], m));
+      b.append(h("span", "kpi-label", m.label), h("span", "kpi-value", m.fmt(totals[key])), delta(totals[key], prev[key], m), h("span", "kpi-hint", m.hint));
       b.addEventListener("click", () => { state.metric = key; renderKpis(); renderChart(); });
       box.append(b);
     }
@@ -146,7 +152,7 @@
     if (metric === "avgTime") step = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].map((x) => x * 1000).find((x) => x >= target) || 3600e3;
     else if (metric === "bounceRate") step = [0.05, 0.1, 0.2, 0.25].find((x) => x >= target) || 0.25;
     else {
-      const min = metric === "perVisit" ? 0.5 : 1;
+      const min = 1;
       const p = 10 ** Math.floor(Math.log10(Math.max(target, min)));
       step = [1, 2, 5, 10].map((x) => x * p).find((x) => x >= target && x >= min);
     }
@@ -156,7 +162,6 @@
   const tickFmt = {
     avgTime: (ms) => { const t = ms / 1000; return t < 60 ? `${t}s` : t % 60 ? `${Math.floor(t / 60)}m ${t % 60}s` : `${t / 60}m`; },
     bounceRate: (v) => `${Math.round(v * 100)}%`,
-    perVisit: (v) => String(v),
   };
   const UNIT = { hour: "Hour", day: "Day", month: "Month" };
 
@@ -281,6 +286,79 @@
     return wrap;
   }
 
+  // "Sewer Flow Monitoring | EDS" is the page "Sewer Flow Monitoring".
+  const pageName = (st) => (st.path === "/" ? "Home" : (st.title || "").split(" | ")[0] || st.path);
+  const plural = (n, one, many = `${one}s`) => `${nf.format(n)} ${n === 1 ? one : many}`;
+
+  /* ---- at a glance: the period in a few plain sentences ---- */
+  const share = (n, of) => (of ? `${Math.round((n / of) * 100)}%` : "");
+  const change = (cur, old) => {
+    if (!old) return "";
+    const r = Math.round(((cur - old) / old) * 100);
+    return r === 0 ? `, the same as ${BEFORE[state.data.range.range]}` : `, ${r > 0 ? "up" : "down"} ${Math.abs(r)}% on ${BEFORE[state.data.range.range]}`;
+  };
+  function renderGlance() {
+    const d = state.data, t = d.totals, p = d.prev;
+    const box = $("#glance");
+    box.textContent = "";
+    const say = (ic, ...parts) => {
+      const li = h("li");
+      const text = h("p");
+      text.append(...parts.flat().filter((x) => x != null && x !== ""));
+      li.append(icon(ic), text);
+      box.append(li);
+    };
+    const b = (v) => h("b", null, v);
+    if (!t.visits) return say("info", "No visits recorded in this period yet.");
+    say("users", b(plural(t.visitors, "person", "people")), ` made ${plural(t.visits, "visit")}${change(t.visits, p.visits)}.`);
+    if (t.contacted || t.downloaded) say("send",
+      t.contacted ? [b(plural(t.contacted, "visit")), ` ended with someone getting in touch`] : "Nobody got in touch through the site",
+      t.downloaded ? [t.contacted ? ", and " : ", but ", b(nf.format(t.downloaded)), ` downloaded a document`] : "", ".");
+    else say("send", "Nobody got in touch or downloaded a document in this period.");
+    const lead = d.leads?.[0];
+    if (lead) say("building-2", b(plural(d.leads.length, "named organisation")), " visited. ", b(lead.name), ` stands out: ${plural(lead.visits, "visit")}`,
+      lead.contacted ? `, ${plural(lead.contacted, "enquiry", "enquiries")}` : "", lead.downloaded ? `, ${plural(lead.downloaded, "download")}` : "", ".");
+    const src = d.sources?.[0];
+    if (src) say("compass", "Most visits came ", src.name === "Direct" ? "from people typing the address or using a bookmark" : ["from ", b(src.name)], ` (${share(src.visits, t.visits)}).`);
+    const page = d.pages?.[0];
+    if (page) say("eye", "The most viewed page was ", b(pageName(page)), ` (${plural(page.views, "view")}, ${dur(page.avgTime)} on average).`);
+    const search = d.searches?.[0];
+    if (search) say("search", "The top search was ", b(quoted(search.name)), ` (${plural(search.count, "time")}).`);
+    const missing = (d.notFound || []).reduce((a, r) => a + r.count, 0);
+    if (missing) say("triangle-alert", `${plural(missing, "visit")} hit a page that doesn't exist. See `, b("Pages not found"), " below.");
+  }
+
+  /* ---- worth following up: named organisations, keenest first ---- */
+  const lstate = { open: false };
+  function renderLeads() {
+    const rows = state.data.leads || [];
+    const box = $("#leads");
+    box.textContent = "";
+    const more = $("#leads-more");
+    if (!rows.length) { box.append(h("li", "empty", "No visits from a named organisation in this period.")); more.hidden = true; return; }
+    const shown = rows.slice(0, lstate.open ? rows.length : 6);
+    for (const r of shown) {
+      const li = h("li", `lead${r.contacted ? " hot" : r.downloaded ? " warm" : ""}`);
+      const main = h("div", "lead-main");
+      const name = h("p", "lead-name");
+      name.append(h("b", null, r.name));
+      if (r.contacted) { const t = h("span", "goal-badge t-goal"); t.append(icon("send"), plural(r.contacted, "enquiry", "enquiries")); name.append(t); }
+      if (r.downloaded) { const t = h("span", "goal-badge t-goal"); t.append(icon("file-down"), plural(r.downloaded, "download")); name.append(t); }
+      main.append(name);
+      const facts = [plural(r.visits, "visit"), plural(r.views, "page"), r.reading >= 1000 && `${dur(r.reading)} reading`, `last ${ago(r.last)}`];
+      main.append(h("p", "lead-sub", join(...facts)));
+      if (r.pages?.length) main.append(h("p", "lead-pages", `Read most: ${r.pages.map(pageName).join(", ")}`));
+      const go = h("button", "btn btn-quiet btn-small", "Their visits");
+      go.type = "button";
+      go.addEventListener("click", () => showOrg(r.name));
+      li.append(main, go);
+      box.append(li);
+    }
+    more.hidden = rows.length <= 6;
+    more.textContent = lstate.open ? "Show fewer" : `Show all ${rows.length}`;
+  }
+  $("#leads-more").addEventListener("click", () => { lstate.open = !lstate.open; renderLeads(); });
+
   /* ---- lists ---- */
   const fileName = (u) => { try { return decodeURIComponent(new URL(u).pathname.split("/").pop()) || u; } catch { return u; } };
   const site = (u) => { try { const x = new URL(u); return x.host.replace(/^www\./, "") + (x.pathname === "/" ? "" : x.pathname); } catch { return u; } };
@@ -311,6 +389,29 @@
   );
 
   const CARDS = [
+    { id: "orgs", title: "Organisations", note: "Who holds the network each visit came from. Internet providers mean home, office or mobile connections", tabs: [
+      { label: "Organisations", key: "orgs", head: "Organisation", name: (r) => r.name, sub: (r) => `last visit ${ago(r.last)}`, cols: [["visitors", "Visitors", num], ["views", "Views", num]] },
+      { label: "Internet providers", key: "providers", head: "Home, mobile or cloud network", name: (r) => r.name, cols: visitors },
+    ] },
+    { id: "enquiries", title: "Enquiries", note: "Forms sent, and the phone number and email addresses clicked", tabs: [
+      { label: "Email and phone", key: "contacts", head: "Address or number clicked", name: (r) => contact(r.target), sub: onPage, cols: [["count", "Clicks", num]] },
+      { label: "Forms", key: "forms", head: "Form and topic", name: (r) => r.name, sub: onPage, cols: [["count", "Sent", num]] },
+    ] },
+    { id: "downloads", title: "Document downloads", note: "Datasheets, white papers and software", tabs: [
+      { label: "Documents", key: "downloads", head: "Document", name: (r) => fileName(r.target), sub: (r) => join(r.label, onPage(r)), cols: [["count", "Clicks", num], ["visitors", "Visitors", num]] },
+    ] },
+    { id: "sources", title: "How people found the site", tabs: [
+      { label: "Where from", key: "sources", head: "Where the visit came from", name: (r) => (r.name === "Direct" ? "Typed the address or a bookmark" : r.name), cols: [["visits", "Visits", num]] },
+      { label: "Campaigns", key: "campaigns", head: "Campaign (utm_campaign)", name: (r) => r.name, sub: (r) => join(r.source, r.medium), cols: [["visits", "Visits", num]] },
+    ] },
+    { id: "pages", title: "Pages", tabs: [
+      { label: "Most viewed", key: "pages", head: "Page", name: pageName, sub: (r) => r.path, cols: [["views", "Views", num], ["visitors", "Visitors", num], ["avgTime", "Avg time", dur]] },
+      { label: "Where visits start", key: "entries", head: "First page of the visit", name: pageName, sub: (r) => r.path, cols: [["visits", "Visits", num]] },
+    ] },
+    { id: "locations", title: "Locations", note: "States from the visitor's time zone, cities from their address", tabs: [
+      { label: "Region", key: "regions", head: "Region", name: (r) => r.name, cols: visitors },
+      { label: "City", key: "cities", head: "City (approximate)", name: (r) => r.name, cols: visitors },
+    ] },
     { id: "clicked", title: "What people clicked", wide: true, note: "Every link, button, menu and tab, named by the words on it and where it was on the page", tabs: [
       { label: "Everything clicked", key: "clicked", head: "What was clicked", badge: (r) => KINDS[r.type], name: clickName, sub: clickSub, cols: [["count", "Clicks", num], ["visitors", "Visitors", num]] },
       { label: "Where on the page", key: "areas", head: "Part of the page", name: (r) => r.name, cols: [["count", "Clicks", num], ["visitors", "Visitors", num]] },
@@ -318,33 +419,10 @@
       { label: "Searches", key: "searches", head: "Words searched for", name: (r) => quoted(r.name), sub: (r) => r.area && `in ${r.area}`, cols: [["count", "Times", num], ["visitors", "Visitors", num]] },
       { label: "Form choices", key: "choices", head: "Option picked", name: (r) => quoted(r.name), sub: (r) => r.field && `in the field ${quoted(r.field)}`, cols: [["count", "Times", num], ["visitors", "Visitors", num]] },
     ] },
-    { id: "pages", title: "Pages", tabs: [
-      { label: "Top pages", key: "pages", head: "Page", name: (r) => r.path, sub: (r) => r.title, cols: [["views", "Views", num], ["visitors", "Visitors", num], ["avgTime", "Time", dur]] },
-      { label: "Entry pages", key: "entries", head: "First page of the visit", name: (r) => r.path, sub: (r) => r.title, cols: [["visits", "Visits", num]] },
-    ] },
-    { id: "sources", title: "Sources", tabs: [
-      { label: "Referrers", key: "sources", head: "Where the visit came from", name: (r) => r.name, cols: [["visits", "Visits", num]] },
-      { label: "Campaigns", key: "campaigns", head: "Campaign (utm_campaign)", name: (r) => r.name, sub: (r) => join(r.source, r.medium), cols: [["visits", "Visits", num]] },
-    ] },
-    { id: "orgs", title: "Organisations", note: "Who holds the network each visit came from", tabs: [
-      { label: "Organisations", key: "orgs", head: "Organisation", name: (r) => r.name, sub: (r) => `last visit ${ago(r.last)}`, cols: [["visitors", "Visitors", num], ["views", "Views", num]] },
-      { label: "Internet providers", key: "providers", head: "Home, mobile or cloud network", name: (r) => r.name, cols: visitors },
-    ] },
-    { id: "locations", title: "Locations", note: "States from the visitor's time zone, cities from their address", tabs: [
-      { label: "Region", key: "regions", head: "Region", name: (r) => r.name, cols: visitors },
-      { label: "City", key: "cities", head: "City (approximate)", name: (r) => r.name, cols: visitors },
-    ] },
     { id: "devices", title: "Devices", tabs: [
       { label: "Device", key: "devices", head: "Device", name: (r) => r.name || "Unknown", cols: visitors },
       { label: "Browser", key: "browsers", head: "Browser", name: (r) => r.name || "Unknown", cols: visitors },
       { label: "OS", key: "os", head: "Operating system", name: (r) => r.name || "Unknown", cols: visitors },
-    ] },
-    { id: "downloads", title: "Document downloads", note: "Datasheets, white papers and software", tabs: [
-      { label: "Documents", key: "downloads", head: "Document", name: (r) => fileName(r.target), sub: (r) => join(r.label, onPage(r)), cols: [["count", "Clicks", num], ["visitors", "Visitors", num]] },
-    ] },
-    { id: "enquiries", title: "Enquiries", note: "People getting in touch from the site", tabs: [
-      { label: "Email and phone", key: "contacts", head: "Address or number clicked", name: (r) => contact(r.target), sub: onPage, cols: [["count", "Clicks", num]] },
-      { label: "Forms", key: "forms", head: "Form and topic", name: (r) => r.name, sub: onPage, cols: [["count", "Sent", num]] },
     ] },
     { id: "outbound", title: "Links to other sites", tabs: [
       { label: "Outbound", key: "outbound", head: "Link", name: (r) => site(r.target), sub: (r) => join(r.label, onPage(r)), cols: [["count", "Clicks", num]] },
@@ -437,9 +515,6 @@
   };
   const fClock = new Intl.DateTimeFormat("en-AU", { timeZone: dash.dataset.tz, hour: "numeric", minute: "2-digit", second: "2-digit" });
   const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
-  const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-  // "Sewer Flow Monitoring | EDS" is the page "Sewer Flow Monitoring".
-  const pageName = (st) => (st.path === "/" ? "Home" : (st.title || "").split(" | ")[0] || st.path);
 
   // Each step as a coloured tag and a sentence: plain words, with what was
   // clicked or searched for in quotes and the thing it was about in bold.
@@ -483,11 +558,6 @@
     }
   }
 
-  // "3m", "45s", "1h 5m": short enough to sit inside a page chip
-  const short = (ms) => {
-    const t = Math.round(ms / 1000);
-    return t < 60 ? `${t}s` : t < 3600 ? `${Math.round(t / 60)}m` : `${Math.floor(t / 3600)}h ${Math.round((t % 3600) / 60)}m`;
-  };
   const isPhone = (st) => st.type === "contact" && /^tel:/i.test(st.target || "");
   const isEmail = (st) => st.type === "contact" && !isPhone(st);
   const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
@@ -690,20 +760,7 @@
   const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
   const regionName = (code) => { try { return regionNames.of(code); } catch { return code; } };
 
-  // the visit at a glance: pages as their names (with time on screen), actions as coloured chips
-  function chip(st) {
-    const d = describe(st);
-    const li = h("li");
-    const c = h("span", `step ${d.cls}`);
-    const name = st.type === "pageview" ? (st.status === 404 ? `${st.path} (not found)` : pageName(st)) : d.what.map((x) => (typeof x === "string" ? x : x.textContent)).join("");
-    c.title = st.type === "pageview" && st.engaged >= 1000 ? `${name}, ${dur(st.engaged)} on screen` : name;
-    c.append(icon(d.icon), h("span", null, name));
-    if (st.type === "pageview" && st.engaged >= 1000) c.append(h("small", null, short(st.engaged)));
-    li.append(c);
-    return li;
-  }
-
-  const vstate = { show: "all", list: [], total: 0, counts: null, open: new Set() };
+  const vstate = { show: "all", org: "", list: [], total: 0, counts: null, open: new Set() };
   const rangeQuery = () => {
     const q = new URLSearchParams({ range: state.range });
     if (state.range === "custom") { q.set("from", state.from); q.set("to", state.to); }
@@ -711,12 +768,13 @@
   };
   // `more` adds the next page; otherwise the list reloads, keeping as many visits as are shown.
   async function loadVisits(more = false) {
-    const period = rangeQuery().toString();
+    const period = `${rangeQuery()}&org=${vstate.org}`;
     if (period !== vstate.period) { vstate.period = period; vstate.list = []; }
     const q = rangeQuery();
     q.set("show", vstate.show);
+    if (vstate.org) q.set("org", vstate.org);
     q.set("offset", more ? vstate.list.length : 0);
-    q.set("limit", more ? 20 : Math.min(100, Math.max(20, vstate.list.length)));
+    q.set("limit", more ? 10 : Math.min(100, Math.max(10, vstate.list.length)));
     const key = q.toString();
     vstate.key = key;
     const res = await fetch(`/admin/api/visits?${q}`);
@@ -738,11 +796,14 @@
     }
     const box = $("#visits");
     box.textContent = "";
-    const label = SHOWN[vstate.show];
+    const label = `${SHOWN[vstate.show]}${vstate.org ? ` from ${vstate.org}` : ""}`;
+    const only = $("#visit-org");
+    only.hidden = !vstate.org;
+    $("#visit-org-name").textContent = vstate.org;
     $("#visit-count").textContent = total ? `Showing ${nf.format(list.length)} of ${nf.format(total)} ${label}, newest first` : "";
     const more = $("#visits-more");
     more.hidden = list.length >= total;
-    more.textContent = `Show ${Math.min(20, total - list.length)} more visits`;
+    more.textContent = `Show ${Math.min(10, total - list.length)} more visits`;
     if (!list.length) { box.append(h("li", "empty", `No ${label} in this period.`)); return; }
     for (const v of list) {
       const p = profile(v);
@@ -781,13 +842,10 @@
       if (v.referrer) src.title = `Referrer: ${v.referrer}`;
       badges.append(src);
 
-      const preview = h("ol", "journey");
-      const shown = v.steps.slice(0, 14);
-      shown.forEach((st) => preview.append(chip(st)));
-      if (v.steps.length > shown.length) preview.append(h("li", "muted", `+${v.steps.length - shown.length} more`));
       const hint = h("span", "visit-open");
-      hint.append(icon("chevron-right"), h("span", "closed-only", "See everything about this visit"), h("span", "open-only", "Hide details"));
-      sum.append(top, badges, h("p", "visit-story", story(v, p)), preview, hint);
+      hint.append(icon("chevron-right"), h("span", "sr closed-only", "Show this visit step by step"), h("span", "sr open-only", "Hide details"));
+      top.append(hint);
+      sum.append(top, h("p", "visit-story", story(v, p)), badges);
 
       const body = h("div", "visit-body");
       const about = h("section", "visit-about");
@@ -809,6 +867,13 @@
     loadVisits();
   });
   $("#visits-more").addEventListener("click", () => loadVisits(true));
+  // "Their visits" on an organisation narrows the list to it; "Show everyone" undoes it.
+  function showOrg(org) {
+    vstate.org = org;
+    vstate.list = [];
+    loadVisits().then(() => $("#visits-title").scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+  $("#visit-org-clear").addEventListener("click", () => showOrg(""));
 
   /* ---- controls ---- */
   $("#ranges").addEventListener("click", (e) => {
