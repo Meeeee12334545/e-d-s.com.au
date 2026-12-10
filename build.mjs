@@ -1491,7 +1491,7 @@ const processSection = (tone = "alt") => `
 <section class="section band${tone === "alt" ? " alt" : ""}" id="how-it-runs"><div class="wrap">
   <div class="band-head"><h2 class="h-lg" data-reveal>How a program runs</h2><p class="lede" data-reveal style="--i:1">From the first call to data you can act on.</p></div>
   <ol class="process">
-    ${C.programSteps.map(([, t, d], n) => `<li data-reveal style="--i:${n}"><span class="process-n">${String(n + 1).padStart(2, "0")}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join("")}
+    ${C.programSteps.map(([ic, t, d], n) => `<li data-reveal style="--i:${n}"><span class="process-n">${String(n + 1).padStart(2, "0")}${icon(ic, false)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join("")}
   </ol>
 </div></section>`;
 
@@ -1521,7 +1521,7 @@ const productCard = (r, p, { id = p.id, showBrand = false, n = 0 } = {}) => {
   <button class="prod-open" type="button" aria-haspopup="dialog" aria-label="Quick view: ${esc(p.name)}${showBrand ? `, ${esc(p.brand.name)}` : ""}"><span>${icon("zoom-in", false)}Quick view</span></button>
   <div class="brand-shot"><img src="${p.image}" alt="${esc(p.name)}" loading="lazy"></div>
   <div class="prod-body">
-    <div class="prod-name">${showBrand ? `<span class="tag">${esc(p.brand.name)}</span>` : ""}<h3 id="${id}-name">${esc(p.name)}</h3>${p.note ? `<p>${esc(p.note)}</p>` : ""}${p.href ? `<a class="link-arrow prod-page" href="${r}${p.href}" aria-describedby="${id}-name">See how it works ${icon("arrow-right")}</a>` : ""}</div>
+    <div class="prod-name">${showBrand ? `<span class="tag">${esc(p.brand.name)}</span>` : ""}<h3 id="${id}-name">${esc(p.name)}</h3><p>${esc(p.note || t.label)}</p>${p.href ? `<a class="link-arrow prod-page" href="${r}${p.href}" aria-describedby="${id}-name">See how it works ${icon("arrow-right")}</a>` : ""}</div>
     <span class="prod-type">${esc(t.label)}</span>
     <div class="prod-foot">${p.docs ? prodDocs(p, `${id}-name`) : `<span class="prod-nodocs"><span class="sr-only">No documents online</span></span>`}<div class="prod-actions">${quoteBtn(item, "sm", `${id}-name`)}<button class="prod-cmp" type="button" aria-pressed="false" aria-describedby="${id}-name" data-track-label="Compare" data-track-item="${esc(p.name)}">${icon("git-compare-arrows", false)}<span>Compare</span></button></div></div>
   </div>
@@ -1609,7 +1609,7 @@ function cityLabel(ref) {
 // the controls and the storm script come from `city`, `cityUi` and
 // `cityStorm` in content.mjs; the scripts that run it are listed on the page.
 const citySection = (r) => `<section class="section dark city-section" id="city-explorer">
-  ${bandLabel("Your network")}
+  ${bandLabel("Your network", { href: `${r}solutions/index.html`, text: "Monitoring by problem" })}
   <div class="wrap">
     <div class="section-head">
       <h2 class="h-lg" data-reveal>Where does EDS fit in your network?</h2>
@@ -1755,6 +1755,7 @@ const homeBody = (r) => {
       <a class="btn btn-primary btn-lg" href="#services">Our services</a>
       <a class="btn btn-ghost btn-lg" href="#products">Our products</a>
     </div>
+    <p class="hm-open" data-reveal style="--i:5"><a href="${site.phoneHref}">${icon("phone", false)} ${site.phone}</a>${openStatus()}</p>
     <div class="hm-stage" data-reveal style="--i:5">${ambientVideo(homeMedia.hero, "hm-stage-video")}${liveTile()}</div>
   </div>
   <div class="wrap">
@@ -1879,7 +1880,10 @@ ${C.serviceGroups.map((g, gi) => `
       const list = C.services.filter((s) => s.group === g.id);
       const extra = (3 - (list.length + 1) % 3) % 3;
       const wide = new Set([0, ...Array.from({ length: extra }, (_, k) => list.length - 1 - k).filter((k) => k > 0)]);
-      return list.map((s, n) => cardLink(r, { href: `services/${s.slug}.html`, iconName: s.icon, title: s.title, text: s.summary, n, cols: 3, tags: n === 0 ? s.tags || [] : [], cls: n === 0 ? `wide lead${g.photo ? " has-photo" : ""}` : wide.has(n) ? "wide" : "", media: n === 0 ? cardSide(g.photo) : "" })).join("");
+      // a second wide card carries its own service's photo, so it is not a
+      // long card with a short line of text in it
+      const side = (s) => s.figure || s.figures?.[0];
+      return list.map((s, n) => cardLink(r, { href: `services/${s.slug}.html`, iconName: s.icon, title: s.title, text: s.summary, n, cols: 3, tags: n === 0 ? s.tags || [] : wide.has(n) ? s.tags || [] : [], cls: n === 0 ? `wide lead${g.photo ? " has-photo" : ""}` : wide.has(n) ? `wide${side(s) ? " has-photo" : ""}` : "", media: n === 0 ? cardSide(g.photo) : wide.has(n) ? cardSide(side(s)) : "" })).join("");
     })()}
   </div>
 </div></section>`).join("")}
@@ -1917,7 +1921,7 @@ const blockHtml = (b) => `
 // Labels are short so the bar fits on a desktop: a block's `nav` is its name
 // in the bar ("" leaves it out), and the ids still come from the headings.
 function sectionsOf(s) {
-  const list = [...(s.blocks || []).map((b) => [slugify(b.heading), b.nav ?? (b.faq ? "Questions" : b.heading)])];
+  const list = [["overview", "Overview"], ...(s.blocks || []).map((b) => [slugify(b.heading), b.nav ?? (b.faq ? "Questions" : b.heading)])];
   if (s.compare) list.push([slugify(s.compare.heading), s.compare.nav ?? s.compare.heading]);
   // The evidence sits straight after the first feature band (bandsOf()), so
   // a visitor meets a result before the reference material.
@@ -2045,7 +2049,9 @@ function bandsOf(s, r) {
     } else if (b.faq) {
       out.push({ id, cls: "band-split", html: `<div class="split-band">${bandHead(b)}<div data-reveal>${faqHtml(b.faq)}</div></div>` });
     } else if (isSteps(b)) {
-      out.push({ id, cls: "band-steps", html: `${bandHead(b)}<ol class="step-grid n${b.list.length}">${b.list.map((l, n) => `<li data-reveal style="--i:${n % 4}"><span>${String(n + 1).padStart(2, "0")}</span><p>${esc(l)}</p></li>`).join("")}</ol>${bandShot(b)}` });
+      // steps that are each a line read as a ruled row, not a row of boxes
+      const lean = b.list.every((l) => l.length < 72) ? " lean" : "";
+      out.push({ id, cls: "band-steps", html: `${bandHead(b)}<ol class="step-grid n${b.list.length}${lean}">${b.list.map((l, n) => `<li data-reveal style="--i:${n % 4}"><span>${String(n + 1).padStart(2, "0")}</span><p>${esc(l)}</p></li>`).join("")}</ol>${bandShot(b)}` });
     } else if (out.at(-1)?.cls === "band-list") {
       // a checklist straight after another sits beside its heading
       out.push({ id, cls: "band-split", html: `<div class="split-band">${bandHead(b)}${checkList(b.list)}</div>` });
@@ -2054,7 +2060,9 @@ function bandsOf(s, r) {
       // beside the heading, two to a row
       out.push({ id, cls: "band-split", html: `<div class="split-band">${bandHead(b)}<ul class="checks cols" data-reveal style="--rows:${Math.ceil(b.list.length / 2)}">${b.list.map((l) => `<li>${icon("check", false)}<span>${esc(l)}</span></li>`).join("")}</ul></div>` });
     } else {
-      out.push({ id, cls: "band-list", html: `${bandHead(b)}<ul class="checks cols" data-reveal style="--rows:${Math.ceil(b.list.length / 2)}">${b.list.map((l) => `<li>${icon("check", false)}<span>${esc(l)}</span></li>`).join("")}</ul>` });
+      // five or six ticks go three to a row, so the band fills its width
+      const three = b.list.length >= 5 && b.list.length <= 6;
+      out.push({ id, cls: "band-list", html: `${bandHead(b)}<ul class="checks cols${three ? " three" : ""}" data-reveal style="--rows:${Math.ceil(b.list.length / (three ? 3 : 2))}">${b.list.map((l) => `<li>${icon("check", false)}<span>${esc(l)}</span></li>`).join("")}</ul>` });
     }
   }
   if (s.compare) out.push({ id: slugify(s.compare.heading), cls: "band-table", html: `${bandHead(s.compare)}<div data-reveal>${tableHtml(s.compare)}</div>` });
@@ -2069,7 +2077,7 @@ function bandsOf(s, r) {
   // the other results, each with whose program it was, and the way to all
   // six on the about page
   const rest = C.results.filter((x) => !results.includes(x));
-  const more = `<a class="result more" href="${r}about.html#results" data-reveal style="--i:${results.length}"><p class="more-h">${rest.length} more results from EDS programs</p><ul>${rest.slice(0, 4).map((x) => `<li><b>${esc(x.stat)}</b><span>${esc(x.label)}<small>${esc(x.who)}</small></span></li>`).join("")}</ul><span class="link-arrow">All results ${icon("arrow-right")}</span></a>`;
+  const more = `<a class="result more" href="${r}about.html#results" data-reveal style="--i:${results.length}"><p class="more-h">${rest.length} more results from EDS programs</p><ul>${rest.slice(0, 3).map((x) => `<li><b>${esc(x.stat)}</b><span>${esc(x.label)}<small>${esc(x.who)}</small></span></li>`).join("")}</ul><span class="link-arrow">All results ${icon("arrow-right")}</span></a>`;
   if (results.length === 1) resultsBand = { id: "results", cls: "band-results", html: `<div class="split-band">${resultsHead}${resultCards(results, more)}</div>` };
   else if (results.length) resultsBand = { id: "results", cls: "band-results", html: `${resultsHead}${resultCards(results, more)}` };
   if (resultsBand) {
@@ -2110,7 +2118,7 @@ for (const s of C.services) {
     menuTab: s.group,
     scripts: { lab: ["lab.js"], lidott: ["widgets.js"] }[s.widget] || [],
     body: (r) => `
-${pageHero(r, { crumbs: [["Services", "services/index.html"], [s.short || s.title]], title: s.title, lede: s.summary, compact: true, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, { topic: s.title })}">Start an enquiry</a>${s.widget === "lab" ? `<a class="btn btn-ghost btn-lg" href="#flow-lab">${icon("cloud-rain")} Try the flow lab</a>` : ""}${s.widget === "lidott" ? `<a class="btn btn-ghost btn-lg" href="#alarm-demo">${icon("bell")} Try the alarm</a>` : ""}`, visual: glanceOf(s) })}
+${pageHero(r, { crumbs: [["Services", "services/index.html"], [s.short || s.title]], title: s.title, lede: s.summary, compact: true, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, { topic: s.title })}">Start an enquiry</a>${s.widget === "lab" ? `<a class="btn btn-ghost btn-lg" href="#flow-lab">${icon("cloud-rain")} Try the flow lab</a>` : ""}${s.widget === "lidott" ? `<a class="btn btn-ghost btn-lg" href="#alarm-demo">${icon("bell")} Try the alarm</a>` : ""}${s.calculator && s.widget !== "lab" ? `<a class="btn btn-ghost btn-lg" href="${r}open-channel-flow-calculator.html">${icon("calculator")} Flow calculator</a>` : ""}`, visual: glanceOf(s) })}
 <div class="secbar-scope">${sectionBar(r, s)}
 ${detailBody(r, s, {
   related: [["Services", svcLinks(r, s.related)], ["Solutions", solLinks(r, s.solutions)], ["Instruments We Use", brandLinks(r, s.products)], ["White Papers", paperLinks(s.papers)], ["Downloads", (s.downloads || []).map(([href, label]) => (href.startsWith("@root/") ? [href, label, "download", true] : [`${r}${href}`, label]))], ["Tools", s.calculator ? [[`${r}open-channel-flow-calculator.html`, C.flowCalc.title]] : []]],
@@ -2130,8 +2138,8 @@ add({
   menuTab: "solutions",
   body: (r) => `
 ${pageHero(r, { crumbs: [["Solutions"]], title: "Monitoring matched to your problem.", lede: "Instruments, crews and data from Australia's largest service contractor for water and wastewater monitoring studies.", actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r)}">Start an enquiry</a>`, visual: heroSteps("How a solution comes together", [["cpu", "Instruments", "Our own, and ranges from Detectronic, Hach, ORI and more: one of Australia's largest portfolios."], ["hard-hat", "Field crews", "Installed, maintained and calibrated by trained EDS crews from four offices."], ["chart-line", "Data you can act on", "Delivered to FlowSense, your SCADA system or a report."]]) })}
-<section class="section alt proof-band" aria-label="Why EDS"><div class="wrap">${proofRow()}</div></section>
-<section class="section"><div class="wrap">
+<section class="section band alt proof-band" aria-label="Why EDS"><div class="wrap">${proofRow()}</div></section>
+<section class="section band"><div class="wrap">
   <div class="section-head"><h2 class="h-lg" data-reveal>Choose the problem you're solving.</h2><p class="lede" data-reveal style="--i:1">Each solution page sets out what we look for, how we measure it, and the instruments and crews we bring.</p></div>
   <div class="grid c3">
   ${C.solutions.map((s, n) => {
@@ -2155,7 +2163,7 @@ for (const s of C.solutions) {
     menuTab: "solutions",
     scripts: s.widget === "eas" ? ["widgets.js"] : [],
     body: (r) => `
-${pageHero(r, { crumbs: [["Solutions", "solutions/index.html"], [s.title]], title: s.title, lede: s.summary, compact: true, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, { topic: s.title })}">Start an enquiry</a>`, visual: glanceOf(s) })}
+${pageHero(r, { crumbs: [["Solutions", "solutions/index.html"], [s.short || s.title]], title: s.title, lede: s.summary, compact: true, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, { topic: s.title })}">Start an enquiry</a>`, visual: glanceOf(s) })}
 <div class="secbar-scope">${sectionBar(r, s)}
 ${detailBody(r, s, {
   related: [["Solutions", solLinks(r, s.related)], ["Services", svcLinks(r, C.services.filter((x) => x.solutions?.includes(s.slug)).map((x) => x.slug))], ["Instruments We Use", brandLinks(r, s.productLinks)]],
@@ -2219,7 +2227,7 @@ ${quickView()}
 <section class="section" id="featured"><div class="wrap split" style="align-items:center">
   <div><p class="eyebrow">Featured</p><h2 class="h-lg" data-reveal>${esc(C.alarm2.title)}</h2><p class="lede" data-reveal style="--i:1;margin-top:16px">${C.alarm2.lede} Accurate to ± 5 mm with no deadband, a battery that lasts over five years, and certified for Zone 0.</p>
   <div class="hero-actions"><a class="btn btn-brand btn-lg" href="${r}products/alarm2.html">See how it works</a></div></div>
-  <div class="brand-shot" style="border:1px solid var(--border);border-radius:var(--radius);aspect-ratio:1" data-reveal="right"><img src="${C.alarm2.image}" alt="${esc(C.alarm2.title)}" loading="lazy"></div>
+  <div class="brand-shot" style="border:1px solid var(--border);border-radius:var(--radius);aspect-ratio:4/3;padding:0" data-reveal="right"><img src="${C.alarm2.image}" alt="${esc(C.alarm2.title)}" loading="lazy"></div>
 </div></section>
 ${waysSection(r, { cls: "alt" })}
 ${ctaSection(r, { title: "Need help choosing an instrument?", lede: "Our team has installed, serviced and calibrated all of them. Ask us which suits your application.", topic: "Product pricing" })}`;
@@ -2250,15 +2258,15 @@ for (const b of C.brands) {
     current: "products",
     scripts: ["products.js"],
     body: (r) => `
-${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name]], iconName: b.icon, eyebrow: b.tag, title: b.title, lede: b.summary, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a><a class="btn btn-ghost btn-lg" href="#range">${icon("layout-grid")} View the range</a>`, after: b.logo ? `<p class="hero-maker" data-reveal style="--i:3"><img src="${b.logo}" alt="${esc(b.name)} logo"></p>` : "", visual: heroProduct(b.cover || cover.image, b.coverName || cover.name, (b.coverName || cover.name) !== b.name ? `Pictured: ${b.coverName || cover.name}` : "", "") })}
+${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name]], iconName: b.icon, eyebrow: b.tag, title: b.title, lede: b.summary, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a><a class="btn btn-ghost btn-lg" href="#range">${icon("layout-grid")} View the range</a>${docs.length ? `<a class="btn btn-ghost btn-lg" href="#documents">${icon("download")} Datasheets</a>` : ""}`, after: b.logo ? `<p class="hero-maker" data-reveal style="--i:3"><img src="${b.logo}" alt="${esc(b.name)} logo"></p>` : "", visual: heroProduct(b.cover || cover.image, b.coverName || cover.name, (b.coverName || cover.name) !== b.name ? `Pictured: ${b.coverName || cover.name}` : "", "") })}
 <section class="section"><div class="wrap split range-intro">
   <div>
     <div class="prose" data-reveal>${b.intro.map((p) => `<p>${esc(p)}</p>`).join("")}</div>
     ${b.blocks?.length ? `<div style="margin-top:clamp(40px,5vw,64px)">${b.blocks.map(blockHtml).join("")}</div>` : ""}
   </div>
-  <aside class="aside">
+  <aside class="aside fits">
     ${docs.length
-      ? `<div class="aside-card" data-reveal="right"><h2>Documents</h2><ul class="aside-links docs">${docs.map((d) => `<li><a href="${d.href}" rel="noopener"><span>${esc(d.title)}<small>${esc(d.meta)}</small></span>${icon("download")}</a></li>`).join("")}</ul></div>`
+      ? `<div class="aside-card" id="documents" data-reveal="right"><h2>Documents</h2><ul class="aside-links docs">${docs.map((d) => `<li><a href="${d.href}" rel="noopener"><span>${esc(d.title)}<small>${esc(d.meta)}</small></span>${icon("download")}</a></li>`).join("")}</ul></div>`
       : `<div class="aside-card" data-reveal="right"><h2>Datasheets and Manuals</h2><p>Ask us for the datasheet, manual or software for any ${esc(b.name)} product.</p><a class="link-arrow" href="${contactHref(r, { topic: "General enquiry", product: `${b.name} datasheet or manual` })}">Request a datasheet ${icon("arrow-right")}</a></div>`}
   </aside>
 </div>${b.field ? `<div class="wrap">${figureRow(b.field)}</div>` : ""}</section>
@@ -2313,7 +2321,7 @@ add({
   product: { name: "Alarm2", brand: "Detectronic", category: "Radar level monitor", image: C.alarm2.image, datasheet: C.alarm2.datasheet },
   current: "products",
   body: (r) => `
-${pageHero(r, { crumbs: [["Products", "products/index.html"], ["Detectronic", "products/detectronic.html"], ["Alarm2"]], iconName: "bell-ring", eyebrow: "Radar level monitor", title: "Alarm2", lede: C.alarm2.lede, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, { topic: "Product pricing", product: "Alarm2 (Detectronic)" })}">Request pricing</a>${quoteBtn(quoteItem(products.find((p) => p.href === "products/alarm2.html")), "btn-lg")}<a class="btn btn-ghost btn-lg" href="${C.alarm2.datasheet}" rel="noopener">${icon("download")} Datasheet</a>`, visual: heroProduct(C.alarm2.image, "Alarm2") })}
+${pageHero(r, { crumbs: [["Products", "products/index.html"], ["Detectronic", "products/detectronic.html"], ["Alarm2"]], iconName: "bell-ring", eyebrow: "Radar level monitor", title: "Alarm2", lede: C.alarm2.lede, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, { topic: "Product pricing", product: "Alarm2 (Detectronic)" })}">Request pricing</a>${quoteBtn(quoteItem(products.find((p) => p.href === "products/alarm2.html")), "btn-lg")}<a class="btn btn-ghost btn-lg" href="${C.alarm2.datasheet}" rel="noopener">${icon("download")} Datasheet</a>`, visual: heroProduct(C.alarm2.image, "Alarm2", "", "wide") })}
 <section class="section hl-band"><div class="wrap">
   <div class="hl-grid">${C.alarm2.highlights.map(([ic, t, d], i) => `<div class="hl holder" data-reveal style="--i:${i % 3}">${icon(ic)}<b>${t}</b><span>${d}</span></div>`).join("")}</div>
 </div></section>
@@ -2806,7 +2814,7 @@ const fsVideo = (r, v) => `
 // the walkthrough as its action.
 const fsBar = (r) => `
 <nav class="secbar" aria-label="On this page"><div class="wrap secbar-in">
-  <ol>${[["apart", "Why FlowSense"], ["video", "Video"], ["platform", "Platform"], ["monitor", "Monitor"], ["blockage-watch", "Blockage Watch"], ["psm", "Pump Stations"], ["analyse", "Analyse"], ["engineer", "Engineer"], ["reports", "Reports"], ["connect", "Connect"], ["standards", "Standards"], ["questions", "Questions"], ["documents", "Documents"]].map(([id, label]) => `<li><a href="#${id}">${label}</a></li>`).join("")}</ol>
+  <ol>${[["apart", "Why FlowSense"], ["platform", "Platform"], ["monitor", "Monitor"], ["blockage-watch", "Blockage Watch"], ["psm", "Pump Stations"], ["analyse", "Analyse"], ["engineer", "Engineer"], ["reports", "Reports"], ["connect", "Connect"], ["standards", "Standards"], ["questions", "Questions"], ["documents", "Documents"]].map(([id, label]) => `<li><a href="#${id}">${label}</a></li>`).join("")}</ol>
   <a class="btn btn-ghost secbar-cta" href="${contactHref(r, { topic: "EDS FlowSense" })}">Request a walkthrough</a>
 </div></nav>`;
 // The wet well trace beside the Pump Station Manager: five hours of level
@@ -2900,7 +2908,6 @@ ${first.map(fsStop).join("")}
     <blockquote>“${esc(FS.psm.quote[0])}”</blockquote>
     <figcaption>${esc(FS.psm.quote[1])}</figcaption>
   </figure>
-  <p class="fs-psm-needs" data-reveal>${esc(FS.psm.needs)}</p>
   <div class="hero-actions" data-reveal style="--i:1">
     <a class="btn btn-primary btn-lg" href="${r}${FS.psm.link[0]}">${esc(FS.psm.link[1])}</a>
     <a class="btn btn-ghost btn-lg" href="${walkthrough}">Request a walkthrough</a>
@@ -2985,7 +2992,7 @@ ${aboutBar(r)}
 </div></div>
 </section>
 <section class="section alt band-results" id="results"><div class="wrap">
-  <div class="section-head"><h2 class="h-lg" data-reveal>Results from the Field</h2><a class="link-arrow" href="${r}value.html" data-reveal style="--i:1">${esc(C.savings.home.link)} ${icon("arrow-right")}</a></div>
+  <div class="section-head split"><div><p class="eyebrow">Results</p><h2 class="h-lg" data-reveal>Results from the Field</h2></div><a class="link-arrow" href="${r}value.html" data-reveal style="--i:1">${esc(C.savings.home.link)} ${icon("arrow-right")}</a></div>
   ${resultCards(C.results)}
   <h3 class="h-md proj-head" id="projects" data-reveal>Recent Projects</h3>
   <ul class="proj">${tlProjects.map(([when, t, d], i) => `<li data-reveal style="--i:${i % 4}"><time>${when}</time><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ul>
@@ -2995,7 +3002,7 @@ ${aboutBar(r)}
   <div class="mosaic">${C.about.field.photos.map((f, i) => photoFigure(f, { i, sizes: i ? "(max-width: 560px) calc(100vw - 40px), (max-width: 980px) calc(50vw - 27px), 300px" : "(max-width: 980px) calc(100vw - 40px), 614px" })).join("")}</div>
 </div></section>
 <section class="section alt" id="how-we-work"><div class="wrap">
-  <div class="section-head"><h2 class="h-lg" data-reveal>${esc(C.about.approach.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(C.about.approach.lede)}</p></div>
+  <div class="section-head"><p class="eyebrow">How we work</p><h2 class="h-lg" data-reveal>${esc(C.about.approach.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(C.about.approach.lede)}</p></div>
   <div class="grid c3">
     ${C.about.approach.items.map(([ic, t, d], n) => `<div class="card hoverable holder" data-reveal style="--i:${n % 3}"><span class="card-icon">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("")}
   </div>
@@ -3011,10 +3018,11 @@ ${aboutBar(r)}
 </div></section>
 <section class="section dark" id="offices"><div class="wrap aus">
   ${ausMap()}
-  <div><h2 class="h-lg" data-reveal>Four offices across Australia.</h2>
+  <div><p class="eyebrow">Offices</p><h2 class="h-lg" data-reveal>Four offices across Australia.</h2>
   <p class="lede" data-reveal style="--i:1">Crews and support across the country, on one number. Tell us about your network, site or project.</p>
   <div class="office-list" style="margin-top:26px">${C.offices.map((o) => `<button class="office" type="button"><span class="card-icon">${icon("map-pin")}</span><span><b>${o.city}</b><span>${o.note}</span></span><em>${o.state}</em></button>`).join("")}</div>
-  <div class="hero-actions" data-reveal style="--i:2"><a class="btn btn-primary btn-lg" href="${contactHref(r)}">Start an enquiry</a><a class="btn btn-ghost btn-lg" href="${site.phoneHref}">${icon("phone")} ${site.phone}</a></div></div>
+  <div class="hero-actions" data-reveal style="--i:2"><a class="btn btn-primary btn-lg" href="${contactHref(r)}">Start an enquiry</a><a class="btn btn-ghost btn-lg" href="${site.phoneHref}">${icon("phone")} ${site.phone}</a></div>
+  <p class="aus-open">${site.hours} ${openStatus()}</p></div>
 </div></section>`,
 });
 
@@ -3303,7 +3311,7 @@ add({
   current: "resources",
   scripts: ["savings.js"],
   body: (r) => `
-${pageHero(r, { crumbs: [[SV.title]], title: SV.heading, lede: SV.lede, actions: `<a class="btn btn-primary btn-lg" href="#estimator">Estimate your savings</a><a class="btn btn-ghost btn-lg" href="${contactHref(r, { product: SV.cta.product })}">Ask for a price</a>`, visual: heroToc([["results", "Results from the Field"], ["stakes", "What Good Data Saves"], ["sources", "Where the Savings Come From"], ["estimator", "Savings Estimator"], ["ways", "Ways to Pay"], ["documents", "The Working"]]) })}
+${pageHero(r, { crumbs: [[SV.title]], title: SV.heading, lede: SV.lede, actions: `<a class="btn btn-primary btn-lg" href="#estimator">Estimate your savings</a><a class="btn btn-ghost btn-lg" href="${contactHref(r, { product: SV.cta.product })}">Ask for a price</a>`, visual: heroToc([["results", "Results from the Field"], ["stakes", "What good data saves"], ["sources", "Where the savings come from"], ["estimator", "Savings estimator"], ["ways", "Ways to pay"], ["documents", "The working"]]) })}
 <section class="section band-results" id="results"><div class="wrap">
   <div class="section-head"><h2 class="h-lg" data-reveal>Results from the Field</h2></div>
   ${resultCards(SV.results.map((stat) => C.results.find((x) => x.stat === stat)))}
@@ -3477,6 +3485,7 @@ add({
   body: (r) => `
 ${pageHero(r, { crumbs: [["Contact"]], title: "Call us, email us or drop in.", lede: `${site.hours}, with one number for every state.`, visual: heroPanel("Quickest ways to reach us", `
   <a class="hero-call" href="${site.phoneHref}">${icon("phone")}<span><small>Call from anywhere in Australia</small><b>${site.phone}</b></span></a>
+  ${openStatus()}
   <ul class="hero-links">
     <li><a href="#enquiry">${icon("message-square-text")}<span>Start an enquiry</span>${icon("arrow-down")}</a></li>
     <li><a href="#offices">${icon("map-pin")}<span>Offices in four states</span>${icon("arrow-down")}</a></li>
@@ -3485,17 +3494,17 @@ ${pageHero(r, { crumbs: [["Contact"]], title: "Call us, email us or drop in.", 
   <div class="contact-cards">
     ${C.headOffice ? photoFigure(C.headOffice, { cls: "contact-photo", sizes: "(max-width: 980px) calc(100vw - 40px), 460px" }) : ""}
     <ul class="ask-ways contact-ways" data-reveal>
-      <li><a href="${site.phoneHref}">${icon("phone", false)}<span><b>${site.phone}</b><small>General enquiries, customer service, service department and sales</small><small>${site.hours}. Closed Saturday and Sunday.</small>${openStatus()}</span></a></li>
+      <li><a href="${site.phoneHref}">${icon("phone", false)}<span><b>${site.phone}</b><small>General enquiries, customer service, service department and sales</small>${openStatus()}</span></a></li>
       <li><div>${icon("tag", false)}<span><b>Sales</b><small>Pricing, quotes and hire</small><span class="addr">${site.sales}</span></span></div></li>
       <li><div>${icon("wrench", false)}<span><b>Service</b><small>Equipment service and calibration</small><span class="addr">${site.service}</span></span></div></li>
-      <li><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("13/20-22 Ellerslie Road, Meadowbrook QLD 4131")}" rel="noopener">${icon("map-pin", false)}<span><b>Head office</b><small>${site.address.join(", ")}</small></span>${icon("arrow-up-right", false)}</a></li>
+      <li><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("13/20-22 Ellerslie Road, Meadowbrook QLD 4131")}" rel="noopener">${icon("map-pin", false)}<span><b>Head office</b><small>${site.address.join(", ")}</small><small class="addr-go">Get directions</small></span>${icon("arrow-up-right", false)}</a></li>
     </ul>
   </div>
   <div class="ask-card" data-reveal="right">${enquiryForm(r, { heading: "Start an Enquiry" })}</div>
 </div></section>
 <section class="section dark" id="offices"><div class="wrap aus aus-contact">
   ${ausMap()}
-  <div><p class="eyebrow">Office locations</p><h2 class="h-lg" data-reveal>Find us in four states.</h2>
+  <div><p class="eyebrow">Offices</p><h2 class="h-lg" data-reveal>Four offices across Australia.</h2>
   <div class="office-list" style="margin-top:26px">${C.offices.map((o) => `<button class="office" type="button"><span class="card-icon">${icon("map-pin")}</span><span><b>${o.city}</b><span>${o.note}</span></span><em>${o.state}</em></button>`).join("")}</div></div>
 </div></section>`,
 });
