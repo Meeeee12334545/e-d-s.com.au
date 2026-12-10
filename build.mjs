@@ -459,7 +459,7 @@ const headOffice = () => {
   const [, suburb, state, postcode] = locality.match(/^(.*) ([A-Z]{2,3}) (\d{4})$/) || [];
   return { "@type": "PostalAddress", streetAddress: street, addressLocality: suburb, addressRegion: state, postalCode: postcode, addressCountry: "AU" };
 };
-function jsonLd(file, crumbs, { description, service, image, app }) {
+function jsonLd(file, crumbs, { description, service, image, app, product }) {
   const blocks = [];
   const { w, h } = pngSize(site.logo.replace("@root/", ""));
   const logo = { "@type": "ImageObject", url: absolute(site.logo), width: w, height: h };
@@ -548,6 +548,23 @@ function jsonLd(file, crumbs, { description, service, image, app }) {
       publisher: { "@type": "Organization", "@id": ORG_ID, name: site.name, url: `${SITE_URL}/` },
     });
   }
+  // An instrument page describes its instrument: its maker as the brand, EDS
+  // as manufacturer where EDS built it, and the datasheet as a document
+  // about it. No price, since the site quotes on enquiry.
+  if (product) {
+    blocks.push({
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      description,
+      url: pageUrl(file),
+      image: [absolute(product.image), image.url].filter((u, i, a) => a.indexOf(u) === i),
+      category: product.category,
+      brand: { "@type": "Brand", name: product.brand },
+      ...(product.built ? { manufacturer: { "@type": "Organization", "@id": ORG_ID, name: site.name, url: `${SITE_URL}/` } } : {}),
+      ...(product.datasheet ? { subjectOf: { "@type": "DigitalDocument", name: `${product.name} datasheet`, url: absolute(product.datasheet), encodingFormat: "application/pdf" } } : {}),
+    });
+  }
   if (crumbs?.length) {
     const trail = [["Home", "index.html"], ...crumbs.map(([label, href]) => [label, href || file])];
     blocks.push({
@@ -581,7 +598,7 @@ function shareImage(file, html) {
   return { ...OG_CARD, alt: esc(OG_CARD.alt) };
 }
 
-function layout({ file, title, description, current, menuTab, body, scripts = [], service, app, preload = [], unlisted = false }) {
+function layout({ file, title, description, current, menuTab, body, scripts = [], service, app, product, preload = [], unlisted = false }) {
   const depth = file.split("/").length - 1;
   // The not-found page can be served at any depth, so it links from the root.
   const r = file === "404.html" ? "/" : "../".repeat(depth);
@@ -625,7 +642,7 @@ function layout({ file, title, description, current, menuTab, body, scripts = []
 <link rel="preload" href="${r}assets/fonts/saira-semiexpanded-latin.woff2" as="font" type="font/woff2" crossorigin>${preload.map((src) => `\n<link rel="preload" href="${src}" as="image" fetchpriority="high">`).join("")}
 <script>document.documentElement.classList.add("js");${file === "index.html" ? christmasCheck : ""}setTimeout(function(){if(!window.EDS_READY)document.documentElement.classList.remove("js")},4000)</script>
 <link rel="stylesheet" href="${asset(r, "css/site.css")}">
-${jsonLd(file, crumbs, { description, service, image, app })}
+${jsonLd(file, crumbs, { description, service, image, app, product })}
 </head>
 <body id="top">
 ${header(r, current, menuTab, file)}
@@ -2256,6 +2273,7 @@ add({
   file: "products/lidott-alarm.html",
   title: "LIDoTT Radar Level Alarm by Detectronic | EDS",
   description: "Self-contained radar water level measurement and alarm device. ATEX and IECEx Zone 0 certified, measures up to 8.4 m, battery life up to 7 years.",
+  product: { name: "LIDoTT Alarm", brand: "Detectronic", category: "Radar level alarm", image: C.lidott.image, datasheet: C.lidott.datasheet },
   current: "products",
   scripts: ["widgets.js"],
   body: (r) => `
@@ -2286,6 +2304,7 @@ add({
   file: "products/alarm2.html",
   title: "Alarm2 Radar Level Monitor by Detectronic | EDS",
   description: "All-in-one radar level monitor with alarms, up to 20 m range with ± 5 mm accuracy. LoRaWAN or 4G connectivity, battery over 5 years.",
+  product: { name: "Alarm2", brand: "Detectronic", category: "Radar level monitor", image: C.alarm2.image, datasheet: C.alarm2.datasheet },
   current: "products",
   body: (r) => `
 ${pageHero(r, { crumbs: [["Products", "products/index.html"], ["Detectronic", "products/detectronic.html"], ["Alarm2"]], iconName: "bell-ring", eyebrow: "Radar level monitor", title: "Alarm2", lede: C.alarm2.lede, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, { topic: "Product pricing", product: "Alarm2 (Detectronic)" })}">Request pricing</a>${quoteBtn(quoteItem(products.find((p) => p.href === "products/alarm2.html")), "btn-lg")}<a class="btn btn-ghost btn-lg" href="${C.alarm2.datasheet}" rel="noopener">${icon("download")} Datasheet</a>`, visual: heroProduct(C.alarm2.image, "Alarm2") })}
@@ -2652,6 +2671,7 @@ for (const pg of C.productPages) {
     unlisted: pg.unlisted,
     title: pg.title,
     description: pg.description,
+    product: { name: pg.name, brand: b.name, built: pg.built, category: pg.tag, image: pg.image, datasheet: datasheet?.href },
     current: "products",
     scripts: [...(pg.demo ? ["widgets.js"] : pg.problem?.answer.figure ? ["sensor-fort.js"] : []), ...(pg.anatomy?.model ? ["module:eflow-3d.js"] : [])],
     body: (r) => `
