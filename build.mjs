@@ -549,8 +549,9 @@ function jsonLd(file, crumbs, { description, service, image, app, product }) {
     });
   }
   // An instrument page describes its instrument: its maker as the brand, EDS
-  // as manufacturer where EDS built it, and the datasheet as a document
-  // about it. No price, since the site quotes on enquiry.
+  // as manufacturer where EDS built it (`made`), and the datasheet as a
+  // document about it. The EDS share card is not a picture of the product,
+  // so it stays out. No price, since the site quotes on enquiry.
   if (product) {
     blocks.push({
       "@context": "https://schema.org",
@@ -558,10 +559,10 @@ function jsonLd(file, crumbs, { description, service, image, app, product }) {
       name: product.name,
       description,
       url: pageUrl(file),
-      image: [absolute(product.image), image.url].filter((u, i, a) => a.indexOf(u) === i),
+      image: [absolute(product.image), image.url].filter((u, i, a) => u !== OG_CARD.url && a.indexOf(u) === i),
       category: product.category,
       brand: { "@type": "Brand", name: product.brand },
-      ...(product.built ? { manufacturer: { "@type": "Organization", "@id": ORG_ID, name: site.name, url: `${SITE_URL}/` } } : {}),
+      ...(product.made ? { manufacturer: { "@type": "Organization", "@id": ORG_ID, name: site.name, url: `${SITE_URL}/` } } : {}),
       ...(product.datasheet ? { subjectOf: { "@type": "DigitalDocument", name: `${product.name} datasheet`, url: absolute(product.datasheet), encodingFormat: "application/pdf" } } : {}),
     });
   }
@@ -2671,7 +2672,8 @@ for (const pg of C.productPages) {
     unlisted: pg.unlisted,
     title: pg.title,
     description: pg.description,
-    product: { name: pg.name, brand: b.name, built: pg.built, category: pg.tag, image: pg.image, datasheet: datasheet?.href },
+    // EDS made what it says it built, and what it holds a patent on (Sensor Fort, which is EDS's design but not shown as "Designed and built by EDS").
+    product: { name: pg.name, brand: b.name, made: !!(pg.built || pg.patent), category: pg.tag, image: pg.image, datasheet: datasheet?.href },
     current: "products",
     scripts: [...(pg.demo ? ["widgets.js"] : pg.problem?.answer.figure ? ["sensor-fort.js"] : []), ...(pg.anatomy?.model ? ["module:eflow-3d.js"] : [])],
     body: (r) => `
