@@ -38,7 +38,7 @@
     $("type").textContent = d.type;
     $("range").textContent = d.range;
     // The family (the group on its brand page), unless it only repeats the type.
-    $("range").parentElement.hidden = !d.range || d.range === d.type;
+    $("range").parentElement.hidden = !d.range || d.range.toLowerCase() === d.type.toLowerCase();
     $("brandLink").textContent = d.brand;
     $("brandLink").href = d.brandHref;
     $("enquire").href = `${root}enquire.html?${new URLSearchParams({ topic: "Product pricing", product: label(d) })}`;
@@ -155,6 +155,7 @@
         b.title = !on && full ? `Up to ${MAX} instruments at a time` : "";
       }
       tray.hidden = !picked.length;
+      document.body.classList.toggle("has-tray", picked.length > 0);
       // At the limit the other Compare buttons are disabled; the tray says why.
       tray.querySelector(".cmp-n").textContent = picked.length === 1 ? "Pick one more to compare" : full ? `${MAX} to compare, the most at once` : `${picked.length} to compare`;
       tray.querySelector(".cmp-sel").innerHTML = picked.map((id) => `<button type="button" data-unpick="${esc(id)}" aria-label="Remove ${esc(byId.get(id).product.name)} from the comparison">${esc(byId.get(id).product.name)}${xIcon}</button>`).join("");
@@ -201,7 +202,7 @@
         row("What it is", items.map((p) => esc(p.note))),
         row("Type", items.map((p) => esc(p.type))),
         // The family (the group on its brand page), unless each only repeats the type.
-        ...(items.some((p) => p.range && p.range !== p.type) ? [row("Family", items.map((p) => esc(p.range)))] : []),
+        ...(items.some((p) => p.range && p.range.toLowerCase() !== p.type.toLowerCase()) ? [row("Family", items.map((p) => esc(p.range)))] : []),
         row("Documents", items.map((p) => p.docs.map((d) => `<a ${docLink(d.href)}>${esc(d.label)}</a>`).join("<br>"))),
       ];
       // Every specification group any of them has, in the order first met,

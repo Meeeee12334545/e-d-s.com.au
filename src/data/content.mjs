@@ -79,7 +79,7 @@ export const headOffice = { photo: "head-office", alt: "The EDS head office: a t
 
 export const offices = [
   { city: "Brisbane", state: "QLD", note: "Head office, Meadowbrook", lon: 153.1, lat: -27.66, head: true },
-  { city: "Richmond", state: "NSW", note: "Serving New South Wales and the ACT", lon: 150.75, lat: -33.6 },
+  { city: "Richmond", state: "NSW", note: "Serving NSW and the ACT", lon: 150.75, lat: -33.6 },
   { city: "Boronia", state: "VIC", note: "Serving Victoria", lon: 145.28, lat: -37.86 },
   { city: "Adelaide", state: "SA", note: "Serving South Australia", lon: 138.6, lat: -34.93 },
 ];
@@ -112,7 +112,7 @@ export const shelf = {
     // Alarm2 took the LIDoTT Alarm's place at EDS's request (25 November 2026);
     // its shot is the catalogue one trimmed to the device (`-cut`), so it
     // stands on the plate's baseline with the others
-    { name: "Alarm2", kind: "Radar level monitor", maker: "Detectronic", href: "products/alarm2.html", image: img("detectronic-alarm2-cut.png"), fit: 48,
+    { name: "Alarm2", kind: "Radar level monitor", maker: "Detectronic", href: "products/alarm2.html", image: img("detectronic-alarm2-cut.png"), fit: 60,
       text: "Radar level sensor, battery and modem in one device, with high, low and rate of change alarms.", specs: ["Radar level to ± 5 mm", "Over five years on battery"] },
     { name: "Hawk", kind: "Battery-powered 4G logger", maker: "EDS", href: "products/hawk.html", image: img("hawk.png"), fit: 94,
       text: "The 4G logger built for Australian sewer networks. It lives inside the manhole, with no cabinet to build and no power to bring to site.", specs: ["IP68 submersible", "Designed and built by EDS"] },
@@ -122,7 +122,7 @@ export const shelf = {
 };
 
 export const stats = [
-  { value: 1991, label: "Founded in Queensland. Australian owned ever since.", plain: true },
+  { value: 1991, label: "Founded in Queensland", plain: true },
   { value: 4, label: "Offices across Australia" },
   { value: 99.95, suffix: "%", decimals: 2, label: "Data availability under EDS DaaS" },
   { value: 24, suffix: "/7", label: "Real-time monitoring and alarms" },
@@ -299,8 +299,8 @@ export const glance = {
     ["plug", "Modbus or JSON", "The MLink connects cables to loggers and SCADA"],
   ],
   "wastewater-monitoring": [
-    ["award", "Australia's largest", "Service contractor for water and wastewater studies"],
-    ["waves", "Flow and quality", "The founding focus of EDS"],
+    ["map-pin", "Four offices", "Crews installing and maintaining Australia-wide"],
+    ["activity", "Flow, level, quality, rainfall", "Every reading in FlowSense"],
     ["calendar-range", "Programs of every length", "Short-term studies to permanent stations"],
     ["wallet", "No capital outlay", "With monitoring as Data as a Service"],
   ],
@@ -1435,6 +1435,7 @@ export const services = [
 export const solutions = [
   {
     slug: "structure-performance",
+    short: "Structure Performance",
     tags: ["One score, 0 to 1000", "Alarms on change"],
     title: "Structure Performance & Monitoring",
     icon: "landmark",
@@ -1521,7 +1522,7 @@ export const solutions = [
       "It's a growing practice in network assessment: accurate, low cost, and able to pinpoint each source.",
     ],
     figures: [
-      { photo: "temperature-probe-beads", alt: "A clear rigid temperature probe with its sensors showing inside as yellow beads, held in a bracket on a wall", caption: "A rigid temperature probe, its sensors set along its length. Photo: Beadedstream." },
+      { photo: "temperature-probe-beads", pos: "50% 85%", alt: "A clear rigid temperature probe with its sensors showing inside as yellow beads, held in a bracket on a wall", caption: "A rigid temperature probe, its sensors set along its length. Photo: Beadedstream." },
       { photo: "temperature-string-install", alt: "Two technicians in hi-vis on open grassland fixing a logger post, with a temperature cable laid across the ground", caption: "Fitting a temperature string and its logger in the field. Photo: Beadedstream.", pos: "40% 55%" },
     ],
     blocks: [
@@ -2235,6 +2236,7 @@ export const lidott = {
     ["Protection", "IP68 / NEMA 6P"],
     ["Dimensions", "92 × 196 × 122 mm (W × H × D)"],
     ["Communications", "4G LTE (LTE-M and NB-IoT), internal hi-gain antenna"],
+    ["Battery", "Up to 7 years"],
     ["Approvals", "ATEX Zone 0, IECEx Zone 0"],
   ],
 };
@@ -2251,7 +2253,7 @@ export const alarm2 = {
     ["radar", "Radar sensor", "No deadband"],
     ["ruler", "Range", "Measures up to 20 m"],
     ["package", "All in one", "Sensor, battery and modem, with an external antenna"],
-    ["bell-ring", "Multiple alarms", "High, low, and rate of change"],
+    ["bell-ring", "Multiple alarms", "High, low and rate of change"],
     ["wifi", "Connectivity", "LoRaWAN or 4G mobile"],
     ["battery-full", "Long life", "Battery over 5 years"],
   ],
@@ -2358,7 +2360,7 @@ export const productPages = [
     },
     modes: {
       nav: "Measuring",
-      heading: "Above the surface by radar.\nBelow it by ultrasonic and pressure.",
+      heading: "Above the surface by radar. Below it by ultrasonic and pressure.",
       lede: "Each pair does what it's best at. Radar reads the flow from above whenever there's a free surface. When the pipe runs full, ultrasonic and pressure measure through the water instead. The record never stops.",
       diagram: "eflowModes",
     },
@@ -3761,7 +3763,6 @@ export const flowsense = {
       ],
     },
     quote: ["There is nothing on our SCADA that gives us this level of information and oversight of our pump station.", "A council running the Pump Station Manager on its pump stations"],
-    needs: "It needs very little: the wet well level signal, the pump run states, and the well dimensions. Most stations already record the first two, so this is usually the cheapest flow data an authority can add.",
     link: ["services/pump-station-monitoring.html", "Pump station monitoring by EDS"],
   },
   connect: {
@@ -3885,7 +3886,7 @@ export const about = {
     heading: "Instruments, crews and data, from one team.",
     lede: "We make instruments, represent leading manufacturers, install and maintain them with our own crews, and deliver the data. One team answers for all of it, so there's never anyone else to call.",
     items: [
-      ["cpu", "Manufacturer and representative", "We design and build our own loggers and sensors, and represent Detectronic, ORI, Hach, Beadedstream and others."],
+      ["cpu", "Maker and representative", "We design and build our own loggers and sensors, and represent Detectronic, ORI, Hach, Beadedstream and others."],
       ["hard-hat", "Our own field crews", "Engineers and technicians trained in installation, maintenance and calibration, working from four offices and travelling Australia-wide."],
       ["shield-check", "Certified for hazardous areas", "Intrinsically safe equipment certified under ATEX and IECEx, including Zone 0 instruments for sewers."],
       ["badge-check", "Data you can defend", "ISO-compliant data validation, with continuous QA/QC and calibration checks throughout every program."],
@@ -4041,7 +4042,7 @@ export const savings = {
         ["portalCost", "Cost of each portal", "$ a year", 6000, ""],
       ] },
       { legend: "One-off savings", fields: [
-        ["pumps", "Pump stations measured from SCADA", "stations", 6, "Flow from the wet well level and pump runs, with no meter"],
+        ["pumps", "Pump stations on SCADA", "stations", 6, "Flow from the wet well level and pump runs, with no meter"],
         ["meterCost", "Cost of a flow meter at each", "$", 5000, ""],
         ["capital", "Capital works deferred or avoided", "$", 0, "A plant upgrade or a duplicate main the data shows you don't need yet"],
       ] },
@@ -4620,7 +4621,7 @@ export const cityUi = {
   toolbar: { tour: "Take the tour", storm: "Send a storm", stormBusy: "Stop the storm", stormCancelled: "Storm stopped.", mute: "Mute the storm", unmute: "Unmute the storm", under: "Show the sewer", underOn: "Show the surface", expand: "Expand the city", collapse: "Back to the page", close: "Close", zoomLabel: "Zoom", zoomIn: "Zoom in", zoomOut: "Zoom out" },
   captionRest: "Send a storm, take a district apart, or show the sewer beneath the streets.",
   captionRestTouch: "Pinch to zoom in, send a storm, take a district apart, or show the sewer.",
-  sensorsHeading: "Sensors on the Map",
+  sensorsHeading: "Sensors on the map",
   tipLabel: "Sensor readings",
   readingsNote: "Illustrative readings, not live data.",
   note: "An illustrative Australian capital city. The readings, alarms, crews and storm are a simulation, not a real network or live data.",
