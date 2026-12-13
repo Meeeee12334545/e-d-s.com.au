@@ -2086,6 +2086,15 @@ input[type="range"]:active::-moz-range-thumb { cursor: grabbing; box-shadow: 0 0
 .cta canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: .75; --ff-1: rgba(143, 220, 207, .5); --ff-2: rgba(186, 236, 228, .42); --ff-3: rgba(255, 255, 255, .5); }
 .cta .lede { margin-inline: auto; max-width: 30em; color: #fff; }
 .cta .hero-actions { justify-content: center; }
+/* the home page's closing line under the buttons: how many sites EDS has put in */
+.cta-proof { max-width: 34em; margin: 30px auto 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .24); font-size: var(--text-4); color: var(--on-dark-soft); text-wrap: balance; }
+.cta-proof b { font-family: var(--font-display); font-weight: 620; color: #fff; }
+/* the footage opens from a panel behind the words to the whole band as the
+   band comes into view, once (a mask transition) */
+.js .cta[data-open] .cta-video { clip-path: inset(16% 20%); transition: clip-path 1.2s var(--ease-out) .1s; }
+.js .cta[data-open].in .cta-video { clip-path: inset(0); }
+/* with reduced motion it still opens, from closer to the edges and sooner */
+@media (prefers-reduced-motion: reduce) { .js .cta[data-open]:not(.in) .cta-video { clip-path: inset(6% 8%); } .js .cta[data-open] .cta-video { transition-duration: .7s; } }
 /* The footer settles back into the light: shallows, ink, the colour logo. */
 .footer { background: var(--bg-alt); border-top: 1px solid var(--border); color: var(--muted); padding-block: 64px 28px; font-size: var(--text-4); }
 /* a page that ends on shallows (the enquiry form) closes on white, so the footer still reads as the end */
@@ -5243,6 +5252,13 @@ dialog.shot-view[open] { display: flex; }
    1.5 s, so the headline lands before anything competes with it. */
 .js .hm-hero .lede { animation-delay: .45s; }
 .js .hm-hero .hero-actions { animation-delay: .55s; }
+/* one button, the enquiry, and the two bands as arrow links beside it; the
+   links wrap as a pair, so neither is ever left on a row of its own */
+.hm-actions { align-items: center; column-gap: 28px; row-gap: 16px; }
+.hm-links { display: flex; gap: 24px; }
+.hm-actions .link-arrow { font-size: var(--text-5); }
+/* on a phone the button takes the whole row */
+@media (max-width: 700px) { .hm-actions .btn { flex: 1 0 100%; } }
 .js .hm-hero .hm-stage { animation-delay: .65s; }
 .js .hm-hero .hm-logos { animation-delay: .8s; }
 .js .hm-hero :is(.lede, .hero-actions, .hm-stage, .hm-logos) { animation-duration: .7s; }
@@ -5800,8 +5816,11 @@ svg .sc-flow text { font: 600 10.5px "EDS Text", "Helvetica Neue", Arial, sans-s
 .hm-value-row li { display: grid; align-content: start; gap: 8px; padding: 24px 24px 0 0; }
 .hm-value-row li + li { padding-left: 24px; border-left: 1px solid var(--border-strong); }
 .hm-value-row b { font-family: var(--font-display); font-size: clamp(2.8rem, 5vw, 4rem); font-weight: 650; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--brand); }
-.hm-value-row span { font-size: var(--text-6); font-weight: 500; line-height: var(--lh-tight); color: var(--ink); text-wrap: balance; }
+.hm-value-row li > span { font-size: var(--text-6); font-weight: 500; line-height: var(--lh-tight); color: var(--ink); text-wrap: balance; }
 .hm-value-row small { font-size: var(--text-3); color: var(--muted); }
+/* the figures count up once, in place (build.mjs: countUp); site.js holds
+   each number at the width of its final value while it runs */
+.hm-value-row .count { display: inline-block; text-align: right; }
 
 @media (max-width: 980px) {
   .sv-stakes { grid-template-columns: repeat(2, minmax(0, 1fr)); }

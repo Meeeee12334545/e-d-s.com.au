@@ -128,7 +128,7 @@
     }),
     { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
   );
-  $$("[data-reveal], [data-count]").forEach((el) => io.observe(el));
+  $$("[data-reveal], [data-count], [data-open]").forEach((el) => io.observe(el));
   // The page's inline script keeps the blocks hidden only while this flag
   // can still be set; if this script fails first, they show as they are.
   window.EDS_READY = true;
@@ -145,10 +145,15 @@
     const dec = parseInt(el.dataset.decimals || "0", 10);
     const from = el.dataset.from ? parseFloat(el.dataset.from) : 0;
     const fmt = (v) => (el.dataset.plain ? v.toFixed(dec) : v.toLocaleString("en-AU", { minimumFractionDigits: dec, maximumFractionDigits: dec }));
-    const t0 = performance.now(), dur = 1700;
+    // data-ease="soft" (the home page's figures) runs a gentler curve, so
+    // the count is still visible after the band has faded in, and holds the
+    // width of its final value so the sign beside it never moves
+    const soft = el.dataset.ease === "soft";
+    if (soft) el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+    const t0 = performance.now(), dur = soft ? 1400 : 1700;
     const tick = (now) => {
       const p = Math.min(1, (now - t0) / dur);
-      const e = 1 - Math.pow(2, -10 * p);
+      const e = soft ? 1 - Math.pow(1 - p, 3) : 1 - Math.pow(2, -10 * p);
       el.textContent = fmt(p === 1 ? to : from + (to - from) * e);
       if (p < 1) requestAnimationFrame(tick);
     };

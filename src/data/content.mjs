@@ -87,6 +87,11 @@ export const offices = [
 // The home hero's paragraph: 20 words at most, so the hero fits one screen.
 export const homeLede = "Australia's largest supplier of water and wastewater monitoring equipment, with our own crews and data platform. Australian owned since 1991.";
 
+// The line under the home page's closing buttons. The count is the user's
+// figure (14 December 2026): raise it as the sites go in.
+export const sitesCommissioned = 954;
+export const sitesCommissionedText = "sites installed and commissioned, and counting.";
+
 // The proof row on the solutions page: four statements at one weight. Each
 // is a claim made elsewhere on the site (the About timeline, the footer
 // credentials, the DaaS page).

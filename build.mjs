@@ -744,8 +744,8 @@ const heroFacts = () => heroPanel("EDS at a glance", `<dl class="hero-facts">${C
 // Three steps, each an icon, a name and a line: [icon, name, line].
 const heroSteps = (title, steps) => heroPanel(title, `<ol class="hero-steps">${steps.map(([ic, t, d]) => `<li><span class="card-icon">${icon(ic, false)}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></li>`).join("")}</ol>`);
 
-const ctaSection = (r, { title = "Tell us about your project.", lede = "A real person from our team will come back to you.", topic, product, video } = {}) => `
-<section class="section dark cta${video ? " has-video" : ""}">
+const ctaSection = (r, { title = "Tell us about your project.", lede = "A real person from our team will come back to you.", topic, product, video, proof } = {}) => `
+<section class="section dark cta${video ? " has-video" : ""}"${video ? " data-open" : ""}>
   ${video ? ambientVideo(video, "cta-video") : `<canvas data-flowfield aria-hidden="true"></canvas>`}
   <div class="wrap">
     <h2 class="h-lg" data-reveal>${title}</h2>
@@ -754,6 +754,7 @@ const ctaSection = (r, { title = "Tell us about your project.", lede = "A real p
       <a class="btn btn-primary btn-lg" href="${contactHref(r, { topic, product })}">Start an enquiry</a>
       <a class="btn btn-ghost btn-lg" href="${site.phoneHref}">${icon("phone")} ${site.phone}</a>
     </div>
+    ${proof ? `<p class="cta-proof" data-reveal style="--i:3">${proof}</p>` : ""}
   </div>
 </section>`;
 
@@ -1735,6 +1736,14 @@ const xmDay = (ds) => {
 };
 const xmBud = `<svg class="xm-bud" aria-hidden="true" focusable="false"><use href="#xm-bud"/></svg>`;
 const xmNote = () => `<div class="wrap xm-wrap"><p class="xm-note"><svg class="xm-sprite" aria-hidden="true" focusable="false">${christmasBud()}</svg>${christmasMark()}<span><b>Merry Christmas from all of us at EDS.</b> We’re closed from ${xmDay(xmClosure.from)} and back on ${xmDay(xmClosure.reopens)}.</span></p></div>`;
+// A figure that counts up once it is on screen (site.js: count). The real
+// figure is in the page for screen readers and for a page without scripts;
+// the moving copy beside it is hidden from them.
+const countUp = (v) => {
+  const m = String(v).match(/^([^\d]*)(\d+(?:\.\d+)?)(.*)$/);
+  if (!m) return esc(v);
+  return `<span class="sr-only">${esc(v)}</span><span aria-hidden="true">${esc(m[1])}<span class="count" data-count="${m[2]}" data-ease="soft">${m[2]}</span>${esc(m[3])}</span>`;
+};
 const homeBody = (r) => {
     const words = ["Every", "drop,", "measured<span class=\"hm-stop\">.</span>"];
     // The page is eight bands, each one thing: the hero with one line of
@@ -1751,9 +1760,9 @@ const homeBody = (r) => {
     <img class="xm-sprig" src="@root/assets/img/christmas-bush.svg" alt="" width="266" height="186" loading="lazy" decoding="async">
     <h1 class="h-xl" aria-label="Every drop, measured.">${words.map((w, i) => `<span class="w" aria-hidden="true"><span style="--i:${i}">${w}</span></span>`).join(" ")}</h1>
     <p class="lede" data-reveal style="--i:4">${esc(C.homeLede)}</p>
-    <div class="hero-actions" data-reveal style="--i:5">
-      <a class="btn btn-primary btn-lg" href="#services">Our services</a>
-      <a class="btn btn-ghost btn-lg" href="#products">Our products</a>
+    <div class="hero-actions hm-actions" data-reveal style="--i:5">
+      <a class="btn btn-primary btn-lg" href="${contactHref(r)}">Tell us about the site</a>
+      <span class="hm-links"><a class="link-arrow" href="#services">Our services ${icon("arrow-right")}</a><a class="link-arrow" href="#products">Our products ${icon("arrow-right")}</a></span>
     </div>
     <p class="hm-open" data-reveal style="--i:5"><a href="${site.phoneHref}">${icon("phone", false)} ${site.phone}</a>${openStatus()}</p>
     <div class="hm-stage" data-reveal style="--i:5">${ambientVideo(homeMedia.hero, "hm-stage-video")}${liveTile()}</div>
@@ -1826,7 +1835,7 @@ const homeBody = (r) => {
     <div class="section-head split">
       <h2 class="h-lg" data-reveal>${esc(C.savings.home.heading)}</h2>
     </div>
-    <ul class="hm-value-row" data-reveal style="--i:1">${C.savings.home.items.map(([v, label, who]) => `<li><b>${esc(v)}</b><span>${esc(label)}</span><small>${esc(who)}</small></li>`).join("")}</ul>
+    <ul class="hm-value-row" data-reveal style="--i:1">${C.savings.home.items.map(([v, label, who]) => `<li><b>${countUp(v)}</b><span>${esc(label)}</span><small>${esc(who)}</small></li>`).join("")}</ul>
   </div>
 </section>
 
@@ -1848,7 +1857,7 @@ ${citySection(r)}
   <div class="wrap hm-proof" role="group" aria-label="Why EDS">${proofRow()}</div>
 </section>
 
-${ctaSection(r, { video: homeMedia.cta })}`;
+${ctaSection(r, { video: homeMedia.cta, proof: `<b>${C.sitesCommissioned.toLocaleString("en-AU")}</b> ${esc(C.sitesCommissionedText)}` })}`;
 };
 add({
   file: "index.html",
