@@ -1742,7 +1742,7 @@ const xmNote = () => `<div class="wrap xm-wrap"><p class="xm-note"><svg class="x
 const countUp = (v) => {
   const m = String(v).match(/^([^\d]*)(\d+(?:\.\d+)?)(.*)$/);
   if (!m) return esc(v);
-  return `<span class="sr-only">${esc(v)}</span><span aria-hidden="true">${esc(m[1])}<span class="count" data-count="${m[2]}" data-ease="soft" style="--w:${m[2].length}ch">${m[2]}</span>${esc(m[3])}</span>`;
+  return `<span class="sr-only">${esc(v)}</span><span aria-hidden="true">${esc(m[1])}<span class="count" data-count="${m[2]}" data-ease="soft">${m[2]}</span>${esc(m[3])}</span>`;
 };
 const homeBody = (r) => {
     const words = ["Every", "drop,", "measured<span class=\"hm-stop\">.</span>"];

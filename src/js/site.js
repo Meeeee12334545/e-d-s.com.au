@@ -146,8 +146,10 @@
     const from = el.dataset.from ? parseFloat(el.dataset.from) : 0;
     const fmt = (v) => (el.dataset.plain ? v.toFixed(dec) : v.toLocaleString("en-AU", { minimumFractionDigits: dec, maximumFractionDigits: dec }));
     // data-ease="soft" (the home page's figures) runs a gentler curve, so
-    // the count is still visible after the band has faded in
+    // the count is still visible after the band has faded in, and holds the
+    // width of its final value so the sign beside it never moves
     const soft = el.dataset.ease === "soft";
+    if (soft) el.style.minWidth = `${el.getBoundingClientRect().width}px`;
     const t0 = performance.now(), dur = soft ? 1400 : 1700;
     const tick = (now) => {
       const p = Math.min(1, (now - t0) / dur);
