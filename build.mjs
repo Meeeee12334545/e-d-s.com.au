@@ -744,7 +744,7 @@ const heroFacts = () => heroPanel("EDS at a glance", `<dl class="hero-facts">${C
 // Three steps, each an icon, a name and a line: [icon, name, line].
 const heroSteps = (title, steps) => heroPanel(title, `<ol class="hero-steps">${steps.map(([ic, t, d]) => `<li><span class="card-icon">${icon(ic, false)}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></li>`).join("")}</ol>`);
 
-const ctaSection = (r, { title = "Tell us about your project.", lede = "A real person from our team will come back to you.", topic, product, video, proof } = {}) => `
+const ctaSection = (r, { title = "Tell us about your project.", lede = "A real person from our team will come back to you.", topic, product, video, extra = "" } = {}) => `
 <section class="section dark cta${video ? " has-video" : ""}"${video ? " data-open" : ""}>
   ${video ? ambientVideo(video, "cta-video") : `<canvas data-flowfield aria-hidden="true"></canvas>`}
   <div class="wrap">
@@ -754,7 +754,7 @@ const ctaSection = (r, { title = "Tell us about your project.", lede = "A real p
       <a class="btn btn-primary btn-lg" href="${contactHref(r, { topic, product })}">Start an enquiry</a>
       <a class="btn btn-ghost btn-lg" href="${site.phoneHref}">${icon("phone")} ${site.phone}</a>
     </div>
-    ${proof ? `<p class="cta-proof" data-reveal style="--i:3">${proof}</p>` : ""}
+    ${extra}
   </div>
 </section>`;
 
@@ -1744,6 +1744,21 @@ const countUp = (v) => {
   if (!m) return esc(v);
   return `<span class="sr-only">${esc(v)}</span><span aria-hidden="true">${esc(m[1])}<span class="count" data-count="${m[2]}" data-ease="soft">${m[2]}</span>${esc(m[3])}</span>`;
 };
+// Three figures under the home page's closing buttons (C.fleet): the sites
+// installed, the data points they record a minute, and the data points so
+// far today, which site.js counts up from midnight head office time while
+// the band is on screen. Without scripts the running count stays hidden.
+const fleetFigures = () => {
+  const f = C.fleet, perMin = (f.sites * f.valuesPerLog) / f.logMinutes;
+  const n = (v) => v.toLocaleString("en-AU");
+  return `<div class="cta-fleet" data-reveal style="--i:3">
+      <ul data-fleet='${JSON.stringify({ perMin, tz: site.openingHours.timeZone })}'>
+        <li><b>${n(f.sites)}</b><span>sites installed and commissioned, and counting</span></li>
+        <li><b>${n(perMin)}</b><span>data points recorded every minute</span></li>
+        <li class="cta-fleet-today"><b data-fleet-today>${n(perMin * 60 * 12)}</b><span>data points so far today</span></li>
+      </ul>
+    </div>`;
+};
 const homeBody = (r) => {
     const words = ["Every", "drop,", "measured<span class=\"hm-stop\">.</span>"];
     // The page is eight bands, each one thing: the hero with one line of
@@ -1857,7 +1872,7 @@ ${citySection(r)}
   <div class="wrap hm-proof" role="group" aria-label="Why EDS">${proofRow()}</div>
 </section>
 
-${ctaSection(r, { video: homeMedia.cta, proof: `<b>${C.sitesCommissioned.toLocaleString("en-AU")}</b> ${esc(C.sitesCommissionedText)}` })}`;
+${ctaSection(r, { video: homeMedia.cta, extra: fleetFigures() })}`;
 };
 add({
   file: "index.html",

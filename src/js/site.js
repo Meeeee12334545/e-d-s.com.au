@@ -160,6 +160,33 @@
     requestAnimationFrame(tick);
   }
 
+  /* ---- fleet figures (the home page's closing band) ---- */
+  // Data points so far today: the rate a minute times the time since
+  // midnight head office time (build.mjs: fleetFigures). It runs only while
+  // the band is on screen, ten times a second, or once a second with
+  // reduced motion.
+  const fleet = $("[data-fleet]");
+  if (fleet) {
+    const { perMin, tz } = JSON.parse(fleet.dataset.fleet);
+    const out = $("[data-fleet-today]", fleet);
+    const clock = new Intl.DateTimeFormat("en-AU", { timeZone: tz, hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" });
+    const num = new Intl.NumberFormat("en-AU");
+    const today = () => {
+      const now = new Date();
+      const [h, m, s] = clock.formatToParts(now).filter((p) => p.type !== "literal").map((p) => Number(p.value));
+      return Math.floor(((h * 3600 + m * 60 + s + now.getMilliseconds() / 1000) * perMin) / 60);
+    };
+    const slow = matchMedia("(prefers-reduced-motion: reduce)");
+    let timer = 0, onScreen = false;
+    const tick = () => {
+      out.textContent = num.format(today());
+      timer = onScreen ? setTimeout(tick, slow.matches ? 1000 : 100) : 0;
+    };
+    const fleetIo = new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; if (onScreen && !timer) tick(); });
+    fleetIo.observe(fleet);
+    out.textContent = num.format(today());
+  }
+
   /* ---- timeline fill ---- */
   const tl = $(".timeline");
   if (tl) {
