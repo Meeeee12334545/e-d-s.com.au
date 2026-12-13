@@ -2087,8 +2087,22 @@ input[type="range"]:active::-moz-range-thumb { cursor: grabbing; box-shadow: 0 0
 .cta .lede { margin-inline: auto; max-width: 30em; color: #fff; }
 .cta .hero-actions { justify-content: center; }
 /* the home page's closing line under the buttons: how many sites EDS has put in */
-.cta-proof { max-width: 34em; margin: 30px auto 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .24); font-size: var(--text-4); color: var(--on-dark-soft); text-wrap: balance; }
-.cta-proof b { font-family: var(--font-display); font-weight: 620; color: #fff; }
+.cta-fleet { max-width: 860px; margin: 34px auto 0; }
+.cta-fleet ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: 1px solid rgba(255, 255, 255, .24); }
+.cta-fleet li { display: grid; align-content: start; gap: 6px; padding: 18px 16px 0; }
+.cta-fleet li + li { border-left: 1px solid rgba(255, 255, 255, .24); }
+.cta-fleet b { font-family: var(--font-display); font-size: clamp(1.9rem, 3vw, 2.5rem); font-weight: 620; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
+.cta-fleet span { font-size: var(--text-3); line-height: var(--lh-snug); color: var(--on-dark-soft); text-wrap: balance; }
+/* the running count needs the script; without it the cell isn't shown */
+:root:not(.js) .cta-fleet-today { display: none; }
+:root:not(.js) .cta-fleet ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* on a phone, one row each: the figure over its words, all down one edge */
+@media (max-width: 620px) {
+  .cta-fleet ul, :root:not(.js) .cta-fleet ul { grid-template-columns: minmax(0, 1fr); }
+  .cta-fleet li { gap: 4px; padding: 14px 0; text-align: start; }
+  .cta-fleet li + li { border-left: 0; border-top: 1px solid rgba(255, 255, 255, .16); }
+  .cta-fleet b { font-size: 1.7rem; }
+}
 /* the footage opens from a panel behind the words to the whole band as the
    band comes into view, once (a mask transition) */
 .js .cta[data-open] .cta-video { clip-path: inset(16% 20%); transition: clip-path 1.2s var(--ease-out) .1s; }

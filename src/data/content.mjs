@@ -87,10 +87,17 @@ export const offices = [
 // The home hero's paragraph: 20 words at most, so the hero fits one screen.
 export const homeLede = "Australia's largest supplier of water and wastewater monitoring equipment, with our own crews and data platform. Australian owned since 1991.";
 
-// The line under the home page's closing buttons. The count is the user's
-// figure (14 December 2026): raise it as the sites go in.
-export const sitesCommissioned = 954;
-export const sitesCommissionedText = "sites installed and commissioned, and counting.";
+// The figures under the home page's closing buttons, all the user's own
+// (14 December 2026): every site installed is recording, and a typical site
+// logs six values a minute. The data points a minute come from these, and
+// "so far today" is worked out, not read from FlowSense: that rate times the
+// time since midnight head office time. No note on the page (the user's
+// call). Raise `sites` as the sites go in.
+export const fleet = {
+  sites: 521,
+  valuesPerLog: 6,
+  logMinutes: 1,
+};
 
 // The proof row on the solutions page: four statements at one weight. Each
 // is a claim made elsewhere on the site (the About timeline, the footer
