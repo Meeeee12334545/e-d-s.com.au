@@ -2402,6 +2402,8 @@ const applicationsBand = (a) => `<div class="section-head"><h2 class="h-lg" data
 
 // A band of pictures cut from a product's own documents, with the points they
 // make and a note under them (EVO AV's `streamline`, `measure` and `fitting`).
+// Without pictures it is the points and the note alone (ULS-B's `fitting`
+// and `wiring`).
 const shotsBand = (b) => `${bandHead(b)}${(b.figures || []).map((f) => sfShot(f, { wide: true })).join("")}
   <ul class="deliv n${b.items.length}${b.figures ? " sf-gap" : ""}">${b.items.map(([t, d], n) => `<li data-reveal style="--i:${n % 3}"><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ul>
   ${b.note ? `<p class="sf-note" data-reveal><b>${esc(b.note[0])}</b> ${esc(b.note[1])}</p>` : ""}`;
@@ -2697,6 +2699,7 @@ for (const pg of C.productPages) {
     pg.applications && ["applications", pg.applications.nav || "", applicationsBand(pg.applications)],
     pg.system && ["system", pg.system.nav, systemBand(pg.system)],
     pg.fitting && ["installation", pg.fitting.nav, shotsBand(pg.fitting)],
+    pg.wiring && ["wiring", pg.wiring.nav, shotsBand(pg.wiring)],
     pg.faq && ["questions", pg.faq.nav, questionsBand(pg.faq), "", "band-split"],
   ].filter(Boolean);
   let light = 0;
@@ -3681,7 +3684,7 @@ function searchIndex() {
   for (const s of C.solutions) put("Solutions", s.title, s.summary, `solutions/${s.slug}.html`, { i: s.icon, b: text(s.intro, blockText(s.blocks)) });
   put("Products", "LIDoTT Alarm", `Detectronic · ${C.lidott.lede}`, "products/lidott-alarm.html", { img: plain(C.lidott.image), b: text("level radar alarm", C.lidott.description, C.lidott.sections, C.lidott.specs) });
   put("Products", "Alarm2", `Detectronic · ${C.alarm2.tag}`, "products/alarm2.html", { img: plain(C.alarm2.image), b: text("radar level alarm LoRaWAN 4G", C.alarm2.description, C.alarm2.sections, C.alarm2.highlights.map(([, t, d]) => [t, d]), C.alarm2.specs) });
-  for (const pg of listedPages) put("Products", pg.name, `${brand(pg.brand || "eds").name} · ${pg.tag}`, `products/${pg.slug}.html`, { img: plain(pg.image), b: text(pg.keywords, pg.lede, pg.intro, pg.features, [pg.scene, pg.field, pg.modes, pg.why, pg.accuracy, pg.upkeep, pg.install, pg.tough, pg.system, pg.problem, pg.works, pg.flow, pg.fit, pg.fastening, pg.service, pg.range].map((x) => x && [x.heading, x.lede, x.items, x.list, x.methods, x.rules, x.steps, x.notes]), pg.faq?.items, pg.specs.map(([g, rows]) => [g, rows])) });
+  for (const pg of listedPages) put("Products", pg.name, `${brand(pg.brand || "eds").name} · ${pg.tag}`, `products/${pg.slug}.html`, { img: plain(pg.image), b: text(pg.keywords, pg.lede, pg.intro, pg.features, [pg.scene, pg.field, pg.modes, pg.why, pg.accuracy, pg.upkeep, pg.install, pg.tough, pg.system, pg.problem, pg.works, pg.flow, pg.fit, pg.fastening, pg.service, pg.range, pg.fitting, pg.wiring].map((x) => x && [x.heading, x.lede, x.items, x.list, x.methods, x.rules, x.steps, x.notes]), pg.faq?.items, pg.specs.map(([g, rows]) => [g, rows])) });
   for (const p of products) {
     if (p.href) continue; // has a page of its own, listed above
     put("Products", p.name, `${p.brand.name} · ${p.note || p.range || typeOf(p.type).label}`, `products/${p.brand.slug}.html#${p.id}`, { img: plain(p.image), b: text(typeOf(p.type).label, p.group) });

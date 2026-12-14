@@ -602,6 +602,32 @@ export function alarm2Unit(p, x, y, w = 46) {
   <path d="M${f1(lx - lr)} ${f1(y + h + 2)}A${f1(lr)} ${f1(lr * 0.36)} 0 0 0 ${f1(lx + lr)} ${f1(y + h + 2)}Z" fill="url(#${p}-dome)"/>`,
   };
 }
+// The EDS ULS-B ultrasonic probe, from its photograph: a black body with the
+// cable out of a short neck on top, a cap, the knurled locking ring and its
+// thread round the waist, and the transducer face underneath. (x, y): the
+// top of the neck at its centre; w: the body's width. Returns the drawing,
+// where a bracket arm meets it (under the cap) and the face's centre.
+export function ulsProbe(p, x, y, w = 14) {
+  const r = (k) => f1(x + w * k), Y = (k) => f1(y + w * k);
+  const knurl = Array.from({ length: 9 }, (_, k) => `M${f1(x - w * 0.5 + (w * (k + 0.5)) / 9)} ${Y(0.84)}v${f1(w * 0.16)}`).join("");
+  return {
+    arm: y + w * 0.78,
+    face: [x, y + w * 1.8],
+    draw: `
+  <g class="sc-uls">
+    <rect x="${r(-0.24)}" y="${Y(0)}" width="${f1(w * 0.48)}" height="${f1(w * 0.3)}" rx="${f1(w * 0.05)}" fill="url(#${p}-blkv)"/>
+    <rect x="${r(-0.58)}" y="${Y(0.3)}" width="${f1(w * 1.16)}" height="${f1(w * 0.12)}" rx="${f1(w * 0.04)}" fill="url(#${p}-blk)"/>
+    <rect x="${r(-0.5)}" y="${Y(0.42)}" width="${f1(w)}" height="${f1(w * 0.36)}" fill="url(#${p}-blkv)"/>
+    <rect x="${r(-0.56)}" y="${Y(0.8)}" width="${f1(w * 1.12)}" height="${f1(w * 0.24)}" rx="${f1(w * 0.03)}" fill="url(#${p}-blkv)"/>
+    <path class="sc-sheen" d="${knurl}"/>
+    <rect x="${r(-0.51)}" y="${Y(1.04)}" width="${f1(w * 1.02)}" height="${f1(w * 0.14)}" fill="url(#${p}-blkv)"/>
+    <path class="sc-sheen" d="M${r(-0.51)} ${Y(1.08)}h${f1(w * 1.02)}M${r(-0.51)} ${Y(1.13)}h${f1(w * 1.02)}"/>
+    <rect x="${r(-0.46)}" y="${Y(1.18)}" width="${f1(w * 0.92)}" height="${f1(w * 0.6)}" rx="${f1(w * 0.04)}" fill="url(#${p}-blkv)"/>
+    <rect x="${r(-0.4)}" y="${Y(1.76)}" width="${f1(w * 0.8)}" height="${f1(w * 0.05)}" rx=".4" fill="#4a5357"/>
+    <path class="sc-sheen" d="M${r(-0.3)} ${Y(0.46)}v${f1(w * 0.28)}M${r(-0.28)} ${Y(1.22)}v${f1(w * 0.5)}"/>
+  </g>`,
+  };
+}
 // A tipping bucket rain gauge (RIMCO 7499 type), after its photograph: a
 // brushed stainless cylinder under a bronze collar round the funnel, a black
 // cast base with its feet, on a galvanised post set in concrete. (cx, top):

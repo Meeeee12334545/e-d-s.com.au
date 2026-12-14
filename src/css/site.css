@@ -5768,8 +5768,9 @@ svg .sc-flow text { font: 600 10.5px "EDS Text", "Helvetica Neue", Arial, sans-s
 .sc-blade { fill: none; stroke: #5d7a3a; stroke-width: .7; stroke-linecap: round; }
 .sc-blade.l { stroke: #7e9b4c; }
 .dg-ping { fill: none; stroke: var(--eds); stroke-width: 1.4; stroke-opacity: 0; animation: dg-ping 2.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-.dg-alarm2 .dg-level path, .dg-hawk .dg-level path, .dg-msfm .dg-level path { stroke: #e6f7f2; stroke-width: 1.2; stroke-opacity: .9; }
-.dg-alarm2 .dg-level.alarm path, .dg-hawk .dg-level.alarm path, .dg-msfm .dg-level.alarm path { stroke: #f6a04d; }
+.dg-alarm2 .dg-level path, .dg-hawk .dg-level path, .dg-msfm .dg-level path, .dg-uls .dg-level path { stroke: #e6f7f2; stroke-width: 1.2; stroke-opacity: .9; }
+.dg-alarm2 .dg-level.alarm path, .dg-hawk .dg-level.alarm path, .dg-msfm .dg-level.alarm path, .dg-uls .dg-level.alarm path { stroke: #f6a04d; }
+.dg-uls .dg-dim { fill: none; stroke: #e6f7f2; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
 .sc-stake { fill: none; stroke: #8f979a; stroke-width: 1.6; stroke-linecap: round; }
 .diagram .dg-t { fill: var(--brand-dark); font-weight: 600; }
 /* at a short viewport (200% zoom, a phone held sideways) the header and section bar scroll away with the page, so a jump needs no room for them; last, so it follows the phone rule above */
