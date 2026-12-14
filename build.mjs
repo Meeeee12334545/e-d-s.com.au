@@ -1753,7 +1753,7 @@ const fleetFigures = () => {
   const n = (v) => v.toLocaleString("en-AU");
   return `<div class="cta-fleet" data-reveal style="--i:3">
       <ul data-fleet='${JSON.stringify({ perMin, tz: site.openingHours.timeZone })}'>
-        <li><b>${n(f.sites)}</b><span>sites installed and commissioned, and counting</span></li>
+        <li><b>${n(f.sites)}</b><span>sites installed &amp; commissioned, and counting</span></li>
         <li><b>${n(perMin)}</b><span>data points recorded every minute</span></li>
         <li class="cta-fleet-today"><b data-fleet-today>${n(perMin * 60 * 12)}</b><span>data points so far today</span></li>
       </ul>
@@ -1779,12 +1779,17 @@ const homeBody = (r) => {
       <a class="btn btn-primary btn-lg" href="${contactHref(r)}">Tell us about the site</a>
       <span class="hm-links"><a class="link-arrow" href="#services">Our services ${icon("arrow-right")}</a><a class="link-arrow" href="#products">Our products ${icon("arrow-right")}</a></span>
     </div>
+    <dl class="hm-facts" data-reveal style="--i:5">
+      <div><dt>${C.fleet.sites.toLocaleString("en-AU")}</dt><dd>sites installed &amp; commissioned</dd></div>
+      <div><dt>${products.length}</dt><dd>instruments to buy or hire</dd></div>
+      <div><dt>${C.offices.length}</dt><dd>offices across Australia</dd></div>
+    </dl>
     <p class="hm-open" data-reveal style="--i:5"><a href="${site.phoneHref}">${icon("phone", false)} ${site.phone}</a>${openStatus()}</p>
     <div class="hm-stage" data-reveal style="--i:5">${ambientVideo(homeMedia.hero, "hm-stage-video")}${liveTile()}</div>
   </div>
   <div class="wrap">
     <div class="hm-logos" data-reveal style="--i:6">
-      <p>Trusted by government, utilities, councils and industry</p>
+      <p>Trusted by government, utilities, councils &amp; industry</p>
       <ul aria-label="Clients">${C.homeClients.map((n) => C.clients.find((c) => c.name === n)).map((c) => `<li style="--h:${logoHeight(c.src)}px;--o:${logoOpacity(c.src)}"><img src="${c.src}" alt="${esc(c.name)}"></li>`).join("")}</ul>
     </div>
   </div>
@@ -1797,12 +1802,12 @@ const homeBody = (r) => {
       <h2 class="h-lg" data-reveal>Specialised services, delivered Australia wide.</h2>
     </div>
     <div class="hm-svc" data-reveal>
-      ${C.serviceGroups.map((g) => `
-      <div>
-        <h3><a href="${r}services/index.html#${g.id}">${icon(g.icon, false)}${esc(g.title)}</a></h3>
+      ${C.serviceGroups.map((g, gi) => { const n = C.services.filter((s) => s.group === g.id).length; return `
+      <div${gi === 0 ? ' class="open"' : ""}>
+        <h3><a href="${r}services/index.html#${g.id}">${icon(g.icon, false)}${esc(g.title)}</a><button type="button" class="hm-svc-tog" aria-expanded="${gi === 0}" aria-controls="hm-svc-${g.id}">${icon(g.icon, false)}${esc(g.title)}<span aria-hidden="true">${n}</span><span class="sr-only">, ${n} services</span>${icon("chevron-down", false)}</button></h3>
         <p>${esc(g.lede)}</p>
-        <ul>${C.services.filter((s) => s.group === g.id).map((s) => `<li><a href="${r}services/${s.slug}.html">${esc(s.short || s.title)}${icon("arrow-right", false)}</a></li>`).join("")}</ul>
-      </div>`).join("")}
+        <ul id="hm-svc-${g.id}">${C.services.filter((s) => s.group === g.id).map((s) => `<li><a href="${r}services/${s.slug}.html">${esc(s.short || s.title)}${icon("arrow-right", false)}</a></li>`).join("")}</ul>
+      </div>`; }).join("")}
     </div>
     <p class="hm-foot">Not sure which service fits? <a class="link-arrow" href="${r}enquire.html">Tell us about the site ${icon("arrow-right")}</a></p>
   </div>
@@ -1860,7 +1865,7 @@ ${citySection(r)}
   ${bandLabel("About EDS", { href: `${r}about.html`, text: "The EDS story" })}
   <div class="wrap hm-about">
     <div>
-      <h2 class="h-lg" data-reveal><span>Australian owned</span> <span>and family&nbsp;founded,</span> <span>since&nbsp;1991.</span></h2>
+      <h2 class="h-lg" data-reveal><span>Australian owned</span> <span>&amp; family&nbsp;founded,</span> <span>since&nbsp;1991.</span></h2>
       <p data-reveal style="--i:1">${esc(C.about.homeIntro)}</p>
       <p class="hm-offices" data-reveal style="--i:2">Crews from <a href="${r}contact.html#offices">four offices</a>: ${C.offices.map((o) => o.city).join(", ").replace(/, ([^,]+)$/, " and $1")}. One number, <a href="${site.phoneHref}">${site.phone}</a>.</p>
     </div>
