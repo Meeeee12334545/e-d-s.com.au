@@ -14,7 +14,7 @@
 // a layer of their own over the still drawing (stack()), so the textures are
 // painted once.
 
-import { texDefs, matDefs, instDefs, ground, waterTable, pipeLong, chamber, chamberWalls, shaft, water, eflow3, cable, hawk as hawkLogger, coverFrame, stepIron, avSensor, lidottR, kiosk, d605, dtc, hanger, frameSpan, tag, lead, flowArrow, subPump, riser, pipeRun, hatch, vent, sampler, building, sonde, rag, grease, silt, fouling, textW, lidAside, tablet, alarm2Unit, msfmUnit, rainGauge, solarPanel, transmitter, turf } from "./scene.mjs";
+import { texDefs, matDefs, instDefs, ground, waterTable, pipeLong, chamber, chamberWalls, shaft, water, eflow3, cable, hawk as hawkLogger, coverFrame, stepIron, avSensor, lidottR, kiosk, d605, dtc, hanger, frameSpan, tag, lead, flowArrow, subPump, riser, pipeRun, hatch, vent, sampler, building, sonde, rag, grease, silt, fouling, textW, lidAside, tablet, alarm2Unit, msfmUnit, ulsProbe, rainGauge, solarPanel, transmitter, turf } from "./scene.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -1426,6 +1426,75 @@ function alarm2(t) {
   return stack(480, 336, body, fx, `${texDefs(p, 0.66)}${matDefs(p)}${instDefs(p)}${beam.defs}`);
 }
 
+/* ---- uls: the ULS-B over a wet well, its transmitter at the surface ---- */
+// A wet well in section, sewage falling in from the network. The probe hangs
+// from a stainless L bracket on the well wall, looking straight down, and its
+// ultrasonic beam reaches the surface. The blind zone under the probe face is
+// shaded, with the highest level dashed at its foot, and the level is marked
+// from the floor. The probe cable runs under the slab and through a conduit
+// to the transmitter on its post, whose outputs go on to a PLC, SCADA or
+// logger. The water stands still so the marks stay true; the beam and the
+// outputs move.
+function ulsFig(t) {
+  const L = t.labels, p = "rtu";
+  const W = 480, H = 340, G = 96, SLAB = 12, WL = 206, WR = 352, WW = 10, FLOOR = 318;
+  const CR = 156, INV = 180, LV = 232, PX = 300;
+  const probe = ulsProbe(p, PX, G + SLAB + 12, 14);
+  const [fx0, fy0] = probe.face, BZ = fy0 + 22;
+  const beam = efBeam(p, "bm", [fx0, fy0 + 0.5, 0, 1], 7, { toY: LV, kind: "u", waves: 4 });
+  const TX = { x: 72, y: 32, w: 40 }, txB = TX.y + TX.w * 0.76, post = 92;
+  const dimX = WR - 36;
+  const body = `
+  ${ground(p, { x0: 0, x1: W, y: G, bottom: H, holes: [[WL - WW - 10, WR + WW + 10]] })}
+  ${pipeLong(p, { x0: 0, x1: WL - WW + 1, crown: CR, inv: INV, t: 5, joints: [52, 128], bed: 6, stain: 172 })}
+  ${water(p, { x0: 0, x1: WL - WW + 1, level: 170, bottom: INV })}
+  <linearGradient id="${p}-ww" href="#${p}-in-shaft" gradientUnits="userSpaceOnUse" x1="${WL}" y1="0" x2="${WR}" y2="0"/>
+  <linearGradient id="${p}-wf" href="#${p}-fall" gradientUnits="userSpaceOnUse" x1="0" y1="${G}" x2="0" y2="${FLOOR}"/>
+  <rect x="${WL}" y="${G + SLAB}" width="${WR - WL}" height="${FLOOR - G - SLAB}" fill="url(#${p}-wall)"/>
+  <rect x="${WL}" y="${G + SLAB}" width="${WR - WL}" height="${FLOOR - G - SLAB}" fill="url(#${p}-ww)"/>
+  <rect x="${WL}" y="${G + SLAB}" width="${WR - WL}" height="${FLOOR - G - SLAB}" fill="url(#${p}-wf)"/>
+  <rect x="${WL}" y="${LV - 2}" width="${WR - WL}" height="${FLOOR - LV + 2}" fill="#3b4524" fill-opacity=".12"/>
+  <path class="sc-tide" d="M${WL} ${LV - 2}H${WR}"/>
+  <path class="sc-bore-joint" d="M${WL} 196H${WR}M${WL} 276H${WR}"/>
+  ${water(p, { x0: WL, x1: WR, level: LV, bottom: FLOOR, streaks: false })}
+  <path fill="url(#${p}-conc)" d="M${WL} ${FLOOR - 24}L${WL + 26} ${FLOOR}H${WL}ZM${WR} ${FLOOR - 24}L${WR - 26} ${FLOOR}H${WR}Z"/>
+  <path class="sc-cut-edge" d="M${WL} ${FLOOR - 24}L${WL + 26} ${FLOOR}M${WR} ${FLOOR - 24}L${WR - 26} ${FLOOR}"/>
+  <rect x="${WL}" y="${f1(fy0)}" width="${WR - WL}" height="${f1(BZ - fy0)}" fill="#fff" fill-opacity=".34"/>
+  <path class="sc-tide" d="M${WL} ${f1(fy0)}H${WR}"/>
+  <path fill="url(#${p}-conc)" d="M${WL - WW} ${G + SLAB}H${WL}V${CR - 5}H${WL - WW}ZM${WL - WW} ${INV + 5}H${WL}V${FLOOR}H${WL - WW}ZM${WR} ${G + SLAB}H${WR + WW}V${FLOOR}H${WR}ZM${WL - WW} ${FLOOR}H${WR + WW}V${FLOOR + 16}H${WL - WW}Z"/>
+  <path class="sc-cut-edge" d="M${WL - WW} ${G + SLAB}V${CR - 5}M${WL - WW} ${INV + 5}V${FLOOR + 16}H${WR + WW}V${G + SLAB}M${WL} ${G + SLAB}V${CR - 5}M${WL} ${INV + 5}V${FLOOR}H${WR}V${G + SLAB}"/>
+  <path fill="url(#${p}-conc)" d="M${WL - WW - 10} ${G}H${WR + WW + 10}V${G + SLAB}H${WL - WW - 10}Z"/>
+  <rect x="222" y="${G - 0.5}" width="58" height="${SLAB + 0.5}" fill="url(#${p}-void)"/>
+  ${hatch(p, 222, 280, G - 1.8)}
+  <path class="sc-cut-edge" d="M${WL - WW - 10} ${G}H222M280 ${G}H${WR + WW + 10}V${G + SLAB}H${WL - WW - 10}Z"/>
+  ${vent(p, 340, G - 1, 22, 4)}
+  <path class="sc-conduit" d="M${post - 6} ${G + 3}V${G + 16}Q${post - 6} ${G + 22} ${post} ${G + 22}H${WL - WW + 1}"/><path class="sc-conduit-hi" d="M${post - 6} ${G + 3}V${G + 16}Q${post - 6} ${G + 22} ${post} ${G + 22}H${WL - WW + 1}"/>
+  ${cable(`M${WL + 1} ${G + 22}V${G + SLAB + 3}H${PX}V${G + SLAB + 12}`, { w: 1 })}
+  <rect x="${WR - 3}" y="${G + SLAB}" width="3" height="${f1(probe.arm - G - SLAB + 2.6)}" fill="url(#${p}-ss)"/>
+  <rect x="${PX - 12}" y="${f1(probe.arm)}" width="${WR - PX + 12}" height="2.6" fill="url(#${p}-ss)"/>
+  ${probe.draw}
+  <g class="dg-level alarm"><path d="M${WL} ${f1(BZ)}H${WR + WW + 8}"/></g>
+  <path class="dg-dim" d="M${dimX} ${LV + 4}V${FLOOR - 4}M${dimX - 3} ${LV + 9}l3 -5 3 5M${dimX - 3} ${FLOOR - 9}l3 5 3 -5"/>
+  <rect x="${post - 2}" y="${f1(TX.y + 4)}" width="4" height="${f1(G + 4 - TX.y - 4)}" fill="url(#${p}-pipe-extv)"/>
+  <rect x="${post - 7}" y="${G - 1}" width="14" height="5" fill="url(#${p}-conc)"/>
+  <rect x="${TX.x - 3}" y="${TX.y + 3}" width="${TX.w + 6}" height="${f1(TX.w * 0.76 - 6)}" rx="1" fill="url(#${p}-ss)"/>
+  ${transmitter(p, TX.x, TX.y, TX.w)}
+  ${[0, 1, 2, 3].map((k) => `<rect x="${f1(TX.x + TX.w * (0.18 + k * 0.19))}" y="${f1(txB)}" width="${f1(TX.w * 0.1)}" height="3.4" rx=".6" fill="#1c2023"/>`).join("")}
+  ${cable(`M${f1(TX.x + TX.w * 0.23)} ${f1(txB + 3)}V${f1(txB + 8)}Q${f1(TX.x + TX.w * 0.23)} ${f1(txB + 12)} ${post - 6} ${f1(txB + 14)}V${G + 3}`, { w: 1 })}
+  ${tag(WL + 8, f1((fy0 + BZ) / 2 + 4), L.blind, { bold: true })}
+  ${tag(WR + WW + 14, f1(BZ + 4), L.high, { cls: "alarm" })}
+  ${tag(WR + WW + 14, 122, L.probe, { bold: true })}${lead([[WR + WW + 10, 118], [PX + 7, f1(probe.arm + 8)]])}
+  ${tag(WR + WW + 14, f1((LV + FLOOR) / 2 + 4), L.level, { bold: true })}${lead([[WR + WW + 10, f1((LV + FLOOR) / 2)], [dimX + 1, f1((LV + FLOOR) / 2)]], { dot: false })}
+  ${tag(TX.x + TX.w + 16, 57, L.tx, { bold: true })}${lead([[TX.x + TX.w + 12, 53], [TX.x + TX.w - 2, 53]])}
+  ${flowArrow(16, 172, L.inflow)}
+  ${label(150, 16, L.out[0], { cls: "dg-b" })}${label(150, 30, L.out[1], { cls: "dg-m" })}`;
+  const fx = `
+  <path class="dg-fall" d="M${WL - 1} 176q9 4 12 52"/>
+  ${beam.draw}
+  <path class="dg-link" d="M${TX.x + TX.w / 2} ${TX.y - 2}V12H142"/>`;
+  return stack(W, H, body, fx, `${texDefs(p, 0.62)}${matDefs(p)}${instDefs(p)}`, beam.defs);
+}
+
 /* ---- two-panel charts: HTML titles and legend, a small SVG each ---- */
 // Hydrographs over two days as a logger records them: five-minute flow with
 // its scatter about a daily pattern, the response to one storm, and the
@@ -1512,6 +1581,7 @@ const DRAW = {
   hawk: (t) => hawkFig(t),
   alarm2: (t) => alarm2(t),
   msfm: (t) => msfmFig(t),
+  uls: (t) => ulsFig(t),
   eflowModes: (t) => efPanels(t, [eflowNormal(t), eflowSurcharge(t)]) + efLegend(t),
   eflowObvert: (t) => efPanels(t, [invertPanel(t), obvertPanel(t)]) + efLegend(t),
   eflowProfile: (t) => efPanels(t, [profileLong(t), profileCross(t)]) + efSum(t) + efLegend(t),
