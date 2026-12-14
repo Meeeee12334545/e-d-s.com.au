@@ -14,7 +14,7 @@
 // a layer of their own over the still drawing (stack()), so the textures are
 // painted once.
 
-import { texDefs, matDefs, instDefs, ground, waterTable, pipeLong, chamber, chamberWalls, shaft, water, eflow3, cable, hawk as hawkLogger, coverFrame, stepIron, avSensor, lidottR, kiosk, d605, dtc, hanger, frameSpan, tag, lead, flowArrow, subPump, riser, pipeRun, hatch, vent, sampler, building, sonde, rag, grease, silt, fouling, textW, lidAside, tablet, alarm2Unit, msfmUnit, ulsProbe, rainGauge, solarPanel, transmitter, turf } from "./scene.mjs";
+import { texDefs, matDefs, instDefs, ground, waterTable, pipeLong, chamber, chamberWalls, shaft, water, eflow3, cable, hawk as hawkLogger, coverFrame, stepIron, avSensor, lidottR, kiosk, d605, dtc, hanger, frameSpan, tag, lead, flowArrow, subPump, riser, pipeRun, hatch, vent, sampler, building, sonde, rag, grease, silt, fouling, textW, lidAside, tablet, alarm2Unit, msfmUnit, ulsProbe, rugProbe, rainGauge, solarPanel, transmitter, turf } from "./scene.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -1446,8 +1446,8 @@ function ulsFig(t) {
   const dimX = WR - 36;
   const body = `
   ${ground(p, { x0: 0, x1: W, y: G, bottom: H, holes: [[WL - WW - 10, WR + WW + 10]] })}
-  ${pipeLong(p, { x0: 0, x1: WL - WW + 1, crown: CR, inv: INV, t: 5, joints: [52, 128], bed: 6, stain: 172 })}
-  ${water(p, { x0: 0, x1: WL - WW + 1, level: 170, bottom: INV })}
+  ${pipeLong(p, { x0: 0, x1: WL, crown: CR, inv: INV, t: 5, joints: [52, 128], bed: 6, stain: 172 })}
+  ${water(p, { x0: 0, x1: WL, level: 170, bottom: INV })}
   <linearGradient id="${p}-ww" href="#${p}-in-shaft" gradientUnits="userSpaceOnUse" x1="${WL}" y1="0" x2="${WR}" y2="0"/>
   <linearGradient id="${p}-wf" href="#${p}-fall" gradientUnits="userSpaceOnUse" x1="0" y1="${G}" x2="0" y2="${FLOOR}"/>
   <rect x="${WL}" y="${G + SLAB}" width="${WR - WL}" height="${FLOOR - G - SLAB}" fill="url(#${p}-wall)"/>
@@ -1492,6 +1492,70 @@ function ulsFig(t) {
   <path class="dg-fall" d="M${WL - 1} 176q9 4 12 52"/>
   ${beam.draw}
   <path class="dg-link" d="M${TX.x + TX.w / 2} ${TX.y - 2}V12H142"/>`;
+  return stack(W, H, body, fx, `${texDefs(p, 0.62)}${matDefs(p)}${instDefs(p)}`, beam.defs);
+}
+
+/* ---- rugged: the Rugged Ultrasonic Level Sensor in a narrow well ---- */
+// A narrow well in section with sewage falling in from the network. The M60
+// sensor clamps to a stainless bracket plate in the middle of the well, so
+// its beam (under 12°) reaches the water clear of the walls; a thin blind
+// zone under the face and the highest level at its foot. Its cable runs
+// through a conduit to a logger kiosk with an antenna, beside a solar panel
+// on its pole. The beam pulses in its own layer; the water is still.
+function ruggedFig(t) {
+  const L = t.labels, p = "rug";
+  const W = 480, H = 340, G = 96, SLAB = 12, WL = 246, WR = 318, WW = 10, FLOOR = 318;
+  const CR = 168, INV = 192, LV = 244, PX = (WL + WR) / 2;
+  const probe = rugProbe(p, PX, G + SLAB + 14, 14);
+  const [fx0, fy0] = probe.face, BZ = fy0 + 18;
+  const beam = efBeam(p, "bm", [fx0, fy0 + 0.5, 0, 1], 6, { toY: LV, kind: "u", waves: 4 });
+  const K = { x: 70, y: 50, w: 44, h: 46 }, kx = K.x + K.w - 10, pole = 42;
+  const dimX = WR - 22, RT = WR + WW + 14, edge = (y) => f1(PX + (y - fy0) * Math.tan((6 * Math.PI) / 180) + 2);
+  const body = `
+  ${ground(p, { x0: 0, x1: W, y: G, bottom: H, holes: [[WL - WW - 10, WR + WW + 10]] })}
+  ${pipeLong(p, { x0: 0, x1: WL, crown: CR, inv: INV, t: 5, joints: [64, 150], bed: 6, stain: 184 })}
+  ${water(p, { x0: 0, x1: WL, level: 182, bottom: INV })}
+  <linearGradient id="${p}-ww" href="#${p}-in-shaft" gradientUnits="userSpaceOnUse" x1="${WL}" y1="0" x2="${WR}" y2="0"/>
+  <linearGradient id="${p}-wf" href="#${p}-fall" gradientUnits="userSpaceOnUse" x1="0" y1="${G}" x2="0" y2="${FLOOR}"/>
+  <rect x="${WL}" y="${G + SLAB}" width="${WR - WL}" height="${FLOOR - G - SLAB}" fill="url(#${p}-wall)"/>
+  <rect x="${WL}" y="${G + SLAB}" width="${WR - WL}" height="${FLOOR - G - SLAB}" fill="url(#${p}-ww)"/>
+  <rect x="${WL}" y="${G + SLAB}" width="${WR - WL}" height="${FLOOR - G - SLAB}" fill="url(#${p}-wf)"/>
+  <rect x="${WL}" y="${LV - 2}" width="${WR - WL}" height="${FLOOR - LV + 2}" fill="#3b4524" fill-opacity=".12"/>
+  <path class="sc-tide" d="M${WL} ${LV - 2}H${WR}"/>
+  <path class="sc-bore-joint" d="M${WL} 214H${WR}M${WL} 284H${WR}"/>
+  ${water(p, { x0: WL, x1: WR, level: LV, bottom: FLOOR, streaks: false })}
+  <path fill="url(#${p}-conc)" d="M${WL} ${FLOOR - 18}L${WL + 18} ${FLOOR}H${WL}ZM${WR} ${FLOOR - 18}L${WR - 18} ${FLOOR}H${WR}Z"/>
+  <path class="sc-cut-edge" d="M${WL} ${FLOOR - 18}L${WL + 18} ${FLOOR}M${WR} ${FLOOR - 18}L${WR - 18} ${FLOOR}"/>
+  <rect x="${WL}" y="${f1(fy0)}" width="${WR - WL}" height="${f1(BZ - fy0)}" fill="#fff" fill-opacity=".34"/>
+  <path class="sc-tide" d="M${WL} ${f1(fy0)}H${WR}"/>
+  <path fill="url(#${p}-conc)" d="M${WL - WW} ${G + SLAB}H${WL}V${CR - 5}H${WL - WW}ZM${WL - WW} ${INV + 5}H${WL}V${FLOOR}H${WL - WW}ZM${WR} ${G + SLAB}H${WR + WW}V${FLOOR}H${WR}ZM${WL - WW} ${FLOOR}H${WR + WW}V${FLOOR + 16}H${WL - WW}Z"/>
+  <path class="sc-cut-edge" d="M${WL - WW} ${G + SLAB}V${CR - 5}M${WL - WW} ${INV + 5}V${FLOOR + 16}H${WR + WW}V${G + SLAB}M${WL} ${G + SLAB}V${CR - 5}M${WL} ${INV + 5}V${FLOOR}H${WR}V${G + SLAB}"/>
+  <path fill="url(#${p}-conc)" d="M${WL - WW - 10} ${G}H${WR + WW + 10}V${G + SLAB}H${WL - WW - 10}Z"/>
+  <rect x="${WL + 6}" y="${G - 0.5}" width="${WR - WL - 12}" height="${SLAB + 0.5}" fill="url(#${p}-void)"/>
+  ${hatch(p, WL + 6, WR - 6, G - 1.8)}
+  <path class="sc-cut-edge" d="M${WL - WW - 10} ${G}H${WL + 6}M${WR - 6} ${G}H${WR + WW + 10}V${G + SLAB}H${WL - WW - 10}Z"/>
+  <path class="sc-conduit" d="M${kx} ${G + 3}V${G + 16}Q${kx} ${G + 22} ${kx + 6} ${G + 22}H${WL - WW + 1}"/><path class="sc-conduit-hi" d="M${kx} ${G + 3}V${G + 16}Q${kx} ${G + 22} ${kx + 6} ${G + 22}H${WL - WW + 1}"/>
+  ${cable(`M${WL + 1} ${G + 22}V${G + SLAB + 4}H${PX}V${G + SLAB + 14}`, { w: 1 })}
+  <rect x="${WR - 3}" y="${G + SLAB}" width="3" height="${f1(probe.arm - G - SLAB + 2.6)}" fill="url(#${p}-ss)"/>
+  <rect x="${PX - 12}" y="${f1(probe.arm)}" width="${WR - PX + 12}" height="2.6" fill="url(#${p}-ss)"/>
+  ${probe.draw}
+  <g class="dg-level alarm"><path d="M${WL} ${f1(BZ)}H${WR + WW + 8}"/></g>
+  <path class="dg-dim" d="M${dimX} ${LV + 4}V${FLOOR - 4}M${dimX - 3} ${LV + 9}l3 -5 3 5M${dimX - 3} ${FLOOR - 9}l3 5 3 -5"/>
+  <rect x="${pole - 3}" y="36" width="6" height="${G + 18 - 36}" fill="url(#${p}-galvv)"/>
+  <rect x="${pole - 8}" y="${G - 1}" width="16" height="22" fill="url(#${p}-conc)"/><path class="sc-cut-edge" d="M${pole - 8} ${G - 1}V${G + 21}H${pole + 8}V${G - 1}"/>
+  ${solarPanel(p, pole, 34, 40, -20)}
+  ${kiosk(p, K.x, K.y, K.w, K.h, { antenna: 14 })}
+  ${tag(WL - WW - 14, f1((fy0 + BZ) / 2 + 4), L.blind, { a: "end", bold: true })}${lead([[WL - WW - 10, f1((fy0 + BZ) / 2)], [WL + 6, f1((fy0 + BZ) / 2)]])}
+  ${tag(RT, f1(BZ + 4), L.high, { cls: "alarm" })}
+  ${tag(RT, 128, L.probe, { bold: true })}${lead([[RT - 4, 124], [PX + 9, f1(probe.arm - 3)]])}
+  ${tag(RT, 206, L.beam, { bold: true })}${lead([[RT - 4, 202], [edge(202), 202]])}
+  ${tag(RT, f1((LV + FLOOR) / 2 + 4), L.level, { bold: true })}${lead([[RT - 4, f1((LV + FLOOR) / 2)], [dimX + 1, f1((LV + FLOOR) / 2)]], { dot: false })}
+  ${tag(K.x + K.w + 12, 62, L.logger, { bold: true })}${lead([[K.x + K.w + 8, 58], [K.x + K.w - 3, 58]])}
+  ${flowArrow(16, 184, L.inflow)}`;
+  const fx = `
+  <path class="dg-fall" d="M${WL - 1} 188q9 4 12 ${LV - 192}"/>
+  ${beam.draw}
+  <circle class="dg-ping" cx="${K.x + K.w - 5}" cy="${K.y - 18}" r="9"/>`;
   return stack(W, H, body, fx, `${texDefs(p, 0.62)}${matDefs(p)}${instDefs(p)}`, beam.defs);
 }
 
@@ -1582,6 +1646,7 @@ const DRAW = {
   alarm2: (t) => alarm2(t),
   msfm: (t) => msfmFig(t),
   uls: (t) => ulsFig(t),
+  rugged: (t) => ruggedFig(t),
   eflowModes: (t) => efPanels(t, [eflowNormal(t), eflowSurcharge(t)]) + efLegend(t),
   eflowObvert: (t) => efPanels(t, [invertPanel(t), obvertPanel(t)]) + efLegend(t),
   eflowProfile: (t) => efPanels(t, [profileLong(t), profileCross(t)]) + efSum(t) + efLegend(t),

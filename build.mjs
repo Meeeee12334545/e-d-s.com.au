@@ -2746,9 +2746,9 @@ ${extra.map(([id, , html, , cls], i) => `<section class="section band${tones[i]}
 </div></section>`).join("\n")}
 <section class="section band${specTone}" id="specifications"><div class="wrap">
   <div class="section-head"><p class="eyebrow">Specifications</p><h2 class="h-lg" data-reveal>${esc(pg.name)} in detail.</h2></div>
-  ${pg.drawing ? drawingFigure(pg.drawing) : pg.dims ? sfShot(pg.dims, { wide: true }) : ""}
+  ${pg.drawing ? drawingFigure(pg.drawing) : pg.dims ? sfShot(pg.dims, { wide: !pg.dims.narrow }) : ""}
   ${specGroups(specs)}
-  <p class="note spec-note" data-reveal>${esc(pg.specNote)} Full details are in the <a href="${datasheet.href}" rel="noopener">${esc(pg.name)} datasheet</a>.</p>
+  <p class="note spec-note" data-reveal>${pg.specNote ? `${esc(pg.specNote)} ` : ""}Full details are in the <a href="${datasheet.href}" rel="noopener">${esc(pg.name)} datasheet</a>.</p>
 </div></section></div>
 ${ctaSection(r, { ...pg.cta, ...pricing })}`,
   });

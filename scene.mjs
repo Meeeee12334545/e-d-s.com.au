@@ -628,6 +628,33 @@ export function ulsProbe(p, x, y, w = 14) {
   </g>`,
   };
 }
+// The EDS Rugged Ultrasonic Level Sensor's M60 body, from its photograph: the
+// cable out of a white gland, a short threaded neck, the grey hex, the blue
+// lock ring under it (a bracket plate clamps between the two), the thread
+// and the plain lower body down to the face. (x, y): the top of the gland at
+// its centre; w: the lower body's width. Returns the drawing, where a
+// bracket plate meets it and the face's centre.
+export function rugProbe(p, x, y, w = 14) {
+  const r = (k) => f1(x + w * k), Y = (k) => f1(y + w * k);
+  const lines = (y0, y1, n, half) => Array.from({ length: n }, (_, k) => `M${r(-half)} ${f1(y + w * (y0 + ((y1 - y0) * (k + 0.5)) / n))}h${f1(w * 2 * half)}`).join("");
+  return {
+    arm: y + w * 0.86,
+    face: [x, y + w * 2.13],
+    draw: `
+  <g class="sc-rug">
+    <rect x="${r(-0.17)}" y="${Y(0)}" width="${f1(w * 0.34)}" height="${f1(w * 0.32)}" rx="${f1(w * 0.06)}" fill="url(#${p}-label)"/>
+    <rect x="${r(-0.24)}" y="${Y(0.32)}" width="${f1(w * 0.48)}" height="${f1(w * 0.14)}" fill="url(#${p}-pvcv)"/>
+    <path class="sc-edge-dk" d="${lines(0.32, 0.46, 2, 0.24)}"/>
+    <rect x="${r(-0.6)}" y="${Y(0.46)}" width="${f1(w * 1.2)}" height="${f1(w * 0.4)}" rx="${f1(w * 0.04)}" fill="url(#${p}-pvcv)"/>
+    <path class="sc-edge-dk" d="M${r(-0.2)} ${Y(0.5)}v${f1(w * 0.32)}M${r(0.2)} ${Y(0.5)}v${f1(w * 0.32)}"/>
+    <rect x="${r(-0.62)}" y="${Y(1.04)}" width="${f1(w * 1.24)}" height="${f1(w * 0.15)}" rx="${f1(w * 0.03)}" fill="url(#${p}-blue)"/>
+    <rect x="${r(-0.52)}" y="${Y(1.19)}" width="${f1(w * 1.04)}" height="${f1(w * 0.14)}" fill="url(#${p}-pvcv)"/>
+    <path class="sc-edge-dk" d="${lines(1.19, 1.33, 3, 0.52)}"/>
+    <rect x="${r(-0.5)}" y="${Y(1.33)}" width="${f1(w)}" height="${f1(w * 0.76)}" rx="${f1(w * 0.03)}" fill="url(#${p}-pvcv)"/>
+    <rect x="${r(-0.44)}" y="${Y(2.08)}" width="${f1(w * 0.88)}" height="${f1(w * 0.05)}" rx=".4" fill="#6c7473"/>
+  </g>`,
+  };
+}
 // A tipping bucket rain gauge (RIMCO 7499 type), after its photograph: a
 // brushed stainless cylinder under a bronze collar round the funnel, a black
 // cast base with its feet, on a galvanised post set in concrete. (cx, top):
