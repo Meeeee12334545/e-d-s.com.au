@@ -160,6 +160,11 @@
     requestAnimationFrame(tick);
   }
 
+  /* ---- home page service groups: fold on a phone ---- */
+  $$(".hm-svc-tog").forEach((b) => b.addEventListener("click", () => {
+    b.setAttribute("aria-expanded", b.closest(".hm-svc > div").classList.toggle("open"));
+  }));
+
   /* ---- fleet figures (the home page's closing band) ---- */
   // Data points so far today: the rate a minute times the time since
   // midnight head office time (build.mjs: fleetFigures). It runs only while

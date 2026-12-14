@@ -103,8 +103,8 @@ export const fleet = {
 // is a claim made elsewhere on the site (the About timeline, the footer
 // credentials, the DaaS page).
 export const proof = [
-  { lead: "Looking after Defence and Transurban sites", text: "An Australian Defence facility since 2003, and Transurban since 2015." },
-  { lead: "Supplied, installed and serviced by EDS", text: "Our own loggers and flow meters, plus Detectronic, Hach, ORI, Beadedstream and more, fitted and maintained by our crews." },
+  { lead: "Looking after Defence & Transurban sites", text: "An Australian Defence facility since 2003, and Transurban since 2015." },
+  { lead: "Supplied, installed & serviced by EDS", text: "Our own loggers and flow meters, plus Detectronic, Hach, ORI, Beadedstream and more, fitted and maintained by our crews." },
   { lead: "Sydney Water panel provider", text: "Sewer flow and level instruments on a five-year panel, and EDS loggers at the Bureau of Meteorology since the 1990s." },
   { lead: "Certified for the sewer", text: "Intrinsically safe instruments under ATEX and IECEx for Zone 0. And 99.95% data availability under EDS Data as a Service." },
 ];
@@ -116,7 +116,7 @@ export const proof = [
 // shots on transparent backgrounds only. `text` and `specs` are the longer
 // line and two facts the shelf showed until November 2026.
 export const shelf = {
-  heading: "Instruments we build, supply and service.",
+  heading: "Instruments we build, supply & service.",
   lede: "We build our own loggers and flow meters, and represent Detectronic, Hach, ORI, Beadedstream and others. Buy or hire, and we'll install and service them.",
   items: [
     { name: "MSFM S2 with LIDoTT", kind: "Area velocity flow meter", maker: "Detectronic", href: "products/msfm-s2-5t.html", image: img("detectronic-msfm-s2-lidott.png"), fit: 100,

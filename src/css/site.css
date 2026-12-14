@@ -5882,3 +5882,50 @@ svg .sc-flow text { font: 600 10.5px "EDS Text", "Helvetica Neue", Arial, sans-s
   .xm-note { align-items: flex-start; margin-bottom: 40px; }
   .xm-mark { margin-top: 1px; }
 }
+
+/* ---- Home page, 14 December 2026 ----
+   Three figures in the hero. From 701 px the hero is a grid and the row
+   stands at the foot of the buttons' row, in the room the flow tile makes
+   beside it, so the hero is no taller. On a phone it runs under the links. */
+.hm-facts { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; margin: 0; border-top: 1px solid var(--border-strong); }
+.hm-facts > div { margin-right: 26px; padding: 14px 26px 0 0; border-right: 1px solid var(--border); }
+.hm-facts > div:last-child { margin-right: 0; padding-right: 0; border-right: 0; }
+.hm-facts dt { font-family: var(--font-display); font-size: 30px; font-weight: 620; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.hm-facts dd { margin: 7px 0 0; max-width: 17ch; text-wrap: balance; font-size: var(--text-3); line-height: var(--lh-snug); color: var(--muted); }
+@media (min-width: 701px) {
+  .hm-hero.has-stage .hm-actions { grid-column: 1; grid-row: 3; align-self: start; }
+  .hm-hero.has-stage .hm-facts { grid-column: 1; grid-row: 3; align-self: end; justify-self: start; margin-top: 28px; }
+  .hm-hero.has-stage .hm-open { grid-column: 1; grid-row: 4; }
+}
+/* 981 to 1179 px: the column beside the tile is too narrow for three
+   figures, so the row runs the hero's full width under the tile */
+@media (min-width: 981px) and (max-width: 1179px) {
+  .hm-hero.has-stage .hm-facts { grid-column: 1 / -1; grid-row: 4; align-self: start; }
+  .hm-hero.has-stage .hm-open { grid-row: 5; }
+}
+@media (min-width: 701px) and (max-width: 980px) {
+  .hm-hero.has-stage .hm-facts { grid-template-columns: 1.45fr 1.15fr 1fr; justify-self: stretch; }
+  .hm-facts > div { margin-right: 14px; padding-right: 14px; }
+  .hm-facts dt { font-size: 24px; }
+}
+@media (max-width: 700px) {
+  .hm-facts { grid-template-columns: 1.5fr 1.15fr 1fr; margin-top: 22px; }
+  .hm-facts > div { margin-right: 12px; padding: 12px 10px 0 0; }
+  .hm-facts dt { font-size: 24px; }
+  .hm-facts dd { font-size: 13px; }
+}
+/* Service groups fold on a phone (one column, 620 px and under): the group's
+   name is a button there and a link everywhere else. Without script the
+   lists stay open. */
+.hm-svc-tog { display: none; }
+@media (max-width: 620px) {
+  .js .hm-svc > div { padding-block: 0; }
+  .js .hm-svc h3 a { display: none; }
+  .js .hm-svc-tog { display: flex; align-items: center; gap: 12px; width: 100%; padding: 20px 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .js .hm-svc-tog > .icon:first-child { font-size: 26px; stroke-width: 1.5; color: var(--eds); }
+  .js .hm-svc-tog > span[aria-hidden] { margin-left: auto; font: 400 var(--text-3) var(--font-body); color: var(--muted); }
+  .js .hm-svc-tog > .icon:last-child { font-size: 18px; color: var(--eds); transition: rotate .25s var(--ease-out); }
+  .js .hm-svc > .open .hm-svc-tog > .icon:last-child { rotate: 180deg; }
+  .js .hm-svc ul { display: none; margin-top: 0; padding-bottom: 8px; }
+  .js .hm-svc > .open ul { display: block; }
+}
