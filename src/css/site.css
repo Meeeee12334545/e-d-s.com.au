@@ -3521,7 +3521,7 @@ a.card:hover > .card-media img { scale: 1.04; }
 .anat-hint { position: relative; z-index: 2; margin: 8px 0 0; text-align: center; font-size: var(--text-2); color: var(--on-dark-soft); opacity: 0; transition: opacity .6s .4s; pointer-events: none; }
 .anat.is-ready .anat-hint { opacity: .85; color: var(--muted); }
 .anat.is-ready.is-touched .anat-hint { opacity: 0; transition-delay: 0s; }
-.anat-pick { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; width: 100%; margin: -6px; padding: 6px; border-radius: var(--radius); cursor: pointer; transition: background-color .2s; }
+.anat-pick { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; width: calc(100% + 12px); margin: -6px; padding: 6px; border-radius: var(--radius); cursor: pointer; transition: background-color .2s; }
 .anat-pair li:has(.anat-pick) { display: block; }
 /* The model as its own band under the hero, full width and tall, so it leads the page */
 .anat-band .anat { margin: 0; }
