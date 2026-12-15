@@ -309,7 +309,6 @@ html.js .ef-light:not(.is-static) .ef-stage > svg { visibility: hidden; }
 .ef3d.evo.is-static > figcaption, html:not(.js) .ef3d.evo > figcaption { display: none; }
 .evo.evo-dims { margin-bottom: clamp(28px, 4vw, 52px); }
 .ef3d-hero.evo-hero { width: 100%; }
-.evo-hero .ef3d-stage { --ar: 6 / 5; }
 @media (min-width: 981px) { .page-hero.has-visual:has(.evo-hero) .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: clamp(20px, 2.5vw, 40px); } }
 :is(.evo-flow, .evo-depth, .evo-install) .ef3d-static img { max-width: 720px; }
 .evo-hero .ef3d-poster { width: 100%; mix-blend-mode: normal; }

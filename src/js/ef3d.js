@@ -50,13 +50,14 @@ const core = () => (corePromise ||= makeCore());
 
 async function makeCore() {
   const THREE = await import("./vendor/three.module.min.js");
-  const [{ buildModel, studioScene }, { makePost, makeMirror }, { textures, scenery, sewer, bore }] = await Promise.all([import("./eflow-3d.js"), import("./ef3d-post.js"), import("./ef3d-scenery.js")]);
+  const [{ buildModel, studioScene }, { makePost, makeMirror, sunShadows }, { textures, scenery, sewer, bore }] = await Promise.all([import("./eflow-3d.js"), import("./ef3d-post.js"), import("./ef3d-scenery.js")]);
   const gl = document.createElement("canvas");
   const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: false, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(1);
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
+  sunShadows(THREE);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // The product studio the model band uses, for reflections in the sensor, the
@@ -290,7 +291,7 @@ function kit(THREE, renderer, env, sensorProto, anchorIdx) {
       pw: 0, ph: 0, ready: false, visible: false, dead: false,
       target: V(...(o.target || [0, 0, 0])), yaw: o.yaw ?? -0.35, pitch: o.pitch ?? 0.22, zoom: 1, frame: o.frame || 3,
       limits: Object.assign({ yaw: [-0.9, 0.9], pitch: [0.02, 0.75], zoom: [1, 2.2] }, o.limits || {}),
-      look: Object.assign({ ao: 1, aoRadius: 0.14, glow: 0.5, glowCut: 0.95, vignette: 0, grain: 0 }, o.look || {}),
+      look: Object.assign({ ao: 1, aoRadius: 0.14, glow: 0.5, glowCut: 0.95, vignette: 0, grain: 0, dof: 0, focus: null }, o.look || {}),
       labels: [], update: o.update || (() => {}), onFrame: o.onFrame || (() => {}),
     };
     const home = { target: v.target.clone(), yaw: v.yaw, pitch: v.pitch, zoom: 1, frame: v.frame };

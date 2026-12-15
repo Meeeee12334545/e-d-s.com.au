@@ -3641,7 +3641,7 @@ export const productPages = [
     description: "EDS EVO AV: a streamlined, non-fouling area velocity sensor that measures true average velocity, with the whole flow meter on board. Built in Australia.",
     image: img("evo-av.png"),
     hero: {
-      scene: "evo-hero", poster: img("evo/hero.webp"), size: [1200, 1000],
+      scene: "evo-hero", poster: img("evo/hero.webp"), size: [1200, 1200],
       alt: "A sewer pipe cut open along its length with EVO AV fixed to the bottom on a stainless steel ring, under moving water",
       caption: "EVO AV on a pipe ring in a 450 mm sewer, drawn to scale in 3D. Designed and built by EDS in Australia.",
     },

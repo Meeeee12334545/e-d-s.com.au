@@ -9,10 +9,14 @@
 
 /* ---- Materials, water, beams ------------------------------------------------- */
 
+// Two kinds of randomness for the shaders: a value noise worked out on the
+// spot, and cloudy noise in four octaves, baked once into a tile (`cloud`)
+// because the walls ask for it many times at every pixel
 const NOISE = `
+  uniform sampler2D tNz;
   float wh(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
   float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1, 0)), f.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), f.x), f.y); }
-  float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * wn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.7; a *= 0.5; } return s; }`;
+  float fbm(vec2 p){ return texture2D(tNz, mat2(0.8, 0.6, -0.6, 0.8) * p / 16.0).r * 0.9375; }`;
 
 // The shape of the moving surface, shared by the surface itself and by the
 // top edge of the water where it is cut: long low waves running downstream,
@@ -44,18 +48,39 @@ export function textures(K) {
 export function scenery(K) {
   const { THREE, V, COLOURS } = K;
   textures(K);
-  const rnd = K.rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+  const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647), rnd = K.rnd = seeded(7);
+  const cloud = (() => {
+    const N = 512, out = new Float32Array(N * N), data = new Uint8Array(N * N), dice = seeded(31);
+    for (let o = 0; o < 4; o++) {
+      const cells = 16 << o, px = N / cells, amp = 0.5 ** (o + 1) / 0.9375, g = Float32Array.from({ length: cells * cells }, dice);
+      const ease = Float32Array.from({ length: px }, (_, i) => { const f = i / px; return f * f * (3 - 2 * f); });
+      for (let y = 0; y < N; y++) {
+        const y0 = (y / px) | 0, fy = ease[y % px], a = y0 * cells, b = ((y0 + 1) % cells) * cells;
+        for (let x = 0; x < N; x++) { const x0 = (x / px) | 0, x1 = (x0 + 1) % cells, fx = ease[x % px], u = g[a + x0] + (g[a + x1] - g[a + x0]) * fx, v = g[b + x0] + (g[b + x1] - g[b + x0]) * fx; out[y * N + x] += amp * (u + (v - u) * fy); }
+      }
+    }
+    for (let i = 0; i < data.length; i++) data[i] = Math.round(out[i] * 255);
+    const t = new THREE.DataTexture(data, N, N, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+    return { value: t };
+  })();
 
   // A material laid by position, not by its geometry's own coordinates: the
   // texture and its relief projected along the three axes and blended, so a
   // cut face, a curved wall and a stone all take it at one true scale (`scale`
-  // is repeats a metre). `extra` is GLSL that may change diffuseColor and set
-  // wetK (0 dry to 1 wet); the world position is in vW. `local` lays it by the
-  // object's own axes and an offset of its own, for bricks and stones.
+  // is repeats a metre). Two layings of it, one shifted against the other, give
+  // way to each other in patches, so the eye finds no tile. `deep` metres of
+  // real depth: the surface is sunk below its face by its height map, hiding
+  // and shading its own hollows. `extra` is GLSL that may change diffuseColor
+  // and set wetK (0 dry to 1 wet); the world position is in vW. `pre` runs
+  // first and may set altK, how far the material gives way to `alt`. `local`
+  // lays it by the object's own axes and an offset of its own, for bricks and
+  // stones.
   let serial = 0;
-  K.tri = (tex, scale, { relief = 1, extra = "", head = "", uniforms = {}, local = false, macro = 0.5, clip = "", physical = false, ...params } = {}) => {
+  const DEEP = matchMedia("(pointer: coarse)").matches ? 0 : 9;   // steps into the surface; none on a phone, where they wouldn't show
+  K.tri = (tex, scale, { relief = 1, extra = "", pre = "", head = "", uniforms = {}, local = false, macro = 0.5, clip = "", deep = 0, alt = null, altScale = 2, altDeep = 0.014, physical = false, ...params } = {}) => {
     const mat = new (physical ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ map: K.tex(tex), roughness: 0.9, ...params });
-    const u = { tpScale: { value: scale }, tpN: { value: K.tex(`${tex}-n`, false) }, tpK: { value: relief }, ...uniforms };
+    if (!DEEP) deep = 0;
+    const u = { tNz: cloud, tpScale: { value: scale }, tpN: { value: K.tex(`${tex}-n`, false) }, tpK: { value: relief }, ...(deep ? { tpH: { value: K.tex(`${tex}-h`, false) } } : {}), ...(deep && alt ? { tpAH: { value: K.tex(`${alt}-h`, false) } } : {}), ...uniforms };
     mat.userData.uniforms = u;
     const type = (x) => (typeof x === "number" ? "float" : x?.isTexture ? "sampler2D" : x?.isVector2 ? "vec2" : "vec3");
     const id = serial++;
@@ -76,12 +101,25 @@ export function scenery(K) {
           ${local ? `vec3 sc = vec3(length(rot[0]), length(rot[1]), length(rot[2])); vP = transformed * sc + off; vN = on; vR = mat3(normalize(rot[0]), normalize(rot[1]), normalize(rot[2]));` : `vP = vW; vN = normalize(rot * on); vR = mat3(1.0);`}`);
       sh.fragmentShader = sh.fragmentShader
         .replace("#include <common>", `#include <common>\nuniform float tpScale, tpK; uniform sampler2D tpN; varying vec3 vW, vP, vN; varying mat3 vR;
+          ${deep ? "uniform sampler2D tpH;" : ""} ${deep && alt ? "uniform sampler2D tpAH;" : ""}
           ${Object.keys(uniforms).map((k) => `uniform ${type(uniforms[k].value)} ${k};`).join("\n")}
-          vec3 tpB; vec4 tp(sampler2D t, float s){ return texture2D(t, vP.zy * s) * tpB.x + texture2D(t, vP.xz * s) * tpB.y + texture2D(t, vP.xy * s) * tpB.z; }
+          float gSelf = 1.0; vec3 tpB, gP, gDx, gDy; float gL;
+          ${deep ? "#define TX(t, q, dx, dy) textureGrad(t, q, dx, dy)" : "#define TX(t, q, dx, dy) texture2D(t, q)"}
+          vec4 tl(sampler2D t, vec2 q, vec2 dx, vec2 dy){
+            if (gL < 0.01) return TX(t, q, dx, dy);
+            vec4 b = TX(t, q + vec2(0.47, 0.29), dx, dy); return gL > 0.99 ? b : mix(TX(t, q, dx, dy), b, gL); }
+          vec4 tp(sampler2D t, float s){ vec4 c = vec4(0.0);
+            if (tpB.x > 0.02) c += tl(t, gP.zy * s + 0.31, gDx.zy * s, gDy.zy * s) * tpB.x;
+            if (tpB.y > 0.02) c += tl(t, gP.xz * s + 0.67, gDx.xz * s, gDy.xz * s) * tpB.y;
+            if (tpB.z > 0.02) c += tl(t, gP.xy * s, gDx.xy * s, gDy.xy * s) * tpB.z;
+            return c; }
           vec3 tpNormal(sampler2D t, float s, float k, vec3 n){
-            vec3 a = texture2D(t, vP.zy * s).xyz * 2.0 - 1.0, b = texture2D(t, vP.xz * s).xyz * 2.0 - 1.0, c = texture2D(t, vP.xy * s).xyz * 2.0 - 1.0;
-            a = vec3(a.xy * k + n.zy, abs(a.z) * n.x); b = vec3(b.xy * k + n.xz, abs(b.z) * n.y); c = vec3(c.xy * k + n.xy, abs(c.z) * n.z);
-            return normalize(a.zyx * tpB.x + b.xzy * tpB.y + c.xyz * tpB.z); }
+            vec3 r = vec3(0.0), a;
+            if (tpB.x > 0.02) { a = tl(t, gP.zy * s + 0.31, gDx.zy * s, gDy.zy * s).xyz * 2.0 - 1.0; r += vec3(a.xy * k + n.zy, abs(a.z) * n.x).zyx * tpB.x; }
+            if (tpB.y > 0.02) { a = tl(t, gP.xz * s + 0.67, gDx.xz * s, gDy.xz * s).xyz * 2.0 - 1.0; r += vec3(a.xy * k + n.xz, abs(a.z) * n.y).xzy * tpB.y; }
+            if (tpB.z > 0.02) { a = tl(t, gP.xy * s, gDx.xy * s, gDy.xy * s).xyz * 2.0 - 1.0; r += vec3(a.xy * k + n.xy, abs(a.z) * n.z) * tpB.z; }
+            return normalize(r); }
+          ${deep ? `float tpAlt = 0.0; float hgt(vec3 p){ gP = p; float h = ${alt ? "tpAlt > 0.99 ? 0.0 : " : ""}tp(tpH, tpScale).r; ${alt ? `if (tpAlt > 0.01) h = mix(h, tp(tpAH, ${altScale.toFixed(2)}).r, tpAlt);` : ""} return h; }` : ""}
           ${NOISE}\n${head}`)
         .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${clip}`)
         .replace("#include <map_fragment>", `
@@ -89,27 +127,53 @@ export function scenery(K) {
           #ifdef DOUBLE_SIDED
             tn0 *= gl_FrontFacing ? 1.0 : -1.0;
           #endif
-          tpB = pow(abs(tn0), vec3(5.0)); tpB /= (tpB.x + tpB.y + tpB.z);
+          tpB = pow(abs(tn0), vec3(7.0)); tpB /= (tpB.x + tpB.y + tpB.z); tpB = max(tpB - 0.02, 0.0); tpB /= (tpB.x + tpB.y + tpB.z);
+          gP = vP; gDx = dFdx(vP); gDy = dFdy(vP);
+          float big = fbm((vW.xy + vW.zz * vec2(0.7, 0.4)) * 2.3 + 11.0);
+          gL = smoothstep(0.455, 0.505, fbm((vW.xy + vW.zz * vec2(0.6, -0.8)) * 1.6 + 3.0));
+          float wetK = 0.0, reliefK = tpK; vec3 nAlt = vec3(0.0); float altK = 0.0;
+          ${pre}
+          ${deep ? `{
+            ${alt ? "tpAlt = altK;" : ""}
+            vec3 vv = normalize(cameraPosition - vW) * vR; float nv = dot(tn0, vv), px = length(gDx) + length(gDy), D = ${alt ? `mix(${deep.toFixed(4)}, ${altDeep.toFixed(4)}, altK)` : deep.toFixed(4)};
+            D *= smoothstep(0.1, 0.35, nv) * (1.0 - smoothstep(0.35, 1.1, px / D));
+            if (D > 0.0004) {
+              // down the line of sight to where it meets the surface
+              vec3 p = vP, st = -vv / nv * D / ${DEEP}.0; float lay = 0.0, dl = 1.0 / ${DEEP}.0, d0 = 1.0 - hgt(p), pd = d0, d1 = d0;
+              for (int i = 0; i < ${DEEP}; i++) { if (lay >= d1) break; pd = d1; p += st; lay += dl; d1 = 1.0 - hgt(p); }
+              float a1 = d1 - lay, a0 = pd - lay + dl, k = lay > 0.0 ? clamp(a0 / max(1e-4, a0 - a1), 0.0, 1.0) : 1.0;
+              p = mix(p - st, p, k); if (lay == 0.0) p = vP;
+              float here = 1.0 - hgt(p);
+              // and from there towards the sun
+              #if NUM_DIR_LIGHTS > 0
+                vec3 sl = inverseTransformDirection(directionalLights[0].direction, viewMatrix) * vR; float nl = dot(tn0, sl);
+                if (nl > 0.03) { vec3 sp = sl / max(nl, 0.25) * D * here / 6.0; float sh0 = 0.0;
+                  for (int i = 1; i < 6; i++) { float f = float(i) / 6.0; sh0 = max(sh0, (hgt(p + sp * float(i)) - (1.0 - here * (1.0 - f))) * (1.0 - f * 0.6)); }
+                  gSelf = 1.0 - clamp(sh0 * 4.5, 0.0, 0.9); }
+              #endif
+              gP = p; gSelf = mix(1.0, gSelf, smoothstep(0.0004, 0.003, D));
+            }
+          }` : ""}
           diffuseColor *= tp(map, tpScale);
           // patches larger than the tile, so it never reads as a tile
-          float big = fbm((vW.xy + vW.zz * vec2(0.7, 0.4)) * 2.3 + 11.0); diffuseColor.rgb *= 1.0 + ${macro.toFixed(2)} * (big - 0.47) * 1.6;
-          float wetK = 0.0, reliefK = tpK; vec3 nAlt = vec3(0.0); float altK = 0.0;
+          diffuseColor.rgb *= 1.0 + ${macro.toFixed(2)} * (big - 0.47) * 1.6;
           ${extra}`)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, wetK * 0.85);")
         .replace("#include <normal_fragment_maps>", `
           vec3 tnW = tpNormal(tpN, tpScale, reliefK * (1.0 - 0.7 * wetK), tn0);
           if (altK > 0.001) tnW = normalize(mix(tnW, nAlt, altK));
           normal = normalize((viewMatrix * vec4(vR * tnW, 0.0)).xyz);`);
+      if (deep) sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );", "getDirectionalLightInfo( directionalLight, directLight );\n#if UNROLLED_LOOP_INDEX == 0\ndirectLight.color *= gSelf;\n#endif"));
     };
     mat.customProgramCacheKey = () => `tri${id}`;
     return mat;
   };
 
   const M = K.M = {};
-  M.cut = K.tri("ef-sawn", 2.6, { relief: 0.8, color: 0xf4f2ec, macro: 0.25 });
-  M.cast = K.tri("ef-cast", 1.5, { relief: 1.2, color: 0xf6f4ee, macro: 0.4 });
-  M.asphalt = K.tri("ef-asphalt", 2.2, { relief: 1.3, roughness: 0.82, color: 0xf2f0ee, macro: 0.5 });
-  M.gravel = K.tri("ef-gravel", 2.2, { relief: 1.2, color: 0xe9e6e0, macro: 0.25 });
+  M.cut = K.tri("ef-sawn", 2.6, { relief: 0.8, color: 0xf3f4f3, macro: 0.3 });
+  M.cast = K.tri("ef-cast", 1.5, { relief: 1.2, color: 0xf6f6f4, macro: 0.5 });
+  M.asphalt = K.tri("ef-asphalt", 2.2, { deep: 0.004, relief: 1.3, roughness: 0.82, color: 0xf2f0ee, macro: 0.5 });
+  M.gravel = K.tri("ef-gravel", 2.2, { deep: 0.016, relief: 1.2, color: 0xe9e6e0, macro: 0.25 });
   M.steel = new THREE.MeshStandardMaterial({ color: 0xc5cacd, metalness: 1, roughness: 0.32 });
   M.galv = new THREE.MeshStandardMaterial({ color: 0x9da3a6, metalness: 0.85, roughness: 0.5 });
   M.iron = K.tri("ef-brick", 5, { relief: 1.6, color: 0x5c5752, metalness: 0.55, roughness: 0.62 });
@@ -140,34 +204,61 @@ export function scenery(K) {
     float line = exp(-pow((yy - uDry) / 0.014, 2.0)) * inK;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.075, 0.05), line * 0.72);
     diffuseColor.rgb *= 1.0 - inK * (0.16 * exp(-pow((yy - uDry - 0.12) / 0.012, 2.0)) + 0.1 * exp(-pow((yy - uDry - 0.2) / 0.018, 2.0)));
-    // runs down the wall, and the crown gone yellow-grey with the gas
-    float runs = smoothstep(0.60, 0.86, wn(vec2((vW.x + vW.z * 0.7) * 26.0, vW.y * 1.6)));
-    diffuseColor.rgb *= 1.0 - inK * 0.26 * runs * smoothstep(uDry, uDry + 0.1, vW.y);
-    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.94, 0.915, 0.85), inK * smoothstep(uDry + 0.15, uDry + 0.5, vW.y));
+    // runs down the wall: fine threads, each from its own height, dark with
+    // slime or pale with lime, gathering under the joints; and the crown gone
+    // yellow-grey with the gas
+    float around = (vW.x * 0.8 + vW.z * 0.7) * (uRs > 0.0 || uSx != 0.0 ? 1.0 : 0.6), jog = (fbm(vec2(around * 9.0, vW.y * 2.2)) - 0.47) * 0.05;
+    float th = 0.0, li = 0.0; 
+    for (int i = 0; i < 2; i++) {
+      if (inK < 0.5) break;
+      float q = i == 0 ? 17.0 : 43.0, g = (around + jog) * q, id = floor(g), f = abs(fract(g) - 0.5), w0 = 0.10 + 0.34 * wh(vec2(id, 5.0)), from = uDry + 0.1 + 1.5 * wh(vec2(id, 2.0)), len = 0.25 + 0.9 * wh(vec2(id, 8.0));
+      float fall = clamp((from - vW.y) / len, 0.0, 1.0), on2 = step(0.48, wh(vec2(id, 3.0))) * smoothstep(0.0, 0.05, from - vW.y) * (1.0 - fall * 0.75);
+      float run = on2 * smoothstep(w0, w0 * 0.25, f) * (0.6 + 0.4 * wn(vec2(g * 6.0, vW.y * 22.0)));
+      if (wh(vec2(id, 12.0)) > 0.72) li += run * 0.6; else th += run * (i == 0 ? 0.65 : 0.85);
+    }
+    float steep = 1.0 - smoothstep(0.55, 0.8, abs(tn0.y)), runs = clamp(th, 0.0, 1.0) * steep; li *= steep;
+    diffuseColor.rgb *= 1.0 - inK * 0.34 * runs * vec3(0.9, 1.0, 1.18) * smoothstep(uDry, uDry + 0.08, vW.y);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.60, 0.56), inK * clamp(li, 0.0, 1.0) * 0.28 * smoothstep(uDry + 0.04, uDry + 0.16, vW.y));
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.97, 0.94, 0.86), inK * smoothstep(0.45, 0.6, fbm(vW.xz * 3.0 + vW.y * 2.0)) * smoothstep(uDry + 0.12, uDry + 0.45, vW.y));
+    // rust, run down from where each step iron is let into the wall
+    for (int i = 0; i < 2; i++) { vec3 ft = i == 0 ? uFa : uFb; float fd = length(vW.xz - ft.xy); if (fd < 0.07 && vW.y < uFb.z + 0.02) {
+      float n0 = (uFb.z - vW.y) / 0.3, nl = floor((uFb.z - uFa.z) / 0.3 + 0.5), k = n0 - min(floor(n0), nl), ed = n0 > nl ? k : min(k, 1.0 - k), tw = fd + (fbm(vec2(vW.y * 9.0, float(i) * 7.0)) - 0.47) * 0.03;
+      float rs2 = smoothstep(0.016 + 0.012 * k, 0.003, abs(tw)) * exp(-k * 2.6) + 0.8 * smoothstep(0.03, 0.012, length(vec2(fd, ed * 0.3)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.42, 0.22), clamp(rs2, 0.0, 1.0) * 0.75); } }
     wetK = 0.72 * smoothstep(uLevel + 0.07, uLevel - 0.005, yy) * inK;
     wetK = max(wetK, inK * uDamp * smoothstep(0.35, 0.75, fbm(vW.xy * 4.0 + vW.zz * 3.0) + 0.25 * runs));
     diffuseColor.rgb *= 1.0 - 0.42 * wetK;`;
   K.wallMat = (tex = "ef-cast", scale = 1.5, o = {}) => {
-    const uniforms = { uDry: { value: o.dry ?? -0.19 }, uLevel: { value: -1 }, uIn: { value: o.inside ?? 0 }, uRs: { value: o.rs ?? 0 }, uSx: { value: o.sx ?? 0 }, uDamp: { value: o.damp ?? 0 } };
-    const { dry, inside, rs, sx, damp, extra = "", uniforms: more = {}, ...rest } = o; void dry; void inside; void rs; void sx; void damp;
-    return K.tri(tex, scale, { relief: 1.4, color: 0xf2efe6, head: STAIN_HEAD, macro: 0.5, ...rest, extra: stain + extra, uniforms: { ...uniforms, ...more } });
+    const uniforms = { uDry: { value: o.dry ?? -0.19 }, uLevel: { value: -1 }, uIn: { value: o.inside ?? 0 }, uRs: { value: o.rs ?? 0 }, uSx: { value: o.sx ?? 0 }, uDamp: { value: o.damp ?? 0 }, uFa: { value: V(...(o.feet?.[0] || [99, 99, 0])) }, uFb: { value: V(...(o.feet?.[1] || [99, 99, 0])) } };
+    const { dry, inside, rs, sx, damp, feet, extra = "", uniforms: more = {}, ...rest } = o; void dry; void inside; void rs; void sx; void damp; void feet;
+    return K.tri(tex, scale, { relief: 1.4, color: 0xf1f1ee, head: STAIN_HEAD, macro: 0.5, ...rest, extra: stain + extra, uniforms: { ...uniforms, ...more } });
   };
 
   // The ground a section cuts through: topsoil or road base under the surface,
   // clay, a paler band beneath, crushed rock bedding round the pipe. The
   // bands wander, as ground does.
-  K.groundMat = ({ G, base, top = 0.2, course = 0, bed = 1, deep = -0.72, hole = 0, color = 0xe9e8e8 }) => K.tri("ef-clay", 1.15, {
-    relief: 1.5, color, macro: 0.55, roughness: 0.97,
+  K.groundMat = ({ G, base, top = 0.2, course = 0, bed = 1, deep = -0.72, hole = 0, color = 0xe4e6ea }) => K.tri("ef-clay", 1.15, {
+    relief: 1.4, color, macro: 0.5, roughness: 0.97, deep: 0.02, alt: "ef-gravel", altScale: 2, altDeep: 0.02,
     uniforms: { uG: { value: G }, uBase: { value: base }, uTop: { value: top }, uCourse: { value: course }, uBed: { value: bed }, uDeep: { value: deep }, uHole: { value: hole }, tG: { value: K.tex("ef-gravel") }, tGn: { value: K.tex("ef-gravel-n", false) } },
     clip: "if (uHole > 0.0 && vW.z < -0.0004 && length(vW.yz) < uHole) discard;",
-    extra: `
+    pre: `
       float wob = (fbm(vec2(vW.x * 1.7 + vW.z * 1.3, 4.0)) - 0.47) * 0.16 + (fbm(vec2(vW.x * 9.0 + vW.z * 7.0, vW.y * 3.0)) - 0.47) * 0.05;
-      float gy = vW.y + wob, lum = dot(diffuseColor.rgb, vec3(0.35, 0.45, 0.2));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vec3(1.16, 1.06, 0.88), smoothstep(uDeep + 0.05, uDeep - 0.05, gy) * 0.8);
-      float ts = smoothstep(uG - uTop - 0.05, uG - uTop + 0.04, gy) * step(0.001, uTop);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vec3(0.46, 0.36, 0.26), ts * 0.94);
-      altK = max(uBed * smoothstep(uBase - 0.004, uBase + 0.004, vW.y + wob * 0.12) * (1.0 - smoothstep(-0.01, 0.012, vW.y + wob * 0.2)), uCourse * smoothstep(uG - 0.345, uG - 0.335, vW.y + wob * 0.12));
-      if (altK > 0.001) { vec3 gv = tp(tG, 2.0).rgb * mix(vec3(0.92, 0.9, 0.86), vec3(1.0, 0.93, 0.82), step(0.0, vW.y)); diffuseColor.rgb = mix(diffuseColor.rgb, gv, altK); nAlt = tpNormal(tGn, 2.0, 1.2, tn0); }`,
+      float gy = vW.y + wob, ragG = (wn(vec2((vW.x + vW.z) * 42.0, vW.y * 9.0)) - 0.5) * 0.022;
+      altK = max(uBed * smoothstep(uBase - 0.004, uBase + 0.004, vW.y + wob * 0.12 + ragG) * (1.0 - smoothstep(-0.01, 0.012, vW.y + wob * 0.2)), uCourse * smoothstep(uG - 0.345, uG - 0.335, vW.y + wob * 0.12 + ragG));`,
+    extra: `
+      float lum = dot(diffuseColor.rgb, vec3(0.35, 0.45, 0.2));
+      // less orange than a dug face looks in full sun, with paler and rustier lenses lying along the beds
+      diffuseColor.rgb = mix(vec3(lum) * vec3(1.08, 1.0, 0.86), diffuseColor.rgb, 0.62);
+      float lens = fbm(vec2(vW.x * 1.3 + vW.z, gy * 6.0)), vein = fbm(vec2(vW.x * 3.1 - vW.z * 2.0, gy * 11.0) + 9.0);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vec3(1.42, 1.28, 1.02), smoothstep(0.52, 0.68, lens) * 0.55);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vec3(1.35, 0.82, 0.50), smoothstep(0.55, 0.72, vein) * 0.45);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vec3(1.16, 1.08, 0.94), smoothstep(uDeep + 0.05, uDeep - 0.05, gy) * 0.8);
+      // the topsoil, dark with humus, fingering down into the clay
+      float ts = smoothstep(uG - uTop - 0.07, uG - uTop + 0.05, gy + (vein - 0.47) * 0.12) * step(0.001, uTop);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vec3(0.50, 0.41, 0.31), ts * 0.94);
+      // damper towards the bottom
+      diffuseColor.rgb *= 1.0 - 0.22 * smoothstep(0.5, -0.7, gy);
+      if (altK > 0.001) { vec3 gv = tp(tG, 2.0).rgb * mix(vec3(0.92, 0.91, 0.89), vec3(1.0, 0.96, 0.89), step(0.0, vW.y)); float dust = smoothstep(0.45, 0.7, fbm(vW.xy * 6.0 + vW.z * 5.0)); gv = mix(gv, vec3(dot(gv, vec3(0.33))) * vec3(1.14, 1.02, 0.84), dust * 0.5); diffuseColor.rgb = mix(diffuseColor.rgb, gv, altK); nAlt = tpNormal(tGn, 2.0, 1.2, tn0); }`,
   });
 
   /* loose things */
@@ -209,16 +300,37 @@ export function scenery(K) {
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vH;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= mix(0.22, 1.18, smoothstep(0.0, 0.95, vH)); diffuseColor.rgb += vec3(0.06, 0.06, 0.0) * smoothstep(0.75, 1.0, vH);").replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(vNormal);");
     };
     mat.customProgramCacheKey = () => "ef-grass";
-    const m = new THREE.InstancedMesh(g, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(), p = V(), s = V();
+    const m = new THREE.InstancedMesh(g, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(), straw = new THREE.Color(0xb3a468), p = V(), s = V();
     let k = 0;
     for (let i = 0; i < n; i++) {
       const a = place(i); if (!a) continue;
       const len = (h[0] + (h[1] - h[0]) * rnd() ** 1.6) * (a[3] ?? 1);
       q.setFromEuler(e.set((rnd() - 0.5) * 0.5, rnd() * 6.28, (rnd() - 0.5) * 0.5)); s.set(0.0026 + rnd() * 0.0022, len, len * 0.5);
-      m.setMatrixAt(k, m4.compose(p.set(a[0], a[1], a[2]), q, s)); m.setColorAt(k++, c.setHex(tints[(rnd() * tints.length) | 0]).multiplyScalar(0.8 + rnd() * 0.45));
+      m.setMatrixAt(k, m4.compose(p.set(a[0], a[1], a[2]), q, s)); const dry = Math.sin(a[0] * 3.1 + 1.3) * Math.cos(a[2] * 4.3 + a[0]) * 0.5 + 0.5; c.setHex(tints[(rnd() * tints.length) | 0]).multiplyScalar(0.75 + rnd() * 0.5); if (rnd() < 0.10 + 0.22 * dry * dry) c.lerp(straw, 0.45 + rnd() * 0.4); m.setColorAt(k++, c);
     }
     m.count = k; m.receiveShadow = true; m.castShadow = false; m.frustumCulled = false; parent.add(m);
     m.userData.u = u; return m;
+  };
+  // Fallen leaves: long gum leaves gone tan, lying a little curled
+  K.litter = (parent, n, place, tints = [0x9a7448, 0x7d5a38, 0xb08d58, 0x6f5a3c, 0x8b4f34]) => {
+    const g = new THREE.PlaneGeometry(1, 1, 2, 6), P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i) + 0.5, x = P.getX(i), w = Math.sin(Math.PI * y ** 0.8) * 0.5 + 0.02; P.setXYZ(i, x * 2 * w * 0.5 + 0.18 * y * y, 0.5 * Math.abs(x) * w + 0.16 * Math.sin(y * 3.1), y - 0.5); }
+    g.computeVertexNormals();
+    const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide }), n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(), s = V();
+    let k = 0;
+    for (let i = 0; i < n; i++) { const a = place(i); if (!a) continue; const l = 0.03 + rnd() * 0.035; q.setFromEuler(e.set((rnd() - 0.5) * 0.5, rnd() * 6.28, (rnd() - 0.5) * 0.7)); m.setMatrixAt(k, m4.compose(V(a[0], a[1], a[2]), q, s.set(l * 0.36, l * 0.5, l))); m.setColorAt(k++, c.setHex(tints[(rnd() * tints.length) | 0]).multiplyScalar(0.75 + rnd() * 0.5)); }
+    m.count = k; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; parent.add(m); return m;
+  };
+  // Many thin tubes as one mesh: each a list of points and a radius that tapers
+  K.threads = (parent, list, mat) => {
+    const pos = [], nrm = [], idx = [];
+    for (const [pts, r] of list) {
+      const n = 14, curve = new THREE.CatmullRomCurve3(pts.map((p) => (p.isVector3 ? p : V(...p)))), g = new THREE.TubeGeometry(curve, n, r, 5, false), P = g.attributes.position, N = g.attributes.normal, b = pos.length / 3, c = V();
+      for (let i = 0; i <= n; i++) { curve.getPointAt(i / n, c); const k = 1 - 0.8 * (i / n); for (let j = 0; j <= 5; j++) { const a = i * 6 + j; pos.push(c.x + (P.getX(a) - c.x) * k, c.y + (P.getY(a) - c.y) * k, c.z + (P.getZ(a) - c.z) * k); nrm.push(N.getX(a), N.getY(a), N.getZ(a)); } }
+      for (const i of g.index.array) idx.push(b + i); g.dispose();
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); g.setIndex(idx);
+    return K.mesh(g, mat, parent);
   };
   M.turf = K.tri("ef-clay", 2.4, { relief: 1.4, color: 0x6d6a3c, macro: 0.6, roughness: 1 });
 
@@ -294,7 +406,7 @@ export function scenery(K) {
   const BEAM_F = `uniform vec3 uColor; uniform float uOn, uTime, uLen, uSpeed, uGain; varying float vT; varying vec3 vNw; varying vec3 vVw;
     void main(){
       float k = abs(dot(normalize(vNw), normalize(vVw)));
-      float body = 0.30 * smoothstep(0.0, 0.75, k) + 0.10 * pow(1.0 - k, 5.0);
+      float body = 0.34 * smoothstep(0.0, 0.75, k) + 0.025 * pow(1.0 - k, 5.0);
       float ph = fract(vT * uLen * 7.5 - uTime * uSpeed * 0.16);
       float band = smoothstep(0.0, 0.16, ph) * (1.0 - smoothstep(0.16, 0.5, ph));
       float fade = smoothstep(0.0, 0.05, vT) * (1.0 - smoothstep(0.86, 1.0, vT));
@@ -324,7 +436,7 @@ export function scenery(K) {
   K.footprint = (parent, color = COLOURS.radar) => {
     const mat = new THREE.ShaderMaterial({ vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: FOOT_F, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.AdditiveBlending, uniforms: { uColor: { value: new THREE.Color(color) }, uOn: { value: 0 }, uTime: { value: 0 } } });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 6; parent.add(m);
-    m.userData.set = (x, y, z, rx, rz, on, t) => { m.visible = on > 0.004; m.position.set(x, y + 0.004, z); m.scale.set(rx * 2, rz * 2, 1); mat.uniforms.uOn.value = on; mat.uniforms.uTime.value = t; };
+    m.userData.set = (x, y, z, rx, rz, on, t) => { m.visible = on > 0.004; m.position.set(x, y + 0.009, z); m.scale.set(rx * 2, rz * 2, 1); mat.uniforms.uOn.value = on; mat.uniforms.uTime.value = t; };
     return m;
   };
   // Pressure: rings spreading from the port
@@ -379,17 +491,27 @@ export function scenery(K) {
       bool lid = uLevel > uCrown && !(vP.x > uShaft0 && vP.x < uShaft1);
       if (d < 0.0 && !lid) discard;
       d = max(d, 0.0);
-      float s = speed(vP.y, vP.x), fx = vP.x - uT * uFlow * s;
+      float s = speed(vP.y, vP.x);
+      // the murk is carried at each depth's own speed, which would draw it out
+      // into ever finer streaks, so it is let go and taken up afresh every few
+      // seconds, one laying of it fading as the other comes in
+      float ph = uT / 5.0, mk = 0.0, ws = 0.0, bs = 0.0;
+      for (int i = 0; i < 2; i++) {
+        float q = ph + float(i) * 0.5, f = fract(q), wt = 1.0 - abs(2.0 * f - 1.0), fx = vP.x - (f - 0.5) * 5.0 * uFlow * s + wh(vec2(floor(q), float(i) * 7.0)) * 40.0;
+        float m = fbm(vec2(fx * 3.2, vP.y * 6.0)); mk += wt * m; ws += wt * fbm(vec2(fx * 8.0 + 4.0 * m, vP.y * 15.0)); bs += wt * fbm(vec2(fx * 5.0, vP.y * 12.0));
+      }
       // light falls away with depth, through water that isn't the same all through
-      float murk = fbm(vec2(fx * 3.2, vP.y * 7.0)), wisp = fbm(vec2(fx * 9.0 + 4.0 * murk, vP.y * 26.0));
-      vec3 c = uTint * mix(1.3, 0.62, smoothstep(0.0, 0.7, d + (murk - 0.47) * 0.2));
-      c *= 0.82 + 0.36 * wisp;
+      float murk = mk, wisp = ws;
+      vec3 c = uTint * mix(vec3(1.28, 1.26, 1.2), vec3(0.50, 0.47, 0.42), smoothstep(0.0, 0.6, d + (murk - 0.47) * 0.22));
+      c *= 0.84 + 0.32 * wisp;
+      // fines stirred up off the bed
+      float bedK = exp(-max(0.0, vP.y - uInv) * 16.0) * smoothstep(0.35, 0.65, bs); c = mix(c, vec3(0.135, 0.115, 0.085), bedK * 0.7);
       // daylight wavering through the surface
       float ray = wn(vec2((vP.x - uT * 0.05) * 13.0 + d * 5.0, uT * 0.5)) * wn(vec2(vP.x * 29.0 - uT * 0.6 + d * 9.0, 3.0));
-      c += uTint * 1.5 * ray * exp(-d * 11.0) * step(uLevel, uCrown + 9.0);
+      c += uTint * 0.8 * ray * exp(-d * 9.0) * step(uLevel, uCrown + 9.0);
       // solids: flecks in cells, each carried at its own depth's speed; a pixel's softness, gone when finer than one
       for (int k = 0; k < 2; k++) {
-        float q = k == 0 ? 46.0 : 95.0; vec2 g = vec2(fx * q * 0.8, vP.y * q), id = floor(g), f = fract(g) - 0.5; float h = wh(id + float(k) * 17.0), r = 0.07 + 0.16 * wh(id + 3.1);
+        float q = k == 0 ? 46.0 : 95.0; float row = (floor(vP.y * q) + 0.5) / q; vec2 g = vec2((vP.x - uT * uFlow * speed(row, vP.x)) * q * 0.8, vP.y * q), id = floor(g), f = fract(g) - 0.5; float h = wh(id + float(k) * 17.0), r = 0.07 + 0.16 * wh(id + 3.1);
         float an = h * 40.0; f -= (vec2(wh(id + 7.0), wh(id + 9.0)) - 0.5) * 0.5; f = mat2(cos(an), sin(an), -sin(an), cos(an)) * f; f.y *= 1.0 + 2.5 * wh(id + 5.0);
         float px = max(fwidth(g.x), fwidth(g.y)), sp = step(0.8, h) * smoothstep(r + px * 0.7, max(0.0, r - px * 0.7), length(f)) * smoothstep(0.3, 0.9, r / px);
         c = mix(c, mix(vec3(0.16, 0.12, 0.07), vec3(0.42, 0.37, 0.26), wh(id + 1.7)), sp * 0.6);
@@ -397,29 +519,38 @@ export function scenery(K) {
       // the bright line where the surface meets the glass, and its dark underside
       float w = fwidth(vP.y);
       if (!lid) { c = mix(c, uTint * 0.4, exp(-pow((d - 0.007) / 0.004, 2.0)) * 0.35); c = mix(c, vec3(0.58, 0.59, 0.50), (1.0 - smoothstep(w * 0.4, w * 1.4 + 0.0012, d)) * 0.6); }
-      float a = mix(uClear, 0.96, smoothstep(0.0, 0.34, d + (murk - 0.47) * 0.2));
+      float a = mix(uClear, 0.95, smoothstep(0.0, 0.42, d + (murk - 0.47) * 0.26));
       gl_FragColor = vec4(c, a);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`;
-  K.TINT = new THREE.Color(0x6d6b54);   // wastewater: grey-brown with a little green in it
+  K.TINT = new THREE.Color(0x716c5c);   // wastewater: grey-brown
   K.sectionMat = (clock) => new THREE.ShaderMaterial({
     vertexShader: "varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: SEC_F, transparent: true, depthWrite: true,
-    uniforms: { ...clock, uLevel: { value: 0 }, uInv: { value: -0.3 }, uCrown: { value: 0.3 }, uShaft0: { value: 9 }, uShaft1: { value: 9 }, uClear: { value: 0.66 }, uTint: { value: K.TINT.clone() } },
+    uniforms: { ...clock, tNz: cloud, uLevel: { value: 0 }, uInv: { value: -0.3 }, uCrown: { value: 0.3 }, uShaft0: { value: 9 }, uShaft1: { value: 9 }, uClear: { value: 0.5 }, uTint: { value: K.TINT.clone() } },
   });
   // The surface: waves with real height, finer ripples on them, scum drawn out
   // into streaks and gathered at the walls (uHalf is how far off they are),
   // and the pipe above mirrored in it, from a mirror (K.mirror) or the dim
   // sky of the bore
   K.surfaceMat = (clock, { mirror = null, half = 0.3 } = {}) => {
-    const mat = new THREE.MeshPhysicalMaterial({ color: 0x74705a, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.96, envMap: K.sewerEnv, envMapIntensity: mirror ? 0.0 : 0.9, side: THREE.DoubleSide });
-    const u = { ...clock, tRip: { value: K.waterNormal }, uHalf: { value: half }, uScum: { value: 1 }, ...(mirror ? { tMir: { value: mirror.texture }, uMir: { value: mirror.matrix } } : {}) };
+    const mat = new THREE.MeshPhysicalMaterial({ color: 0x6a6656, roughness: 0.1, metalness: 0, transparent: true, opacity: 0.96, envMap: K.sewerEnv, envMapIntensity: mirror ? 0.0 : 0.9, side: THREE.DoubleSide });
+    const u = { ...clock, tNz: cloud, tRip: { value: K.waterNormal }, uHalf: { value: half }, uScum: { value: 1 }, ...(mirror ? { tMir: { value: mirror.texture }, uMir: { value: mirror.matrix } } : {}) };
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vWp; ${WAVE}`)
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; transformed.y += wv(vWp.xz); vWp.y = transformed.y;");
       sh.fragmentShader = sh.fragmentShader
+        // light goes into the water and comes back from all through it, so its body
+        // is lit as a level sheet; only what it mirrors follows the ripples
+        .replace("#include <lights_physical_pars_fragment>", `#include <lights_physical_pars_fragment>
+          void RE_Water(const in IncidentLight dl, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in PhysicalMaterial m, inout ReflectedLight rl){
+            vec3 was = rl.directDiffuse; RE_Direct_Physical(dl, gp, gn, gv, gc, m, rl);
+            vec3 up = (viewMatrix * vec4(normalize(mix(vec3(0.0, 1.0, 0.0), gWn, 0.22)), 0.0)).xyz;
+            rl.directDiffuse = was + clamp(dot(up, dl.direction), 0.0, 1.0) * dl.color * BRDF_Lambert(m.diffuseColor); }
+          #undef RE_Direct
+          #define RE_Direct RE_Water`)
         .replace("#include <common>", `#include <common>\nuniform sampler2D tRip; uniform float uHalf, uScum; varying vec3 vWp; ${NOISE} ${WAVE} ${mirror ? "uniform sampler2D tMir; uniform mat4 uMir;" : ""} vec3 gWn;`)
         .replace("#include <map_fragment>", `
           vec2 fp = vec2(vWp.x - uT * uFlow, vWp.z);
@@ -427,17 +558,17 @@ export function scenery(K) {
           float st = fbm(fp * vec2(2.2, 15.0) + 2.0 * fbm(fp * vec2(3.0, 5.0))), fine = fbm(fp * vec2(38.0, 60.0));
           float foam = smoothstep(0.50, 0.74, st + 0.16 * edge) * (0.35 + 0.65 * smoothstep(0.35, 0.65, fine)) * uScum;
           // bubbles, riding in the scum
-          vec2 bg = fp * 78.0, bi = floor(bg), bf = fract(bg) - 0.5; float bh = wh(bi), br = 0.16 + 0.26 * wh(bi + 2.0), bl = length(bf - (vec2(wh(bi + 5.0), wh(bi + 6.0)) - 0.5) * 0.4), bp = fwidth(bg.x) + fwidth(bg.y);
+          vec2 bg = fp * 190.0, bi = floor(bg), bf = fract(bg) - 0.5; float bh = wh(bi), br = 0.12 + 0.3 * wh(bi + 2.0), bl = length(bf - (vec2(wh(bi + 5.0), wh(bi + 6.0)) - 0.5) * 0.4), bp = fwidth(bg.x) + fwidth(bg.y);
           float bub = step(0.72 - 0.3 * foam, bh) * smoothstep(br + bp, br - bp, bl) * smoothstep(0.02, 0.4, foam + 0.25 * edge) * (1.0 - smoothstep(0.5, 1.2, bp));
           float murk = fbm(fp * vec2(3.0, 5.0) + 7.0);
           diffuseColor.rgb *= 0.55 + 0.75 * murk;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.43, 0.33), foam * 0.42); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.6, 0.5), bub * 0.4 * smoothstep(br * 0.5, br, bl));`)
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.43, 0.33), foam * 0.3); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.58, 0.50), bub * 0.5 * smoothstep(br * 0.2, br, bl));`)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.6, foam * 0.8);")
         .replace("#include <normal_fragment_maps>", `
           vec2 wu = vec2(vWp.x, -vWp.z);
           vec2 wr = mat2(0.86, 0.51, -0.51, 0.86) * vec2(wu.x - uT * uFlow * 0.82, wu.y);
-          vec2 r1 = texture2D(tRip, vec2(wu.x - uT * uFlow * 0.93, wu.y) * vec2(1.5, 2.1)).xy * 2.0 - 1.0, r2 = (texture2D(tRip, wr * vec2(3.7, 4.3)).xy * 2.0 - 1.0) * mat2(0.86, 0.51, -0.51, 0.86);
-          vec2 rp = (r1 * 0.3 + r2 * 0.16) * (1.0 - 0.6 * foam); vec2 sl = wg(vWp.xz);
+          vec2 r1 = texture2D(tRip, vec2(wu.x - uT * uFlow * 0.93, wu.y) * vec2(1.1, 2.3)).xy * 2.0 - 1.0, r2 = (texture2D(tRip, wr * vec2(2.6, 4.6)).xy * 2.0 - 1.0) * mat2(0.86, 0.51, -0.51, 0.86);
+          float gust = 0.55 + 0.9 * smoothstep(0.3, 0.7, fbm(fp * vec2(1.6, 3.0) + 21.0)); vec2 rp = (r1 * 0.24 + r2 * 0.12) * gust * (1.0 - 0.6 * foam); vec2 sl = wg(vWp.xz);
           gWn = normalize(vec3(-sl.x + rp.x, 1.0, -sl.y - rp.y)); if (!gl_FrontFacing) gWn = -gWn;
           normal = normalize((viewMatrix * vec4(gWn, 0.0)).xyz);
           roughnessFactor = max(roughnessFactor, min(0.5, length(fwidth(gWn.xz)) * 2.5));`)
@@ -473,7 +604,7 @@ export function scenery(K) {
     const g = new THREE.Group(); parent.add(g);
     const k = K.SENSOR_SCALE / K.SENSOR_TRUE;
     const sg = new THREE.CylinderGeometry(Ri - 0.002, Ri - 0.002, 0.26 * k, 48, 1, true, Math.PI / 2 - 0.26, 0.52); sg.rotateZ(Math.PI / 2);
-    K.mesh(sg, new THREE.MeshStandardMaterial({ color: 0xc5cacd, metalness: 1, roughness: 0.34, side: THREE.DoubleSide, envMap: K.env, envMapIntensity: 0.6 }), g).position.x = ex;
+    K.mesh(sg, new THREE.MeshStandardMaterial({ color: 0xd3d7d9, metalness: 0.9, roughness: 0.46, side: THREE.DoubleSide, envMap: K.env, envMapIntensity: 1.15 }), g).position.x = ex;
     K.mesh(new THREE.BoxGeometry(0.2 * k, 0.01, 0.07 * k), M.steel, g).position.set(ex, Ri - 0.008, 0);
     const bolt = new THREE.CylinderGeometry(0.008, 0.008, 0.012, 6);
     for (const dx of [-0.11 * k, 0.11 * k]) for (const a of [-0.17 * k, 0.17 * k]) { const b = K.mesh(bolt, M.steel, g); b.position.set(ex + dx, (Ri - 0.006) * Math.cos(a), -(Ri - 0.006) * Math.sin(a)); b.rotation.x = a; }
@@ -537,9 +668,11 @@ export function sewer(K, o = {}) {
   const shaft = o.shaft !== false, dry = o.dry ?? -0.19;
   const group = new THREE.Group(), walls = [];
   const wall = (m) => { walls.push(m.userData.uniforms.uLevel); return m; };
+  const ia = Math.PI * (o.irons ?? 0.62), iy1 = Ri + 0.3 + 0.3 * Math.floor((yS - 0.08 - Ri - 0.3 - 1e-6) / 0.3), foot = (k) => [sx + Rsi * Math.cos(ia) - k * 0.075 * Math.sin(ia), -Rsi * Math.sin(ia) - k * 0.075 * Math.cos(ia), k < 0 ? Ri + 0.3 : iy1];
+  const feet = shaft && !o.noIrons ? [[foot(-1)[0], foot(-1)[1], Ri + 0.3], foot(1)] : null;
   const inner = wall(kind === "grp"
     ? K.wallMat("ef-cast", 2.2, { dry, inside: Ri + 0.006, relief: 0.25, color: 0xfff3d6, macro: 0.2, roughness: 0.42, damp: 0.1, extra: "diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.35 + 0.05, 1.0 - 0.6 * below);" })
-    : K.wallMat("ef-cast", 1.5, { dry, inside: Ri + 0.008, rs: shaft ? Rsi + 0.008 : 0, sx, damp: o.damp ?? 0.35 }));
+    : K.wallMat("ef-cast", 1.5, { dry, inside: Ri + 0.008, rs: shaft ? Rsi + 0.008 : 0, sx, feet, damp: o.damp ?? 0.35 }));
   const parts = { cover: [], clips: [], mount: null, stones: null, grass: null };
 
   /* the ground: a front face, sides, back and underside, in one material whose layers go by height */
@@ -574,6 +707,8 @@ export function sewer(K, o = {}) {
         K.alongX([[k + 0.48, G - 0.06], [D, G - 0.06], [D, up - 0.004], [k + 0.48, up - 0.004]], -L, L, K.groundMat({ G: up, base, top: 0.5, bed: 0 }), group);
         K.alongX([[k + 0.48, up - 0.004], [D, up - 0.004], [D, up], [k + 0.48, up]], -L, L, M.turf, group);
         parts.grass = K.grass(group, 5200, () => [(K.rnd() * 2 - 1) * (L - 0.012), up - 0.002, -(k + 0.49 + K.rnd() * (D - k - 0.5))], { h: [0.02, 0.05] });
+        K.litter(group, 46, () => { const z = k + 0.16 + K.rnd() ** 0.5 * 0.13; return [(K.rnd() * 2 - 1) * (L - 0.05), G - 0.002 - 0.016 * ((z - k) / 0.3) + 0.004, -z]; });
+        K.stones(group, 160, () => { const z = k - 0.05 + K.rnd() ** 0.6 * 0.33; return [(K.rnd() * 2 - 1) * (L - 0.03), G - 0.004, -z, 0.0018 + K.rnd() ** 3 * 0.006]; });
       }
     } else {
       K.upY(outline, G - 0.012, G, M.turf, group);
@@ -593,6 +728,13 @@ export function sewer(K, o = {}) {
     });
     // odd stones and, under grass, roots in the rest of it
     K.stones(group, 46, () => { const x = -L + 0.05 + K.rnd() * (2 * L - 0.1), y = K.rnd() < 0.3 ? bottom + 0.05 + K.rnd() * (base - bottom - 0.1) : Ro + 0.08 + K.rnd() * (G - Ro - (ground === "street" ? 0.5 : 0.25)); if (shaft && Math.abs(x - sx) < Rso + 0.05 && y > -0.6) return null; return [x, y, -0.008, 0.01 + K.rnd() ** 3 * 0.035]; }, { tints: [0x8f7f68, 0x7a6b58, 0xa08f76, 0x6f675c] });
+    // clods standing proud of the dug face, and hair roots hanging out of the topsoil
+    const soil = (x, y) => !(shaft && Math.abs(x - sx) < (y > yS + slab + 0.02 ? riserR[1] : Rso) + 0.02) && (y > Ro + 0.03 || y < base - 0.02) && !(ground === "street" && y > G - 0.36);
+    K.stones(group, 520, () => { const x = -L + 0.02 + K.rnd() * (2 * L - 0.04), y = bottom + 0.02 + K.rnd() * (G - bottom - 0.05); return soil(x, y) ? [x, y, -0.003, 0.004 + K.rnd() ** 2 * 0.013] : null; }, { tints: [0x9a7656, 0x86644a, 0xa98a68, 0x75563f], flat: 0.6 });
+    if (ground === "park") {
+      const hair = []; for (let i = 0; i < 90; i++) { const x = -L + 0.05 + K.rnd() * (2 * L - 0.1), y = G - 0.02 - K.rnd() * 0.13, l = 0.03 + K.rnd() * 0.08, dx = (K.rnd() - 0.5) * 0.06; if (shaft && Math.abs(x - sx) < 0.6) continue; hair.push([[[x, y, -0.004], [x + dx * 0.3, y - l * 0.35, 0.004 + K.rnd() * 0.006], [x + dx * 0.7, y - l * 0.7, 0.003 + K.rnd() * 0.006], [x + dx, y - l, 0.001]], 0.0005 + K.rnd() * 0.0009]); }
+      K.threads(group, hair, K.tri("ef-brick", 7, { relief: 1, color: 0x8a6d4c })).receiveShadow = true;
+    }
   } else if (ground === "bed") {
     // the pipe bedded on a low bank of crushed rock, cut through with it
     const W = o.bed ?? 0.62, prof = [[0, bottom], [W, bottom], [W * 0.93, bottom + 0.1], [Ro + 0.06, -0.06], [Ro * 0.98, -0.08], ...K.arcPts(0, 0, Ro + 0.002, -0.22, -Math.PI / 2, 20)];
@@ -757,7 +899,8 @@ export function bore(K, o = {}) {
   const inShaft = "length(vW.xz - vec2(uSx, 0.0))";
   const uSh = { uShR: { value: Rs } };
   const pm = K.wallMat("ef-cast", 1.5, { ...common, sx, uniforms: uSh, clip: `if (${inShaft} < uShR) discard;` });
-  const sm = K.wallMat("ef-cast", 1.3, { ...common, sx, uniforms: uSh, clip: "if (length(vW.yz) < 0.3 || vW.y < 0.02) discard;" });
+  const ia = Math.PI * (o.irons ?? 0.5), iy1 = 0.48 + 0.3 * Math.floor((H - 0.2 - 0.48 - 1e-6) / 0.3), feet = [-1, 1].map((k) => [sx + Rs * Math.cos(ia) - k * 0.075 * Math.sin(ia), -Rs * Math.sin(ia) - k * 0.075 * Math.cos(ia), k < 0 ? 0.48 : iy1]);
+  const sm = K.wallMat("ef-cast", 1.3, { ...common, sx, feet, uniforms: uSh, clip: "if (length(vW.yz) < 0.3 || vW.y < 0.02) discard;" });
   const bm = K.wallMat("ef-cast", 1.5, { ...common, side: THREE.FrontSide, sx, uniforms: uSh, clip: `if (${inShaft} > uShR + 0.004) discard;` });
   for (const m of [pm, sm, bm]) walls.push(m.userData.uniforms.uLevel);
   const pg = new THREE.CylinderGeometry(Ri, Ri, x1 - x0, 128, 1, true); pg.rotateZ(Math.PI / 2); pg.translate((x0 + x1) / 2, 0, 0); K.mesh(pg, pm, group);
@@ -772,7 +915,7 @@ export function bore(K, o = {}) {
   K.alongX(bench, sx - 0.75, sx + 0.75, bm, group);
   // the mortar where each pipe is let into the wall
   for (const s of [-1, 1]) {
-    const pts = []; for (let i = 0; i <= 72; i++) { const a = -0.06 + ((Math.PI + 0.12) * i) / 72, r = Ri + 0.004, z = r * Math.cos(a), y = r * Math.sin(a); pts.push(V(sx + s * (Math.sqrt(Rs * Rs - z * z) - 0.001), y, z)); }
+    const pts = []; for (let i = 0; i <= 72; i++) { const a = 0.2 + ((Math.PI - 0.4) * i) / 72, r = Ri + 0.004, z = r * Math.cos(a), y = r * Math.sin(a); pts.push(V(sx + s * (Math.sqrt(Rs * Rs - z * z) - 0.001), y, z)); }
     const t = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.013, 8, false), P = t.attributes.position;
     for (let i = 0; i < P.count; i++) { const k = 1 + 0.004 * Math.sin(P.getY(i) * 61 + P.getZ(i) * 43) + 0.003 * Math.sin(P.getZ(i) * 131); P.setY(i, P.getY(i) * k); }
     t.computeVertexNormals(); K.mesh(t, K.tri("ef-cast", 4, { relief: 2, color: 0xb0a794 }), group);
