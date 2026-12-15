@@ -15,7 +15,7 @@ const GLASS_F = `#include <clipping_planes_pars_fragment>
     vec3 v = normalize(cameraPosition - vW), n = normalize(vN); float f = 1.0 - abs(dot(n, v));
     vec3 h = normalize(normalize(vec3(-0.5, 0.8, 0.6)) + v); float sp = pow(max(dot(n, h), 0.0), 70.0);
     float a = 0.055 + 0.62 * pow(f, 2.6); vec3 c = mix(vec3(0.16, 0.24, 0.24), vec3(0.03, 0.06, 0.06), f);
-    if (uWin > 0.5 && vM.y > 4.0) { float r = length(vec2((vM.x - ${EVO.windows.x.toFixed(2)}) / ${EVO.windows.rx.toFixed(2)}, (abs(vM.z) - ${EVO.windows.z.toFixed(2)}) / ${EVO.windows.rz.toFixed(2)})), w = fwidth(r); float k = 1.0 - smoothstep(1.0 - w, 1.0 + w, r); c = mix(c, vec3(0.93, 0.66, 0.0), k); a = mix(a, 0.42 + 0.4 * pow(f, 2.0), k); }
+    if (uWin > 0.5 && vM.x < 46.0) { float r = length(vec2((vM.y - ${EVO.windows.y.toFixed(2)}) / ${EVO.windows.ry.toFixed(2)}, (abs(vM.z) - ${EVO.windows.z.toFixed(2)}) / ${EVO.windows.rz.toFixed(2)})), w = fwidth(r); float k = 1.0 - smoothstep(1.0 - w, 1.0 + w, r); c = mix(c, vec3(0.93, 0.66, 0.0), k); a = mix(a, 0.42 + 0.4 * pow(f, 2.0), k); }
     c = mix(c, vec3(0.05, 0.42, 0.37), uSel); a = mix(a, min(0.9, a * 1.5 + 0.12), uSel);
     gl_FragColor = vec4(mix(c, vec3(1.0), sp * 0.9), clamp(a + sp * 0.5, 0.0, 0.95));
     #include <colorspace_fragment>
@@ -49,12 +49,12 @@ export default async function inside(K, fig) {
 
   // 1: the transducers: a ceramic disc, its silvered face and a matching
   // layer behind each window, with a damped backing
-  const slope = Math.atan(0.665);
-  for (const z of [-11.6, 11.6]) {
-    const t = new THREE.Group(); t.position.set(27.8, 14.2, z); t.rotation.z = slope; part("us").add(t);
+  const slope = Math.atan(0.7815);
+  for (const z of [-10.6, 10.6]) {
+    const t = new THREE.Group(); t.position.set(28.4, 14.0, z); t.rotation.z = slope; part("us").add(t);
     const d = (r, h, y, m) => { const k = K.mesh(new THREE.CylinderGeometry(r, r, h, 56), m, t); k.position.y = y; return k; };
-    d(8.6, 1.1, -0.3, std({ color: 0xe7a90c, roughness: 0.35, clearcoat: 0.5 })); d(7.9, 0.28, -1.0, silver); d(7.9, 2.0, -2.1, std({ color: 0xcfc3a2, roughness: 0.55 })); d(7.9, 0.28, -3.2, silver);
-    d(8.3, 6.2, -6.4, std({ color: 0x14786d, roughness: 0.5 }));
+    d(7.6, 1.1, -0.3, std({ color: 0xe7a90c, roughness: 0.35, clearcoat: 0.5 })); d(7.1, 0.28, -1.0, silver); d(7.1, 2.0, -2.1, std({ color: 0xcfc3a2, roughness: 0.55 })); d(7.1, 0.28, -3.2, silver);
+    d(7.4, 6.2, -6.4, std({ color: 0x14786d, roughness: 0.5 }));
     wire("us", [[33.6, 8.2, z], [44, 10, z * 0.8], [62, 14.6, z * 0.62], [80, 17.2, z * 0.5], [91, 18.6, z * 0.5]], 0.75, wires.red);
     wire("us", [[34.6, 7.4, z * 1.12], [46, 8.8, z * 0.94], [63, 13.2, z * 0.78], [80, 16.6, z * 0.64], [91, 18.6, z * 0.64]], 0.75, wires.black);
   }

@@ -13,7 +13,7 @@ export const EVO = {
   L: 218, H: 37, W: 79,
   lip: 50.3,                                   // the front ends here, 3 mm below the mounting face
   under: 3,                                    // height of the mounting face
-  windows: { x: 27.07, z: 11.6, rx: 11.38, rz: 9.5 },   // ellipses, seen from above
+  windows: { y: 20.1, z: 11.2, ry: 8.8, rz: 9.65 },   // near enough round, seen from the front
   lugs: [95, 180], lugZ: 29.75,                // the four fixings
   gland: { y: 13.5 }, elbowX: 250, cableR: 3.9,
   ec: { x: 203.6, z: 13.5 },                   // the optional electrodes
@@ -25,11 +25,28 @@ const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
+// A smooth curve through measured points that never overshoots them
+function through(P) {
+  const n = P.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]));
+  for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+  return (x) => {
+    if (x <= P[0][0]) return P[0][1]; if (x >= P[n - 1][0]) return P[n - 1][1];
+    let i = 0; while (x > P[i + 1][0]) i++;
+    const h = P[i + 1][0] - P[i][0], t = (x - P[i][0]) / h, u = 1 - t;
+    return u * u * (1 + 2 * t) * P[i][1] + t * u * u * h * m[i] + t * t * (3 - 2 * t) * P[i + 1][1] - t * t * u * h * m[i + 1];
+  };
+}
+// The front, measured from EDS's CAD: its height along the centreline, half
+// its width, and how wide and tall the round of its shoulders is
+const frontTop = through([[0, 0.02], [10, 7.82], [20, 15.63], [30, 23.44], [35, 27.35], [40, 30.75], [43, 32.05], [48, 33.15], [60, 35.25], [72, 37.2], [90, 39.9], [110, 42.7]]);
+const frontHalf = through([[0, 0.5], [0.15, 3.1], [0.5, 5.49], [1, 7.09], [2, 9.06], [4, 11.45], [6, 13.09], [8, 14.36], [10, 15.43], [15, 17.54], [20, 19.19], [25, 20.56], [30, 21.73], [35, 22.74], [40, 23.36], [47, 23.4]]);
+const shoulder = through([[30, 1], [35, 0.82], [38, 0.48], [40.5, 0.2], [44, 0.03], [50, 0]]);   // 1: round from side to side; 0: a 10.5 mm corner
+
 // The top of the body along the centreline: the sloped front, the ramp, the
 // crest, then a long fall to the rounded rear
 export function evoTop(x) {
-  const front = 0.8 + 0.665 * x, ramp = 27.15 + 0.2535 * (x - 42), back = 37.35 - 0.0523 * (x - 84);
-  let t = smin(smin(front, ramp, 3), back, 3.2);
+  let t = smin(frontTop(x), 37.35 - 0.0523 * (x - 84), 3.2);
   if (x > 203) { const u = clamp((x - 203) / 15.2, 0, 1); t -= 8.6 * (1 - Math.sqrt(1 - u * u)); }
   return t;
 }
@@ -37,31 +54,38 @@ export function evoTop(x) {
 // to the shoulders, then gently in towards the rear
 export function evoHalf(x) {
   let w;
-  if (x < 22) { const u = 1 - x / 22; w = 0.4 + 22.96 * Math.pow(Math.max(0, 1 - Math.pow(u, 2.05)), 0.5); }
-  else w = 23.36;
+  w = frontHalf(x);
   w += 2.75 * smooth(47, 79, x) * (1 - 0.82 * clamp((x - 79) / 126, 0, 1));
   if (x > 207) { const u = clamp((x - 207) / 11.2, 0, 1); w -= 9.2 * (1 - Math.sqrt(1 - u * u)); }
   return w;
 }
-const lean = (x) => 1.9 * smooth(50, 78, x);             // the sides draw in towards the base
+const lean = (x) => Math.tan(3 * Math.PI / 180) * smooth(44, 78, x);   // the sides lean in towards the top, 3 degrees (datasheet Rev F)
 const cornerR = (x) => Math.min(10.5, evoTop(x) * 0.8, evoHalf(x) * 0.8);
+
+// Only the front section is curved underneath, ever so slightly, so it sits
+// flush on the pipe. The plate or ring butts up behind it, on a flat face
+const CURVE = 150;
+const underside = (z, y0) => (y0 > 0 ? y0 : CURVE - Math.sqrt(CURVE * CURVE - z * z));
 
 // Half a cross-section at x, from under the centreline round to the top of it
 const NB = 4, NE = 5, NS = 10, NC = 22, NT = 8;
 function sectionPoint(x, k, y0, out) {
-  const T = evoTop(x), W = evoHalf(x), R = Math.min(cornerR(x), Math.max(0.1, T - y0) * 0.86), e = Math.min(1.1, (T - y0) * 0.12);
-  const wall = (y) => W - lean(x) * (1 - smooth(y0, 21, y));
-  const wb = wall(y0);
-  if (k < NB) { out[1] = y0; out[2] = (wb - e) * (k / NB); return; }
+  const T = evoTop(x), W = evoHalf(x), f = shoulder(x), e = Math.min(y0 > 0 ? 1.1 : 0.35, (T - y0) * 0.12);
+  // the round of the shoulder, across and down
+  const R = mix(Math.min(cornerR(x), Math.max(0.1, T - y0) * 0.86), W * 0.985, f);
+  const wall = (y) => W - lean(x) * Math.max(0, y - EVO.under);
+  const wb = wall(y0), yb = underside(wb - e, y0);
+  const V = mix(Math.min(10.5, (T - yb - e) * 0.86), (T - yb - e) * 0.94, f);
+  if (k < NB) { out[2] = (wb - e) * (k / NB); out[1] = underside(out[2], y0); return; }
   k -= NB;
-  if (k < NE) { const a = (k / NE) * Math.PI / 2; out[1] = y0 + e - e * Math.cos(a); out[2] = wb - e + e * Math.sin(a); return; }
+  if (k < NE) { const a = (k / NE) * Math.PI / 2; out[1] = yb + e - e * Math.cos(a); out[2] = wb - e + e * Math.sin(a); return; }
   k -= NE;
-  if (k < NS) { const y = mix(y0 + e, T - R, k / NS); out[1] = y; out[2] = wall(y); return; }
+  if (k < NS) { const y = mix(yb + e, T - V, k / NS); out[1] = y; out[2] = wall(y); return; }
   k -= NS;
-  const top = wall(T - R);
+  const top = wall(T - V);
   if (k <= NC) {   // a superellipse, so highlights run round the shoulder without a break
     const a = (k / NC) * Math.PI / 2, n = 2 / 2.35;
-    out[1] = T - R + R * Math.pow(Math.sin(a), n); out[2] = top - R + R * Math.pow(Math.cos(a), n); return;
+    out[1] = T - V + V * Math.pow(Math.sin(a), n); out[2] = top - R + R * Math.pow(Math.cos(a), n); return;
   }
   k -= NC;
   out[1] = T; out[2] = (top - R) * (1 - k / NT);
@@ -107,7 +131,7 @@ function endFace(THREE, x, y0, dir) {
 }
 
 // The moulded black of the housing. The yellow windows are part of the same
-// surface, cast flush, so they are drawn by the shader, as ellipses in plan:
+// surface, cast flush, so they are drawn by the shader, round from the front:
 // their edge is as fine as the screen can show. A fine moulding grain breaks
 // up the highlights and fades out before it could sparkle; creases near the
 // base and the covers take a little less light, as they do on the real thing.
@@ -136,12 +160,12 @@ export function evoMaterial(THREE, o = {}) {
         ${GLSL_NOISE}`)
       .replace("#include <map_fragment>", `#include <map_fragment>
         if (uWin > 0.5) {
-          vec2 q = vec2((vMm.x - ${EVO.windows.x.toFixed(2)}) / ${EVO.windows.rx.toFixed(2)}, (abs(vMm.z) - ${EVO.windows.z.toFixed(2)}) / ${EVO.windows.rz.toFixed(2)});
+          vec2 q = vec2((vMm.y - ${EVO.windows.y.toFixed(2)}) / ${EVO.windows.ry.toFixed(2)}, (abs(vMm.z) - ${EVO.windows.z.toFixed(2)}) / ${EVO.windows.rz.toFixed(2)});
           evR = length(q);
           float w = max(fwidth(evR), 1e-4);
-          if (vMm.y > 4.0) evWin = 1.0 - smoothstep(1.0 - w, 1.0 + w, evR);
+          if (vMm.x < 46.0) evWin = 1.0 - smoothstep(1.0 - w, 1.0 + w, evR);
           // the hairline where the two materials meet
-          float seam = (1.0 - smoothstep(0.0, max(0.018, w * 1.2), abs(evR - 1.0))) * step(4.0, vMm.y);
+          float seam = (1.0 - smoothstep(0.0, max(0.018, w * 1.2), abs(evR - 1.0))) * step(vMm.x, 46.0);
           vec3 yel = vec3(0.94, 0.715, 0.012) * (0.93 + 0.07 * evN(vMm * 0.5));
           diffuseColor.rgb = mix(diffuseColor.rgb, yel, evWin);
           diffuseColor.rgb *= 1.0 - 0.45 * seam * (1.0 - smoothstep(0.02, 0.12, w));
