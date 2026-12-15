@@ -4,18 +4,27 @@
 
 import { LOOK, EVO, MM, R, BASE, evoSewer, evoLight, groundShadow, beams, tagger } from "./ef3d-evo.js";
 
-const DUR = [7, 6, 6.5, 6.5, 6.5, 6.5];
+const DUR = [9.5, 6, 6.5, 6.5, 6.5, 6.5];
 export default async function install(K, fig) {
   const { THREE, V, ease } = K, stage = fig.querySelector(".ef3d-stage"), scene = new THREE.Scene();
   const c01 = (x) => Math.min(1, Math.max(0, x)), span = (t, a, b) => c01((t - a) / (b - a)), sm = (x) => x * x * (3 - 2 * x);
   const X1 = 0.5, S = evoSewer(K, { x0: -0.3, x1: X1, level: 0.02, top: 0.3, solids: 170, zc: 0.06, key: 1, cable: false, dry: 0.13 });
   scene.add(S.group); evoLight(K, scene, { span: 0.62, target: [0.15, 0.05, 0] }); groundShadow(K, scene, 0.8, 0.3, 0.1, -0.08);
 
-  /* 1: sensor, ring and bolts, put together above and let down as one */
+  /* 1: sensor, ring and screws, put together on their side and let down as one */
   const rig = new THREE.Group(); S.group.add(rig); rig.add(S.ring); const sensor = S.evo.group; rig.add(sensor);
   const bolts = new THREE.Group(); rig.add(bolts);
-  const hex = new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 6), shank = new THREE.CylinderGeometry(0.0029, 0.0029, 0.014, 20), washer = new THREE.CylinderGeometry(0.0068, 0.0068, 0.0012, 28), bm = S.water.submerge(new THREE.MeshStandardMaterial({ color: 0xd2d6d8, metalness: 0.85, roughness: 0.32 }), { light: 0.2 });
-  for (const x of EVO.lugs) for (const z of [-1, 1]) { const g = new THREE.Group(); K.mesh(hex, bm, g).position.y = -0.0035; K.mesh(washer, bm, g).position.y = -0.0009; K.mesh(shank, bm, g).position.y = 0.006; g.position.set(x * MM, 0.002, z * EVO.lugZ * MM); bolts.add(g); }
+  // M4 x 12 countersunk, 316 stainless: the head's flat face finishes level with
+  // the underside of the ring, so nothing stands between it and the pipe
+  const bm = S.water.submerge(new THREE.MeshStandardMaterial({ color: 0xdfe3e4, metalness: 0.9, roughness: 0.26 }), { light: 0.2 }), pit = S.water.submerge(new THREE.MeshStandardMaterial({ color: 0x15191a, roughness: 0.9 }), { light: 0.1 });
+  const prof = [[0, 0], [3.75, 0], [3.95, 0.25], [2.0, 2.3]]; for (let k = 0; k < 13; k++) prof.push([2.0, 2.5 + k * 0.7], [1.62, 2.85 + k * 0.7]); prof.push([1.5, 12], [0, 12]);
+  const screw = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x * MM, y * MM)), 40), socket = new THREE.CylinderGeometry(1.45 * MM, 1.45 * MM, 0.12 * MM, 6), sunk = new THREE.CircleGeometry(4.3 * MM, 40).rotateX(Math.PI / 2);
+  const flat = screw.toNonIndexed(); flat.computeVertexNormals();
+  for (const x of EVO.lugs) for (const z of [-1, 1]) {
+    const zs = z * EVO.lugZ * MM, seat = new THREE.Group(), g = new THREE.Group();
+    seat.position.set(x * MM, R - Math.sqrt((R - 0.0001) ** 2 - zs * zs), zs); seat.rotation.x = -Math.asin(zs / R); bolts.add(seat); seat.add(g);
+    K.mesh(sunk, pit, seat, false).position.y = -0.00009; K.mesh(flat, bm, g).position.y = -0.00015; K.mesh(socket, pit, g, false).position.y = -0.00016; seat.userData.g = g;   // a hair clear of the ring's curve
+  }
 
   /* 2: the cable, fed along the ring and up the wall, with ties and conduit */
   const on = (a, x, off = 0.0048) => V(x, R - (R - off) * Math.cos(a), -(R - off) * Math.sin(a));
@@ -69,20 +78,24 @@ export default async function install(K, fig) {
   ];
   const cam = (i) => (stage.clientWidth < 520 ? { ...CAM[i], frame: CAM[i].frame * (i === 4 ? 0.9 : 0.92) } : CAM[i]);
   const btns = [...fig.querySelectorAll("[data-step]")];
-  let step = 0, at = 0, auto = true, level = 0.02; const a = { sensor: 0, cable: 0, desk: 0, cores: 0, lap: 0, beam: 0, gauge: 0 };
+  const BENCH = () => ({ target: [0.11, 0.235, 0.3], yaw: -0.34, pitch: 0.06, frame: stage.clientWidth < 520 ? 0.33 : 0.36 });
+  let moved = false, step = 0, at = 0, auto = true, level = 0.02; const a = { sensor: 0, cable: 0, desk: 0, cores: 0, lap: 0, beam: 0, gauge: 0 };
   const draw = (m, n, k) => m.geometry.setDrawRange(0, Math.floor(n * k / 3) * 3);
   const v = K.view(fig, stage, { look: LOOK,
-    scene, ...cam(0), fov: 24, limits: { yaw: [-1.2, 1.2], pitch: [0.03, 0.95], zoom: [1, 3] },
+    scene, ...BENCH(), fov: 24, limits: { yaw: [-1.2, 1.2], pitch: [0.03, 0.95], zoom: [1, 3] },
     update: (dt, t) => {
       const playing = auto && !v.touched(); at += dt;
       if (playing && at > DUR[step]) go((step + 1) % 6, false);
       btns.forEach((b, i) => { const bar = b.querySelector(".bar"); if (bar) b.style.setProperty("--p", i === step ? (playing ? c01(at / DUR[step]).toFixed(3) : 1) : 0); });
       // every part eases to where this step has it, so steps can be taken in any order
-      const tgt = { sensor: step > 0 ? 1 : span(at, 0.3, 4.9), cable: step > 1 ? 1 : step < 1 ? 0 : sm(span(at, 0.5, 4.2)), desk: step === 2 ? 1 : 0, cores: step > 2 ? 1 : step < 2 ? 0 : span(at, 0.9, 3.4), lap: step > 2 ? 1 : 0, beam: step > 3 ? 1 : 0, gauge: step === 5 ? 1 : 0 };
+      const tgt = { sensor: step > 0 ? 1 : span(at, 0.4, 7.6), cable: step > 1 ? 1 : step < 1 ? 0 : sm(span(at, 0.5, 4.2)), desk: step === 2 ? 1 : 0, cores: step > 2 ? 1 : step < 2 ? 0 : span(at, 0.9, 3.4), lap: step > 2 ? 1 : 0, beam: step > 3 ? 1 : 0, gauge: step === 5 ? 1 : 0 };
       for (const k in a) a[k] += (tgt[k] - a[k]) * (1 - Math.exp(-dt * (k === "sensor" || k === "cable" || k === "cores" ? 14 : 5)));
-      const s = a.sensor, join = ease(span(s, 0.0, 0.34)), bolt = ease(span(s, 0.3, 0.56)), down = sm(span(s, 0.56, 0.9));
-      rig.position.y = 0.15 * (1 - down); rig.position.z = 0.022 * Math.min(1, rig.position.y / 0.04);   // eased in under the curl of the wall
-      sensor.position.y = BASE + 0.07 * (1 - join); bolts.position.y = -0.055 * (1 - bolt); bolts.children.forEach((b) => { b.rotation.y = (1 - bolt) * 9; });
+      const s = a.sensor, join = ease(span(s, 0.0, 0.2)), bolt = sm(span(s, 0.16, 0.46)), turn = sm(span(s, 0.56, 0.76)), down = sm(span(s, 0.74, 0.97));
+      // held up in front with its underside showing, turned upright over the pipe, then let down
+      rig.position.y = 0.15 * (1 - down) + 0.1 * (1 - turn); rig.position.z = 0.022 * Math.min(1, rig.position.y / 0.04) + 0.3 * (1 - turn); rig.rotation.x = -1.12 * (1 - turn);   // and eased in under the curl of the wall
+      if (step === 0 && !moved && tgt.sensor > 0.56) { moved = true; if (!v.touched()) v.goTo(cam(0), 1.7); }
+      sensor.position.y = BASE + 0.07 * (1 - join); bolts.children.forEach((b, i) => { const k = sm(c01(bolt * 1.6 - i * 0.2)); b.userData.g.position.y = -0.04 * (1 - k); b.userData.g.rotation.y = (1 - k) * 16; });
+      S.ring.position.y = bolts.position.y = -0.0023 * (1 - down);   // clear of the lugs' flat feet while its underside is on show
       draw(cab, cabN, a.cable); cab.visible = a.cable > 0.005; ties.forEach((m, i) => m.scale.setScalar(Math.max(0.001, ease(span(a.cable, 0.42 + i * 0.12, 0.52 + i * 0.12))))); conduit.position.x = cPos.x + 0.26 * (1 - sm(span(a.cable, 0.8, 1))); conduit.visible = a.cable > 0.78;
       desk.visible = a.desk > 0.01; desk.scale.setScalar(0.9 + 0.1 * a.desk); desk.position.y = term.y + 0.05 * (1 - a.desk); cores.forEach(([m, n], i) => draw(m, n, sm(span(a.cores, i * 0.2, 0.4 + i * 0.2))));
       lap.visible = a.lap > 0.01 && a.desk < 0.5; lap.scale.setScalar(Math.max(0.001, 0.85 + 0.15 * a.lap)); lid.rotation.x = Math.PI / 2 * (1 - sm(a.lap)) - 0.28 * sm(a.lap);
@@ -93,10 +106,14 @@ export default async function install(K, fig) {
       S.speed = 0.16; S.update(dt, t);
     },
   });
-  const go = (i, user = true) => { step = i; at = 0; if (user) auto = false; v.home(cam(i)); v.goTo(cam(i), user ? 1.2 : 1.6); btns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i))); K.start(); };
+  const go = (i, user = true) => { step = i; at = 0; if (user) auto = false; moved = false; v.home(cam(i)); v.goTo(i ? cam(i) : BENCH(), user ? 1.2 : 1.6); btns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i))); K.start(); };
   btns.forEach((b, i) => b.addEventListener("click", () => go(i)));
   const tag = tagger(v);
-  tag("Pipe ring", () => V(0.15, 0.2 + rig.position.y, -0.22), "c", { when: () => step === 0 }); tag("Bolts from underneath", () => V(0.18, 0.004 + rig.position.y + bolts.position.y, 0.03), "", { offset: [12, 8], when: () => step === 0 && a.sensor < 0.58 }); tag("Toe flush on the pipe", () => V(0.0, 0.004, 0.015), "c", { offset: [0, 24], when: () => step === 0 && a.sensor > 0.94 });
+const under = (x, y, z) => rig.localToWorld(V(x, y, z));
+  tag("Pipe ring", () => V(0.15, 0.2 + rig.position.y, -0.22), "c", { when: () => step === 0 && a.sensor > 0.76 && a.sensor < 0.99 });
+  tag("M4 countersunk, 316 stainless", () => under(EVO.lugs[1] * MM, 0.002, EVO.lugZ * MM), "", { offset: [12, -24], when: () => step === 0 && a.sensor > 0.1 && a.sensor < 0.46 });
+  tag("Heads flush with the ring", () => under(EVO.lugs[1] * MM, 0.002, EVO.lugZ * MM), "", { offset: [12, -24], when: () => step === 0 && a.sensor >= 0.46 && a.sensor < 0.58 });
+  tag("Toe flush on the pipe", () => V(0.0, 0.004, 0.015), "c", { offset: [0, 24], when: () => step === 0 && a.sensor > 0.94 });
   tag("Conduit", () => V(conduit.position.x + 0.1, conduit.position.y + 0.01, conduit.position.z), "up", { offset: [0, -8], when: () => step === 1 && a.cable > 0.9 });
   tag("Power", () => V(term.x - 0.02, term.y + 0.04, term.z + 0.012), "up", { when: () => step === 2 && a.desk > 0.9 }); tag("RS485", () => V(term.x + 0.02, term.y + 0.04, term.z + 0.012), "up", { when: () => step === 2 && a.desk > 0.9 }); tag("Vent tube, open and dry", () => V(term.x - 0.052, term.y - 0.085, term.z + 0.012), "", { when: () => step === 2 && a.desk > 0.9 });
   const depth = tag("", () => V(-0.096, Math.max(0.03, level), 0.016), "mono", { offset: [6, -16], when: () => step === 5 && a.gauge > 0.9 });
