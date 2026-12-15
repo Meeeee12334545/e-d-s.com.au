@@ -65,7 +65,7 @@ const asset = (r, file) => {
 // the hash: a browser could run yesterday's copy beside today's, or the same
 // file twice. An import map sends each plain name to its hashed address. It
 // has to come before the page's first module script.
-const SCENE_FILES = readdirSync(path.join(ROOT, "src/js")).filter((f) => /^(ef3d|eflow-3d).*\.js$/.test(f));
+const SCENE_FILES = readdirSync(path.join(ROOT, "src/js")).filter((f) => /^(ef3d|eflow-3d|evo-model).*\.js$/.test(f));
 const sceneMap = (r) => `<script type="importmap">${JSON.stringify({ imports: Object.fromEntries(SCENE_FILES.map((f) => [`${r || "./"}assets/js/${f}`, asset(r || "./", `js/${f}`)])) })}</script>\n`;
 
 const slugify = (s) => String(s).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -2410,8 +2410,9 @@ const applicationsBand = (a) => `<div class="section-head"><h2 class="h-lg" data
 // make and a note under them (EVO AV's `streamline`, `measure` and `fitting`).
 // Without pictures it is the points and the note alone (ULS-B's `fitting`
 // and `wiring`).
-const shotsBand = (b) => `${bandHead(b)}${(b.figures || []).map((f) => sfShot(f, { wide: true })).join("")}
-  <ul class="deliv n${b.items.length}${b.figures ? " sf-gap" : ""}">${b.items.map(([t, d], n) => `<li data-reveal style="--i:${n % 3}"><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ul>
+// Its picture can be a 3D scene instead (`figure`, EVO AV's).
+const shotsBand = (b) => `${bandHead(b)}${b.figure ? evoFigure(b.figure) : (b.figures || []).map((f) => sfShot(f, { wide: true })).join("")}
+  ${b.items?.length ? `<ul class="deliv n${b.items.length}${b.figure || b.figures ? " sf-gap" : ""}">${b.items.map(([t, d], n) => `<li data-reveal style="--i:${n % 3}"><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ul>` : ""}
   ${b.note ? `<p class="sf-note" data-reveal><b>${esc(b.note[0])}</b> ${esc(b.note[1])}</p>` : ""}`;
 
 /* ---- Sensor Fort: the case for the mount, in its own pictures ---- */
@@ -2577,6 +2578,57 @@ const illustration = (id) => {
   <figcaption>${esc(t.three.caption || t.caption)}</figcaption>
 </figure>`;
 };
+/* ---- EVO AV in 3D ---- */
+// Each scene's layout and controls (ef3d-evo-<scene>.js finds them by their
+// data attributes), and beside it a still of the same scene with its words,
+// for visitors without script or WebGL (tools/evo_stills.py takes them).
+const evoStage = (f) => `<div class="ef3d-stage" role="img" aria-label="${esc(f.alt)}"></div>`;
+const evoSeg = (f, list, attr) => `<div class="ef3d-seg" role="group" aria-label="${esc(f.control)}">${list.map(([k, label], i) => `<button type="button" data-${attr}="${k}" aria-pressed="${!i}">${esc(label)}</button>`).join("")}</div>`;
+const evoSteps = (f) => `<div class="ef3d-inst">${evoStage(f)}<ol class="ef3d-steps" aria-label="${esc(f.stepsLabel)}">${f.steps.map(([h, d], i) => `<li><button type="button" data-step="${i}" aria-pressed="${!i}"><span class="n" aria-hidden="true">${i + 1}</span><span class="t"><b>${esc(h)}</b><small>${esc(d)}</small></span><i class="bar" aria-hidden="true"></i></button></li>`).join("")}</ol></div>${EF3D_HINT}`;
+const evoKey = (key) => `<ol class="ef3d-key evo-key">${key.map(([b, d], i) => `<li><span class="n body" aria-hidden="true">${i + 1}</span><span><b>${esc(b)}</b> ${esc(d)}</span></li>`).join("")}</ol>`;
+// a channel shape as a small outline, part full
+const EVO_SHAPES = {
+  circular: ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0", "M3.4 14.5a9 9 0 0 0 17.2 0z"],
+  egg: ["M12 21.5c-2 0-3.2-1.4-4.2-3.6C6.400 14.800 5.500 12 5.500 9a6.500 6.500 0 0 1 13 0c0 3-.9 5.800-2.300 8.900-1 2.200-2.200 3.600-4.200 3.600z", "M6.800 15.500h10.400l-1 2.400c-1 2.200-2.200 3.600-4.200 3.600s-3.200-1.400-4.200-3.600z"],
+  u: ["M4.500 3v10.500a7.500 7.500 0 0 0 15 0V3", "M4.500 13.500a7.500 7.500 0 0 0 15 0z"],
+  rectangular: ["M3.500 5v14h17V5", "M3.500 13h17v6h-17z"],
+  trapezoidal: ["M2 5l5 14h10l5-14", "M4.900 13h14.200L17 19H7z"],
+};
+const evoRange = (name, label, min, max, value, out) => `<label class="ef3d-range"><span>${esc(label)}</span><input type="range" name="${name}" min="${min}" max="${max}" value="${value}" style="--p:${((value - min) / (max - min) * 100).toFixed(1)}%"><output data-out="${out}"></output></label>`;
+const EVO3D = {
+  clear: (f) => `${evoStage(f)}<div class="ef3d-bar">${evoSeg(f, f.views, "view")}${EF3D_HINT}</div>${evoKey(f.key)}`,
+  measure: (f) => `${evoStage(f)}
+  <div class="ef3d-bar">${evoSeg(f, f.conds, "cond")}<label class="ef3d-range"><span>${esc(f.window)}</span><input type="range" min="1" max="32" value="1" style="--p:0%" aria-label="Measurement window"><output data-win>Sweeping</output></label></div>
+  <div class="evo-read">
+    <div class="evo-cond" aria-live="polite">${f.conds.map(([k, label, d], i) => `<p data-note="${k}"${i ? " hidden" : ""}><b>${esc(label)}</b>${esc(d)}</p>`).join("")}</div>
+    <div class="evo-echo-box"><p><b>${esc(f.echo[0])} <span data-out="win">16</span></b><span data-out="winv"></span></p><canvas class="evo-echo" aria-hidden="true"></canvas><small>${esc(f.echo[1])}</small></div>
+    <dl class="evo-means"><div class="m"><dt><i aria-hidden="true"></i>${esc(f.mean[0])}</dt><dd data-out="mean"></dd><dd class="s">${esc(f.mean[1])}</dd></div><div class="f"><dt><i aria-hidden="true"></i>${esc(f.fixed[0])}</dt><dd data-out="fixed"></dd><dd class="s" data-out="err">${esc(f.fixed[1])}</dd></div></dl>
+  </div>`,
+  flow: (f) => `<div class="evo-split">${evoStage(f)}<div class="evo-panel">
+    <p class="evo-l">${esc(f.control)}</p><div class="evo-shapes" role="group" aria-label="${esc(f.control)}">${f.shapes.map(([k, label], i) => `<button type="button" data-shape="${k}" aria-pressed="${!i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="w" d="${EVO_SHAPES[k][1]}"/><path d="${EVO_SHAPES[k][0]}"/></svg><span>${esc(label)}</span></button>`).join("")}</div>
+    ${evoRange("evo-depth", f.depth, 10, 90, 45, "depth")}${evoRange("evo-vel", f.vel, 10, 150, 60, "velr")}
+    <div class="evo-sum">${f.sum.map(([sym, name, out, line], i) => `<div class="ef3d-sum-t${i === 2 ? " q" : ""}"><i aria-hidden="true">${esc(sym)}</i><b>${esc(name)}</b><output data-out="${out}"></output><small>${esc(line)}</small></div>`).join("")}</div>
+  </div></div>${EF3D_HINT}`,
+  depth: evoSteps,
+  install: evoSteps,
+  inside: (f) => `${evoStage(f)}<div class="ef3d-bar">${evoSeg(f, f.modes, "mode")}${EF3D_HINT}</div>
+  <ol class="ef3d-key ef3d-xkey">${f.key.map(([b, d], i) => `<li><button type="button" class="ef3d-pick" data-part="${i + 1}" aria-pressed="false"><span class="n body" aria-hidden="true">${i + 1}</span><span><b>${esc(b)}</b> ${esc(d)}</span></button></li>`).join("")}</ol>`,
+  site: (f) => `${evoStage(f)}${EF3D_HINT}`,
+  dims: (f) => `${evoStage(f)}<div class="ef3d-bar">${evoSeg(f, f.views, "view")}${EF3D_HINT}</div>`,
+};
+const evoFigure = (f) => `
+<figure class="ef3d evo evo-${f.scene}" data-ef3d="evo-${f.scene}" data-reveal>
+  ${EVO3D[f.scene](f)}
+  <div class="ef3d-static"><img src="${f.still}" alt="${esc(f.alt)}" width="${f.size[0]}" height="${f.size[1]}" loading="lazy" decoding="async">${f.key || f.steps ? evoKey((f.key || f.steps).map(([b, d]) => [/[.!?]$/.test(b) ? b : `${b}.`, d])) : ""}${f.conds ? `<ul class="evo-still-list">${f.conds.map(([, b, d]) => `<li><b>${esc(b)}.</b> ${esc(d)}</li>`).join("")}</ul>` : ""}<p class="ef3d-note">${esc(f.caption)}</p></div>
+  <figcaption>${esc(f.caption)}</figcaption>
+</figure>`;
+// What has been measured so far (`evidence`), and where to put one (`site`).
+const evidenceBand = (e, href) => `${bandHead(e)}
+  <div class="evo-ev"><div data-reveal><h3>${esc(e.bench.heading)}</h3><p>${esc(e.bench.text)}</p><table class="evo-bench"><thead><tr>${e.bench.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${e.bench.rows.map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="ef3d-note">${esc(e.bench.note)}</p></div>
+  <div data-reveal style="--i:1"><h3>${esc(e.field.heading)}</h3><p>${esc(e.field.text)}</p><ul class="evo-field">${e.field.points.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ul></div></div>
+  <p class="sf-note" data-reveal><b>${esc(e.note[0])}</b> ${esc(e.note[1])} <a class="link-arrow" href="${href}" rel="noopener">${esc(e.link)} ${icon("download")}</a></p>`;
+const siteBand = (b) => `${bandHead(b)}${evoFigure(b.figure)}
+  <div class="evo-lists">${b.lists.map(([ic, h, items], i) => `<div class="evo-${ic === "x" ? "no" : "yes"}" data-reveal style="--i:${i}"><h3>${esc(h)}</h3><ul>${items.map((t) => `<li>${icon(ic, false)}<span>${esc(t)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
 // An illustration across the page under its heading (`modes`).
 const diagramBand = (b) => `${bandHead(b)}${illustration(b.diagram)}`;
 // Why it beats the alternatives (`why`): the storm drawn three ways, then
@@ -2638,9 +2690,9 @@ function eflowHero(pg) {
 // through a looped storm. The product photograph holds the place until the
 // scene is ready, and stays wherever WebGL is missing.
 const eflowHero3d = (pg) => `
-<figure class="hero-product ef3d-hero" data-ef3d="hero" data-reveal="scale" style="--i:2">
-  <div class="ef3d-stage" role="img" aria-label="${esc(pg.hero.alt || pg.name)}"><img class="ef3d-poster" src="${pg.image}" alt="" width="963" height="471" fetchpriority="high"></div>
-  <p class="ef3d-state" aria-hidden="true"><span class="n"><i></i>${esc(pg.hero.normal)}</span><span class="s"><i></i>${esc(pg.hero.surcharge)}</span></p>
+<figure class="hero-product ef3d-hero${pg.hero.scene ? " evo-hero" : ""}" data-ef3d="${pg.hero.scene || "hero"}" data-reveal="scale" style="--i:2">
+  <div class="ef3d-stage" role="img" aria-label="${esc(pg.hero.alt || pg.name)}"><img class="ef3d-poster" src="${pg.hero.poster || pg.image}" alt="" width="${(pg.hero.size || [963])[0]}" height="${(pg.hero.size || [, 471])[1]}" fetchpriority="high"></div>
+  ${pg.hero.normal ? `<p class="ef3d-state" aria-hidden="true"><span class="n"><i></i>${esc(pg.hero.normal)}</span><span class="s"><i></i>${esc(pg.hero.surcharge)}</span></p>` : ""}
   <figcaption>${esc(pg.hero.caption)}</figcaption>
 </figure>`;
 
@@ -2744,6 +2796,9 @@ for (const pg of C.productPages) {
     pg.modes && ["how-it-measures", pg.modes.nav, diagramBand(pg.modes)],
     pg.streamline && ["stays-clear", pg.streamline.nav, shotsBand(pg.streamline)],
     pg.measure && ["how-it-measures", pg.measure.nav, shotsBand(pg.measure)],
+    pg.flowRate && ["flow", "", shotsBand(pg.flowRate)],
+    pg.vented && ["depth", pg.vented.nav, shotsBand(pg.vented)],
+    pg.inside && ["inside", pg.inside.nav, shotsBand(pg.inside)],
     pg.demo && ["changeover", pg.demo.nav, `<div class="section-head"><h2 class="h-lg" data-reveal>${esc(pg.demo.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(pg.demo.lede)}</p></div>${eflowDemo(pg.three)}`, pg.three ? "" : "dark"],   // with the 3D sewer the demo sits on a light band, like the rest of the page
     // with the 3D scenes the page is light throughout: the chart and the system
     // diagram drop the dark instrument screen (ef3d.css dresses them)
@@ -2754,7 +2809,9 @@ for (const pg of C.productPages) {
     pg.tough && ["built-for-the-sewer", pg.tough.nav, toughBand(pg.tough)],
     pg.terminals && ["connections", "", terminalBand(pg.terminals)],
     pg.applications && ["applications", pg.applications.nav || "", applicationsBand(pg.applications)],
+    pg.evidence && ["tested", pg.evidence.nav, evidenceBand(pg.evidence, pg.docs.find((d) => d.label === "White paper").href)],
     pg.system && ["system", pg.system.nav, pg.three ? systemBand(pg.system).replace(" dg-screen ef-dark", " ef-lit") : systemBand(pg.system)],
+    pg.site && ["site", pg.site.nav, siteBand(pg.site)],
     pg.fitting && ["installation", pg.fitting.nav, shotsBand(pg.fitting)],
     pg.wiring && ["wiring", pg.wiring.nav, shotsBand(pg.wiring)],
     pg.faq && ["questions", pg.faq.nav, questionsBand(pg.faq), "", "band-split"],
@@ -2807,7 +2864,7 @@ ${extra.map(([id, , html, , cls], i) => `<section class="section band${tones[i]}
 </div></section>`).join("\n")}
 <section class="section band${specTone}" id="specifications"><div class="wrap">
   <div class="section-head"><p class="eyebrow">Specifications</p><h2 class="h-lg" data-reveal>${esc(pg.name)} in detail.</h2></div>
-  ${pg.drawing ? drawingFigure(pg.drawing) : pg.dims ? sfShot(pg.dims, { wide: !pg.dims.narrow }) : ""}
+  ${pg.drawing ? drawingFigure(pg.drawing) : pg.dims?.scene ? evoFigure(pg.dims) : pg.dims ? sfShot(pg.dims, { wide: !pg.dims.narrow }) : ""}
   ${specGroups(specs)}
   <p class="note spec-note" data-reveal>${pg.specNote ? `${esc(pg.specNote)} ` : ""}Full details are in the <a href="${datasheet.href}" rel="noopener">${esc(pg.name)} datasheet</a>.</p>
 </div></section></div>
@@ -3798,8 +3855,6 @@ await mkdir(path.join(DIST, "assets/js/vendor"), { recursive: true });
 await cp(path.join(ROOT, "node_modules/three/build/three.module.min.js"), path.join(DIST, "assets/js/vendor/three.module.min.js"));
 await cp(path.join(ROOT, "src/assets/img"), path.join(DIST, "assets/img"), { recursive: true });
 await writeFile(path.join(DIST, "assets/img/christmas-bush.svg"), christmasBush());
-// Packed product models for the 3D bands (tools/evo_model.py)
-await cp(path.join(ROOT, "src/assets/models"), path.join(DIST, "assets/models"), { recursive: true });
 await cp(path.join(ROOT, "src/assets/docs"), path.join(DIST, "assets/docs"), { recursive: true });
 await cp(path.join(ROOT, "src/assets/video"), path.join(DIST, "assets/video"), { recursive: true });
 await cp(path.join(ROOT, "src/assets/projects"), path.join(DIST, "assets/projects"), { recursive: true });

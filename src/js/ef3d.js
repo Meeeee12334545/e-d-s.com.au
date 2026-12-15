@@ -50,7 +50,7 @@ const core = () => (corePromise ||= makeCore());
 
 async function makeCore() {
   const THREE = await import("./vendor/three.module.min.js");
-  const [{ buildModel, studioScene }, { makePost, makeMirror, sunShadows }, { scenery, sewer, bore }] = await Promise.all([import("./eflow-3d.js"), import("./ef3d-post.js"), import("./ef3d-scenery.js")]);
+  const [{ buildModel, studioScene }, { makePost, makeMirror, sunShadows }, { textures, scenery, sewer, bore }] = await Promise.all([import("./eflow-3d.js"), import("./ef3d-post.js"), import("./ef3d-scenery.js")]);
   const gl = document.createElement("canvas");
   const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: false, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(1);
@@ -77,6 +77,15 @@ async function makeCore() {
   const skyTex = new THREE.CanvasTexture(sky); skyTex.mapping = THREE.EquirectangularReflectionMapping; skyTex.colorSpace = THREE.SRGBColorSpace;
   const sewerEnv = pmrem.fromEquirectangular(skyTex).texture;
   pmrem.dispose();
+
+  // EVO AV's own scenes build their sensor themselves (evo-model.js)
+  if (figs.every((f) => f.dataset.ef3d.startsWith("evo-"))) {
+    const K = kit(THREE, renderer, env, null, {});
+    K.sewerEnv = sewerEnv;
+    textures(K);
+    K.start = loop(THREE, renderer, gl, K, makePost(THREE, renderer));
+    return K;
+  }
 
   // E-Flow 3, built once. Its own beams, effects and rising cable belong to the
   // model band; here each scene draws the beams it needs and runs the cable

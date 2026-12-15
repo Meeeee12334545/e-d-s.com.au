@@ -13,9 +13,8 @@
 // drag about the screen axes with inertia, idle sway, paused off screen.
 //
 // On products/evo-av.html (data-model3d="evo") the same viewer shows EVO AV,
-// whose outer form is EDS's CAD packed by tools/evo_model.py into
-// assets/models/evo-av.bin (fetched with Three.js); its cable elbow and cable
-// are drawn here. Each model brings its own views, hint and accessible name.
+// built by evo-model.js, which that page's other scenes share. Each model
+// brings its own views, hint and accessible name.
 
 const fig = document.querySelector("[data-model3d]");
 const stage = fig?.querySelector(".anat-img");
@@ -685,98 +684,34 @@ function buildModel(THREE) {
 }
 
 // ---- EVO AV ------------------------------------------------------------------
-// The outer form from EDS's CAD (tools/evo_model.py), in millimetres: x along
-// the body with the nose at -x, y up from the underside, z across. The cad
-// group scales it to model units; anchors and beams sit in model units.
+// The production form, built to its measured shape in evo-model.js, in
+// millimetres with the toe at x = 0: scaled here to model units and turned to
+// sit on the same studio floor. Pins and views are in the model's own terms.
 async function buildEvo(THREE) {
-  const res = await fetch(new URL("../models/evo-av.bin", import.meta.url));
-  if (!res.ok) throw new Error(`EVO AV model: ${res.status}`);
-  const buf = await res.arrayBuffer(), dv = new DataView(buf);
-  if (dv.getUint32(0, true) !== 0x314f5645) throw new Error("EVO AV model: not an EVO1 file");
-  const hl = dv.getUint32(4, true);
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl)).replace(/\0+$/, ""));
-  let at = 8 + hl;
-  const take = (Type, n) => { const a = new Type(buf, at, n); at += Math.ceil(a.byteLength / 4) * 4; return a; };
-
-  const S = 0.03;   // millimetres to model units: the body is about 6.5 long
-  const w = (x, y, z) => new THREE.Vector3(x * S, y * S, z * S);
-  const group = new THREE.Group(), cad = new THREE.Group();
-  cad.scale.setScalar(S); group.add(cad);
-  const solids = [];
-  const add = (geo, mat, parent = cad) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; parent.add(m); solids.push(m); return m; };
-
-  // Gloss black mouldings and the yellow acoustic windows, as in EDS's renders
-  const body = new THREE.MeshPhysicalMaterial({ color: 0x18191b, roughness: 0.42, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25 });
-  const front = new THREE.MeshPhysicalMaterial({ color: 0x141516, roughness: 0.32, metalness: 0, clearcoat: 0.75, clearcoatRoughness: 0.16 });
-  const yellow = new THREE.MeshPhysicalMaterial({ color: 0xf2d61c, roughness: 0.5, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.45 });
-  const mats = { body, front, windows: yellow };
-  const parts = {};
-  for (const p of head.parts) {
-    const pos = take(Float32Array, p.vertices * 3), nor = take(Int8Array, p.vertices * 3), idx = take(p.index32 ? Uint32Array : Uint16Array, p.indices);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    g.setAttribute("normal", new THREE.BufferAttribute(nor, 3, true));
-    g.setIndex(new THREE.BufferAttribute(idx, 1));
-    g.computeBoundingBox(); g.computeBoundingSphere();
-    parts[p.name] = add(g, mats[p.name] || body);
-  }
-
-  // The cable gland and elbow at the rear, then the cable leaving across the
-  // flow (to -z, the side in view) and settling on the invert
-  const rearX = parts.body.geometry.boundingBox.max.x, gy = 16, side = -1;
-  const along = (geo) => { geo.rotateZ(-Math.PI / 2); return geo; };
-  const boss = add(along(new THREE.CylinderGeometry(9.5, 9.5, 6, 48)), front); boss.position.set(rearX + 3, gy, 0);
-  const elbowPath = new THREE.CatmullRomCurve3([[rearX + 5, gy, 0], [rearX + 11, gy, 0], [rearX + 17.5, gy, side * 3], [rearX + 20.5, gy, side * 10], [rearX + 21, gy, side * 17]].map((p) => new THREE.Vector3(...p)));
-  add(new THREE.TubeGeometry(elbowPath, 48, 8.4, 40), front);
-  const cap = add(new THREE.SphereGeometry(8.4, 40, 20), front); cap.position.set(rearX + 5, gy, 0);
-  const lip = add(new THREE.CylinderGeometry(6, 8.4, 5, 40), front); lip.rotation.x = side * Math.PI / 2; lip.position.set(rearX + 21, gy, side * 19.5);
-  const cablePath = new THREE.CatmullRomCurve3([[rearX + 21, gy, side * 20], [rearX + 21, gy - 1, side * 40], [rearX + 22, 6, side * 70], [rearX + 30, 4, side * 105], [rearX + 52, 4, side * 135], [rearX + 90, 4, side * 155], [rearX + 140, 4, side * 165]].map((p) => new THREE.Vector3(...p)));
+  const { EVO, buildEvo: build, windowBeams } = await import("./evo-model.js");
+  const S = 0.03, group = new THREE.Group(), cad = new THREE.Group(); cad.scale.setScalar(S); group.add(cad);
+  const w = (x, y, z) => new THREE.Vector3(x * S, y * S, z * S), tail = [[250, 13.5, -30], [250, 13, -48], [252, 8, -80], [262, 4.2, -116], [286, 4, -146], [326, 4, -166], [376, 4, -176]];
+  const evo = build(THREE, { cable: tail }); cad.add(evo.group);
+  // the cable fades out where it leaves the picture
   const fade = document.createElement("canvas"); fade.width = 512; fade.height = 1;
   const fc = fade.getContext("2d"), fg = fc.createLinearGradient(0, 0, 512, 0);
-  for (let k = 0; k <= 10; k++) { const t = k / 10, a = t < 0.45 ? 1 : 1 - Math.pow((t - 0.45) / 0.55, 1.3); fg.addColorStop(t, `rgb(${Math.round(a * 255)},${Math.round(a * 255)},${Math.round(a * 255)})`); }
+  for (let k = 0; k <= 10; k++) { const t = k / 10, a = Math.round(255 * (t < 0.45 ? 1 : 1 - Math.pow((t - 0.45) / 0.55, 1.3))); fg.addColorStop(t, `rgb(${a},${a},${a})`); }
   fc.fillStyle = fg; fc.fillRect(0, 0, 512, 1);
-  const cableMat = new THREE.MeshPhysicalMaterial({ color: 0x1c1d1f, roughness: 0.55, sheen: 0.4, sheenRoughness: 0.6, sheenColor: 0x4a4f52, alphaMap: new THREE.CanvasTexture(fade), transparent: true, depthWrite: false });
-  const cable = new THREE.Mesh(new THREE.TubeGeometry(cablePath, 200, 4, 24), cableMat);
-  cable.castShadow = true; cad.add(cable);
+  Object.assign(evo.mats.cable, { alphaMap: new THREE.CanvasTexture(fade), transparent: true, depthWrite: false });
 
-  // Where the pins ride
-  const win = parts.windows.geometry, wn = win.attributes.normal, n = new THREE.Vector3();
-  for (let i = 0; i < wn.count; i++) n.x += wn.getX(i), n.y += wn.getY(i);   // the windows face up and upstream
-  n.z = 0; n.normalize();
-  const wc = win.boundingBox.getCenter(new THREE.Vector3());
   const anchor = (p) => { const o = new THREE.Object3D(); o.position.copy(p); group.add(o); return o; };
-  const bb = parts.body.geometry.boundingBox;
-  // A point just above the surface, found by dropping a ray on to the mouldings
-  cad.updateMatrixWorld(true);
-  const drop = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
-  const onTop = (x, z, lift) => { drop.set(w(x, 200, z), down); const hit = drop.intersectObjects([parts.body, parts.front], false)[0]; return w(x, (hit ? hit.point.y / S : 30) + lift, z); };
-  const anchors = {
-    1: anchor(w(wc.x + n.x * 6, wc.y + n.y * 6, 0)),
-    2: anchor(w(10, -6, 0)),
-    3: anchor(onTop(22, 0, 5)),   // where the front runs up into the top
-    4: anchor(w(70, 9, side * (bb.max.z + 2))),
-    5: anchor(w(rearX + 22, gy + 10, side * 12)),
-  };
-
-  // What the sensor sends out: the twin beams up and upstream through the flow,
-  // and the head of water read by the pressure port
-  const up = new THREE.Vector3(n.x, n.y, 0).normalize();
-  const beams = {
-    1: beamPair(THREE, group, [-10, 10].map((z) => w(wc.x + n.x * 3, wc.y + n.y * 3, z)), new THREE.Vector3(-0.82, 0.57, 0).lerp(up, 0.25).normalize(), 5.2, 3.5, SONIC),
-    2: ripple(THREE, group, w(10, -2, 0), SONIC),
-  };
+  const anchors = { 1: anchor(w(24, 27, 0)), 2: anchor(w(EVO.port.x, -4, 0)), 3: anchor(w(8, 12, 0)), 4: anchor(w(180, 9, -43)), 5: anchor(w(EVO.elbowX, 26, -12)) };
+  // what it sends out, and the head of water its port reads
+  const B = windowBeams(THREE, 95); cad.add(B.group); B.group.userData = { w: 0, update: (k, t) => B.set(t, k) };
+  const beams = { 1: B.group, 2: ripple(THREE, group, w(EVO.port.x, 1, 0), SONIC) };
   beams[2].scale.set(0.65, -0.65, 0.65);   // the rings rise: it reads the water above it
 
-  // Frame on the sensor alone, so the trailing cable doesn't shrink it
-  const box = new THREE.Box3();
-  for (const m of Object.values(parts)) box.union(m.geometry.boundingBox);
-  box.max.x = rearX + 26;
-  box.min.multiplyScalar(S); box.max.multiplyScalar(S);
-  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  // frame on the sensor alone, so the trailing cable doesn't shrink it
+  const centre = w(129, 17, 0), radius = 137 * S;
   return {
-    group, solids, anchors, beams, centre: sphere.center, radius: sphere.radius,
-    offset: 0, floor: sphere.radius * 0.3,
-    views: { 0: [0.36, 2.5], 1: [0.24, 1.9], 2: [-0.75, 1.95], 3: [0.14, 2.95], 4: [0.4, 3.35], 5: [0.42, -1.95] },   // as [pitch, yaw]: it sits on the invert, so a positive pitch looks down on it
+    group, solids: evo.solids, anchors, beams, centre, radius,
+    offset: 0, floor: radius * 0.3,
+    views: { 0: [0.36, 2.5], 1: [0.24, 1.9], 2: [-0.75, 1.95], 3: [0.14, 2.2], 4: [0.4, 3.35], 5: [0.42, -1.95] },   // as [pitch, yaw]: it sits on the invert, so a positive pitch looks down on it
     hint: ["Tap a part to look closer.", "Pick a part to look closer."],
     label: "3D model of EVO AV. Drag, or use the arrow keys, to turn it. Right-drag or shift-drag to move it, double-click to reset. Pick a part in the list to turn the model to it.",
   };
