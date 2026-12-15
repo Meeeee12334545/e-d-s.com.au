@@ -22,7 +22,12 @@ const hasGL = (() => {
   try { const c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch { return false; }
 })();
 
-if (fig && stage && hasGL && !navigator.connection?.saveData) {
+// ef3d.js imports this file for its model. The page's import map gives that the
+// same address as the script tag; a browser without import maps would run the
+// file twice, so only the first copy takes the figure (two would draw two
+// viewers and nest the key's buttons in buttons).
+if (fig && stage && !fig.dataset.viewer && hasGL && !navigator.connection?.saveData) {
+  fig.dataset.viewer = "on";
   const io = new IntersectionObserver((entries) => {
     if (!entries.some((e) => e.isIntersecting)) return;
     io.disconnect();

@@ -1,5 +1,6 @@
-// "Installed and commissioned from the surface." One manhole, cut away, put
-// together in four steps, all from the road: the cover comes off and E-Flow 3
+// "Installed and commissioned from the surface." A street worksite: road,
+// kerb and verge over one manhole, cut away and coned off, and put together in
+// four steps, all from the road: the cover comes off and E-Flow 3
 // goes down on an install pole and is seated on its bracket at the crown; its
 // cable is clipped up the shaft; the logger is lowered and hung near the top
 // and reports over 4G; the cover goes back on and a tablet at the roadside
@@ -22,10 +23,12 @@ export default async function install(K, fig) {
   const scene = new THREE.Scene();
   const sx = 0.45, G = 1.8;
   // the sensor goes in a short reach from the manhole, as it would from the opening
-  const S = K.sewer({ L: 1.2, sx, G, D: 1.15, joint: -0.8, level: 0.2, sensorX: sx - 0.525 - 0.16 });
+  const S = K.sewer({ ground: "street", kerb: 0.86, L: 1.3, sx, G, D: 1.66, joint: -0.82, level: 0.2, rings: 1, deep: -0.6, bottom: -0.78, sensorX: sx - 0.525 - 0.16 });
   scene.add(S.group);
-  K.light(scene, { at: [-2.4, 6.4, 4.6], span: 2.6, target: [0, 0.5, -0.5], key: 2.7 });
-  K.floorShadow(scene, 2.4, 1.15, S.bottom, 0, -0.575);
+  K.light(scene, { at: [-2.4, 6.4, 4.6], span: 2.6, target: [0, 0.5, -0.5], key: 3.1, hemi: 0.95, fill: 0.6 });
+  K.floorShadow(scene, 2.6, 1.7, S.bottom, 0, -0.8);
+  // the edge line along the road, worn
+  const line = new THREE.Mesh(new THREE.PlaneGeometry(2.58, 0.09), M.paint); line.rotation.x = -Math.PI / 2; line.position.set(0, G + 0.0012, -0.72); line.receiveShadow = true; scene.add(line);
   S.show(0, 0);
   const Ri = S.Ri, ex = S.sensorX;
   S.group.updateMatrixWorld(true);
@@ -35,16 +38,10 @@ export default async function install(K, fig) {
   // bolts, is already fitted at the crown: E-Flow 3 slides into it. The kit's
   // own cable and clips come off: this scene runs its own.
   const carriage = new THREE.Group(); S.group.add(carriage);
-  const kids = [...S.group.children];
   carriage.attach(S.sensor.group);
   const coverRig = new THREE.Group(); coverRig.position.set(sx, G, 0); S.group.add(coverRig);
-  for (const o of kids) {
-    const isLid = o.isGroup && o.userData.edges?.some((e) => e?.geometry.parameters.points?.some((p) => Math.abs(p.x - 0.332) < 1e-6));
-    const isTop = o.isMesh && o.geometry.type === "CircleGeometry" && Math.abs((o.geometry.parameters.radius || 0) - 0.332) < 1e-6;
-    if (isLid || isTop) coverRig.attach(o);
-  }
-  S.cable.visible = false;
-  for (const o of kids) if (o.isMesh && o.geometry.type === "TubeGeometry" && o.geometry.parameters.radius === 0.0035) o.visible = false;
+  S.parts.cover.forEach((o) => coverRig.attach(o));
+  S.cable.visible = false; S.parts.clips.forEach((o) => { o.visible = false; });
 
   /* the install pole: a cranked stainless foot that reaches under the pipe
      mouth, a knuckle, and a long anodised shaft up through the opening */
@@ -129,7 +126,7 @@ export default async function install(K, fig) {
   signal.position.set(sx - 0.03, G + 0.06, -0.12);
 
   /* the cover: lifted, slid along the road beside the opening, and back */
-  const coverAside = V(-0.82, 0.034, 0);
+  const coverAside = V(-0.8, 0.034, 0);
   const coverAt = (off) => { const p = V(0, 0, 0).lerp(coverAside, smooth(off)); p.y = coverAside.y * smooth(Math.min(1, off * 3)) + Math.sin(Math.PI * off) * 0.05; return p; };
 
   /* traffic cones round the open manhole */
@@ -146,7 +143,7 @@ export default async function install(K, fig) {
     S.group.add(g);
     return g;
   };
-  cone(sx - 0.62, -0.88); cone(sx + 0.5, -0.92);
+  cone(sx - 0.66, -0.56); cone(sx + 0.56, -0.6); cone(-1.02, -0.5);
 
   /* the tablet at the roadside, on its kickstand: EMS-Flow, light, with a
      live trace */
@@ -160,7 +157,7 @@ export default async function install(K, fig) {
   const scr = document.createElement("canvas"); scr.width = 768; scr.height = 512;
   const sctx = scr.getContext("2d");
   const scrTex = new THREE.CanvasTexture(scr); scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.anisotropy = 8;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.024, TH - 0.024), new THREE.MeshBasicMaterial({ map: scrTex, toneMapped: false }));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.024, TH - 0.024), new THREE.MeshBasicMaterial({ map: scrTex, color: new THREE.Color(1.5, 1.5, 1.5) }));
   screen.position.z = 0.0035; face.add(screen);
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.012, TH - 0.012), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.08, clearcoat: 1 }));
   glass.position.z = 0.0045; face.add(glass);

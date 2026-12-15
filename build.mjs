@@ -61,6 +61,12 @@ const asset = (r, file) => {
   if (!versions.has(file)) versions.set(file, createHash("sha1").update(readFileSync(path.join(ROOT, "src", file))).digest("hex").slice(0, 8));
   return `${r}assets/${file}?v=${versions.get(file)}`;
 };
+// The 3D scenes import one another by plain name (ef3d.js), which would miss
+// the hash: a browser could run yesterday's copy beside today's, or the same
+// file twice. An import map sends each plain name to its hashed address. It
+// has to come before the page's first module script.
+const SCENE_FILES = readdirSync(path.join(ROOT, "src/js")).filter((f) => /^(ef3d|eflow-3d).*\.js$/.test(f));
+const sceneMap = (r) => `<script type="importmap">${JSON.stringify({ imports: Object.fromEntries(SCENE_FILES.map((f) => [`${r || "./"}assets/js/${f}`, asset(r || "./", `js/${f}`)])) })}</script>\n`;
 
 const slugify = (s) => String(s).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const typeOf = (id) => C.productTypes.find((t) => t.id === id);
@@ -657,7 +663,7 @@ ${searchDialog()}${["contact", "enquire"].includes(current) ? "" : askPanel(r)}$
 <script src="${asset(r, "js/search.js")}" defer></script>
 <script src="${asset(r, "js/quote.js")}" defer></script>
 <script src="${asset(r, "js/enquiry.js")}" defer></script>
-${scripts.map((s) => s.startsWith("module:") ? `<script type="module" src="${asset(r, `js/${s.slice(7)}`)}"></script>` : `<script src="${asset(r, `js/${s}`)}" defer></script>`).join("\n")}${tracker(r, file)}
+${scripts.includes("module:ef3d.js") ? sceneMap(r) : ""}${scripts.map((s) => s.startsWith("module:") ? `<script type="module" src="${asset(r, `js/${s.slice(7)}`)}"></script>` : `<script src="${asset(r, `js/${s}`)}" defer></script>`).join("\n")}${tracker(r, file)}
 </body>
 </html>
 `.replaceAll("@root/", r)
@@ -2726,7 +2732,7 @@ function eflowDemo(light = false) {
 <div class="demo ef-demo${light ? " ef-light" : ""}" data-ef3d="demo" data-reveal>
   <div class="panel">
     <div class="panel-head"><div class="panel-title">${icon("waves", false)} Drag the water level</div><button class="btn btn-ghost btn-sm" type="button" id="ef-play" aria-pressed="false">${icon("cloud-rain", false)} <span id="ef-play-l">Play a storm</span></button></div>
-    <div class="ef-stage"><div class="ef3d-stage" role="img" aria-label="The same sewer in 3D: E-Flow 3 at the top of the pipe upstream of the manhole, with its beams, the water and the logger. Drag to turn it."></div>${back}<svg id="ef-svg" class="${light ? "ef-lit" : "ef-dark"}" viewBox="0 0 ${DEMO.w} ${DEMO.h}" data-pair="radar" role="img" aria-label="A sewer pipe and manhole in section, with E-Flow 3 at the top of the pipe and a logger near the top of the manhole. Arrows in the water show the velocity through the depth. The water level can be raised from low flow to a full surcharge up the manhole."><defs>${defs}</defs>${inner}</svg></div>
+    <div class="ef-stage"><div class="ef3d-stage" role="img" aria-label="The storm on a test rig in 3D: concrete pipe and manhole rings standing on timbers, cut away, with E-Flow 3 at the top of the pipe, its beams, the water and the logger. Drag to turn it."></div>${back}<svg id="ef-svg" class="${light ? "ef-lit" : "ef-dark"}" viewBox="0 0 ${DEMO.w} ${DEMO.h}" data-pair="radar" role="img" aria-label="A sewer pipe and manhole in section, with E-Flow 3 at the top of the pipe and a logger near the top of the manhole. Arrows in the water show the velocity through the depth. The water level can be raised from low flow to a full surcharge up the manhole."><defs>${defs}</defs>${inner}</svg></div>
     <label class="range"><span>Water level <output><span id="ef-level">0.20</span> m</output></span><input id="ef-range" type="range" min="0.05" max="2.6" step="0.01" value="0.2"></label>
     <div class="ef-trace">
       <p class="ef-trace-h"><b>The record</b><span><i class="r"></i>Radar <i class="u"></i>Ultrasonic and pressure</span></p>
