@@ -15,7 +15,7 @@ import * as K from "./scene.mjs";
 import { christmasBush, christmasMark, christmasBud } from "./christmas.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const DIST = path.join(ROOT, "dist");
+const DIST = process.env.DIST ? path.resolve(process.env.DIST) : path.join(ROOT, "dist");   // DIST=... builds elsewhere, for side-by-side previews
 const { site } = C;
 
 /* ------------------------------------------------------------------ */
@@ -599,7 +599,7 @@ function shareImage(file, html) {
   return { ...OG_CARD, alt: esc(OG_CARD.alt) };
 }
 
-function layout({ file, title, description, current, menuTab, body, scripts = [], service, app, product, preload = [], unlisted = false }) {
+function layout({ file, title, description, current, menuTab, body, scripts = [], styles = [], service, app, product, preload = [], unlisted = false }) {
   const depth = file.split("/").length - 1;
   // The not-found page can be served at any depth, so it links from the root.
   const r = file === "404.html" ? "/" : "../".repeat(depth);
@@ -642,7 +642,7 @@ function layout({ file, title, description, current, menuTab, body, scripts = []
 <link rel="apple-touch-icon" href="${r}assets/img/apple-touch-icon.png">
 <link rel="preload" href="${r}assets/fonts/saira-semiexpanded-latin.woff2" as="font" type="font/woff2" crossorigin>${preload.map((src) => `\n<link rel="preload" href="${src}" as="image" fetchpriority="high">`).join("")}
 <script>document.documentElement.classList.add("js");${file === "index.html" ? christmasCheck : ""}setTimeout(function(){if(!window.EDS_READY)document.documentElement.classList.remove("js")},4000)</script>
-<link rel="stylesheet" href="${asset(r, "css/site.css")}">
+<link rel="stylesheet" href="${asset(r, "css/site.css")}">${styles.map((f) => `\n<link rel="stylesheet" href="${asset(r, `css/${f}`)}">`).join("")}
 ${jsonLd(file, crumbs, { description, service, image, app, product })}
 </head>
 <body id="top">
@@ -2537,26 +2537,58 @@ const anatomyFigure = (a, src) => `
   <div class="anat-key">${a.pairs.map(([pair, label, items]) => `<div class="anat-pair ${pair}"><p>${esc(label)}</p><ol>${items.map(([n, t, d]) => `<li><span class="anat-n" aria-hidden="true">${n}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></li>`).join("")}</ol></div>`).join("")}</div>
   <figcaption>${esc(a.caption)}</figcaption>
 </figure>`;
+/* ---- E-Flow 3 in 3D ---- */
+// A drawing that the page shows as a 3D scene (ef3d.js, and the scene's own
+// ef3d-<scene>.js): the scene's layout, with the drawing kept beside it for
+// visitors without script or WebGL (ef3d.css). `three` in the drawing's
+// entry in content.mjs carries the words the scene needs.
+const EF3D_HINT = `<p class="ef3d-hint" aria-hidden="true"><span class="fine">Drag to turn the view. Double-click to reset it.</span><span class="touch">Swipe sideways to turn the view.</span></p>`;
+const EF3D = {
+  eflowModes: (t) => `<div class="ef3d-pair">${t.panels.map(([title, sub, items], i) => `<div class="ef3d-view"><div class="ef3d-vhead${i ? " us" : ""}"><b>${esc(title)}</b><span>${esc(sub)}</span></div><div class="ef3d-stage" data-view="${i ? "surcharge" : "normal"}" role="img" aria-label="${esc(t.three.alts[i])}"></div><ol class="ef3d-key">${items.map(([n, pair, line]) => `<li><span class="n ${pair}" aria-hidden="true">${n}</span><span>${esc(line)}</span></li>`).join("")}</ol></div>`).join("")}</div>${EF3D_HINT}`,
+  eflowObvert: (t) => `<div class="ef3d-pair">${t.panels.map(([title, sub], i) => `<div class="ef3d-view"><div class="ef3d-vhead${i ? "" : " inv"}"><b>${esc(title)}</b><span>${esc(sub)}</span></div><div class="ef3d-stage" data-view="${i ? "obvert" : "invert"}" role="img" aria-label="${esc(t.three.alts[i])}"></div></div>`).join("")}</div>
+  <div class="ef3d-bar"><div class="ef3d-seg" role="group" aria-label="${esc(t.three.control)}">${t.three.states.map((st, i) => `<button type="button" aria-pressed="${i ? "false" : "true"}">${esc(st)}</button>`).join("")}</div><p class="sr-only ef3d-live" aria-live="polite"></p></div>${EF3D_HINT}`,
+  // E-Flow 3 on a length of pipe crown, its housing turned to clear glass on demand; the six build points as a key that turns the view to each
+  eflowXray: (t) => `<div class="ef3d-stage" role="img" aria-label="${esc(t.three.alt)}"></div>
+  <div class="ef3d-bar"><div class="ef3d-seg" role="group" aria-label="${esc(t.three.control)}">${t.three.modes.map(([k, label], i) => `<button type="button" data-xray="${k}" aria-pressed="${i ? "false" : "true"}">${esc(label)}</button>`).join("")}</div>${EF3D_HINT}</div>
+  <ol class="ef3d-key ef3d-xkey">${t.items.map(([b, d], i) => `<li><button type="button" class="ef3d-pick" data-n="${i + 1}" aria-pressed="false"><span class="n body" aria-hidden="true">${i + 1}</span><span><b>${esc(b)}</b> ${esc(d)}</span></button></li>`).join("")}</ol>`,
+  eflowInstall: (t) => `<div class="ef3d-inst"><div class="ef3d-stage" role="img" aria-label="${esc(t.three.alt)}"></div><ol class="ef3d-steps" aria-label="${esc(t.three.stepsLabel)}">${t.steps.map(([h, d], i) => `<li><button type="button" data-step="${i}" aria-pressed="${i ? "false" : "true"}"><span class="n" aria-hidden="true">${i + 1}</span><span class="t"><b>${esc(h)}</b><small>${esc(d)}</small></span><i class="bar" aria-hidden="true"></i></button></li>`).join("")}</ol></div>${EF3D_HINT}`,
+  eflowProfile: (t) => `<div class="ef3d-stage" role="img" aria-label="${esc(t.three.alt)}"></div>${EF3D_HINT}
+  <div class="ef3d-bar ef3d-acc-bar"><label class="ef3d-range"><span>${esc(t.three.control)}</span><input type="range" min="0.08" max="0.42" step="0.01" value="0.22" aria-valuetext="0.22 metres"><output>0.22 m</output></label><p class="ef3d-ramp" aria-hidden="true"><span>${esc(t.three.key[0])}</span><i></i><span>${esc(t.three.key[1])}</span></p></div>
+  <div class="ef3d-sum">${t.sum.map(([sym, name, line], i) => `${i ? `<span class="op" aria-hidden="true">${i === 1 ? "×" : "="}</span>` : ""}<div class="ef3d-sum-t${i === 2 ? " q" : ""}"><i aria-hidden="true">${esc(sym)}</i><b>${esc(name)}</b><output data-k="${["v", "a", "q"][i]}" data-unit="${esc(t.three.units[["v", "a", "q"][i]])}"></output><small>${esc(line)}</small></div>`).join("")}</div>
+  <p class="ef3d-note">${esc(t.three.note)}</p>`,
+};
+  // eflowProfile (accuracy), eflowObvert (upkeep), eflowInstall (install) and eflowXray (xray) go here
+const EF3D_SCENE = { eflowModes: "modes", eflowProfile: "accuracy", eflowObvert: "upkeep", eflowInstall: "install", eflowXray: "xray" };
+const illustration = (id) => {
+  const t = C.diagrams[id];
+  if (!EF3D[id] || !t.three) return diagram(id, t);
+  return `
+<figure class="ef3d ef3d-${EF3D_SCENE[id]}" data-ef3d="${EF3D_SCENE[id]}" data-tags="${esc(JSON.stringify(t.three.tags || {}))}" data-reveal>
+  ${EF3D[id](t)}
+  <div class="ef3d-static">${diagram(id, t)}</div>
+  <figcaption>${esc(t.three.caption || t.caption)}</figcaption>
+</figure>`;
+};
 // An illustration across the page under its heading (`modes`).
-const diagramBand = (b) => `${bandHead(b)}${diagram(b.diagram, C.diagrams[b.diagram])}`;
+const diagramBand = (b) => `${bandHead(b)}${illustration(b.diagram)}`;
 // Why it beats the alternatives (`why`): the storm drawn three ways, then
 // what each kind of meter can and cannot do.
 const MARK = { yes: ["check", "Yes"], no: ["x", "No"] };
-const whyBand = (w) => `${bandHead(w)}${diagram(w.diagram, C.diagrams[w.diagram])}
+const whyBand = (w) => `${bandHead(w)}${illustration(w.diagram)}
   <div class="ef-matrix-wrap" data-reveal><table class="ef-matrix"><thead><tr><th scope="col"><span class="sr-only">What it does</span></th>${w.columns.map((c, i) => `<th scope="col"${i === w.columns.length - 1 ? ' class="us"' : ""}>${esc(c)}</th>`).join("")}</tr></thead>
   <tbody>${w.rows.map(([what, ...cells]) => `<tr><th scope="row">${esc(what)}</th>${cells.map((c, i) => {
     const [ic, word] = MARK[c] || ["minus", c];
     return `<td class="${MARK[c] ? c : "part"}${i === cells.length - 1 ? " us" : ""}">${icon(ic, false)}<span${MARK[c] ? ' class="sr-only"' : ""}>${esc(word)}</span></td>`;
   }).join("")}</tr>`).join("")}</tbody></table></div>`;
 // Accuracy (`accuracy`): how velocity and depth become flow, then the figures.
-const accuracyBand = (a) => `${bandHead(a)}${diagram(a.diagram, C.diagrams[a.diagram])}
+const accuracyBand = (a) => `${bandHead(a)}${illustration(a.diagram)}
   <div class="ef-acc"><h3 data-reveal>${esc(a.heading2)}</h3><ul class="ef-stats">${a.stats.map(([v, l, d], n) => `<li data-reveal style="--i:${n}"><b>${esc(v)}</b><span>${esc(l)}</span><small>${esc(d)}</small></li>`).join("")}</ul></div>`;
 // Upkeep (`upkeep`): the drawing, then what it saves.
-const upkeepBand = (u) => `${bandHead(u)}${diagram(u.diagram, C.diagrams[u.diagram])}
+const upkeepBand = (u) => `${bandHead(u)}${illustration(u.diagram)}
   <ul class="deliv n${u.items.length} ef-upkeep">${u.items.map(([t, d], n) => `<li data-reveal style="--i:${n}"><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ul>`;
 // What the sewer throws at it, in EDS's own photographs, then how E-Flow 3
 // is built for it, seen through its housing (`tough`).
-const toughBand = (t) => `<div class="split-band ef-tough"><div class="band-head"><h2 class="h-lg" data-reveal>${esc(t.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(t.lede)}</p><ul class="ef-hazards" data-reveal style="--i:2" aria-label="What it faces">${t.hazards.map((h) => `<li>${esc(h)}</li>`).join("")}</ul></div>${figureRow(t.photos)}</div>${diagram(t.diagram, C.diagrams[t.diagram])}`;
+const toughBand = (t) => `<div class="split-band ef-tough"><div class="band-head"><h2 class="h-lg" data-reveal>${esc(t.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(t.lede)}</p><ul class="ef-hazards" data-reveal style="--i:2" aria-label="What it faces">${t.hazards.map((h) => `<li>${esc(h)}</li>`).join("")}</ul></div>${figureRow(t.photos)}</div>${illustration(t.diagram)}`;
 // The system around the sensor (`system`): the sensor, the logger, the
 // platform and the people, joined by what carries the data, on the same
 // instrument screen as the drawings. Product shots and a FlowSense screen.
@@ -2592,13 +2624,23 @@ function eflowHero(pg) {
 </figure>`;
 }
 
+// The same idea in 3D (ef3d-hero.js): the sewer cut away on the light hero,
+// through a looped storm. The product photograph holds the place until the
+// scene is ready, and stays wherever WebGL is missing.
+const eflowHero3d = (pg) => `
+<figure class="hero-product ef3d-hero" data-ef3d="hero" data-reveal="scale" style="--i:2">
+  <div class="ef3d-stage" role="img" aria-label="${esc(pg.hero.alt || pg.name)}"><img class="ef3d-poster" src="${pg.image}" alt="" width="963" height="471" fetchpriority="high"></div>
+  <p class="ef3d-state" aria-hidden="true"><span class="n"><i></i>${esc(pg.hero.normal)}</span><span class="s"><i></i>${esc(pg.hero.surcharge)}</span></p>
+  <figcaption>${esc(pg.hero.caption)}</figcaption>
+</figure>`;
+
 // The changeover demo: a sewer and manhole in section with E-Flow 3 at the
 // obvert, drawn with the kit in diagrams.mjs on the deep teal. The water
 // level is dragged (or a storm played), and the water, beams, velocity
 // profile, sensor states, readings and record follow (widgets.js, which
 // shares this geometry: sensor at the crown from x 310).
 const DEMO = { w: 560, h: 312, ground: 40, crown: 176, inv: 296, wall: 10, shaft: [400, 456] };
-function eflowDemo() {
+function eflowDemo(light = false) {
   const p = "efd";
   const ef = efSensor(p, 310, DEMO.crown, 1, { cable: "C404 185 412.5 182 412.5 74" });
   const [ux, uy, udx, udy] = ef.us;
@@ -2623,10 +2665,10 @@ function eflowDemo() {
     ${K.tag(470, 96, "Logger")}${K.tag(178, 236, "E-Flow 3 at the obvert", { a: "end" })}<path class="sc-lead" d="M182 232L318 181"/><circle class="sc-lead-dot" cx="318" cy="181" r="1.9"/>
     <text class="ef-flow-l" x="494" y="287">Flow</text><path class="dg-arrow w" d="M526 283h20m-5-3.6 5 3.6-5 3.6"/>`;
   return `
-<div class="demo ef-demo" data-reveal>
+<div class="demo ef-demo${light ? " ef-light" : ""}" data-ef3d="demo" data-reveal>
   <div class="panel">
     <div class="panel-head"><div class="panel-title">${icon("waves", false)} Drag the water level</div><button class="btn btn-ghost btn-sm" type="button" id="ef-play" aria-pressed="false">${icon("cloud-rain", false)} <span id="ef-play-l">Play a storm</span></button></div>
-    <div class="ef-stage">${back}<svg id="ef-svg" class="ef-dark" viewBox="0 0 ${DEMO.w} ${DEMO.h}" data-pair="radar" role="img" aria-label="A sewer pipe and manhole in section, with E-Flow 3 at the top of the pipe and a logger near the top of the manhole. Arrows in the water show the velocity through the depth. The water level can be raised from low flow to a full surcharge up the manhole."><defs>${defs}</defs>${inner}</svg></div>
+    <div class="ef-stage"><div class="ef3d-stage" role="img" aria-label="The same sewer in 3D: E-Flow 3 at the top of the pipe upstream of the manhole, with its beams, the water and the logger. Drag to turn it."></div>${back}<svg id="ef-svg" class="ef-dark" viewBox="0 0 ${DEMO.w} ${DEMO.h}" data-pair="radar" role="img" aria-label="A sewer pipe and manhole in section, with E-Flow 3 at the top of the pipe and a logger near the top of the manhole. Arrows in the water show the velocity through the depth. The water level can be raised from low flow to a full surcharge up the manhole."><defs>${defs}</defs>${inner}</svg></div>
     <label class="range"><span>Water level <output><span id="ef-level">0.20</span> m</output></span><input id="ef-range" type="range" min="0.05" max="2.6" step="0.01" value="0.2"></label>
     <div class="ef-trace">
       <p class="ef-trace-h"><b>The record</b><span><i class="r"></i>Radar <i class="u"></i>Ultrasonic and pressure</span></p>
@@ -2689,15 +2731,17 @@ for (const pg of C.productPages) {
     pg.modes && ["how-it-measures", pg.modes.nav, diagramBand(pg.modes)],
     pg.streamline && ["stays-clear", pg.streamline.nav, shotsBand(pg.streamline)],
     pg.measure && ["how-it-measures", pg.measure.nav, shotsBand(pg.measure)],
-    pg.demo && ["changeover", pg.demo.nav, `<div class="section-head"><h2 class="h-lg" data-reveal>${esc(pg.demo.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(pg.demo.lede)}</p></div>${eflowDemo()}`, "dark"],
-    pg.why && ["why-e-flow-3", pg.why.nav, whyBand(pg.why)],
+    pg.demo && ["changeover", pg.demo.nav, `<div class="section-head"><h2 class="h-lg" data-reveal>${esc(pg.demo.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(pg.demo.lede)}</p></div>${eflowDemo(pg.three)}`, pg.three ? "" : "dark"],   // with the 3D sewer the demo sits on a light band, like the rest of the page
+    // with the 3D scenes the page is light throughout: the chart and the system
+    // diagram drop the dark instrument screen (ef3d.css dresses them)
+    pg.why && ["why-e-flow-3", pg.why.nav, pg.three ? whyBand(pg.why).replace(" dg-screen ef-dark", " ef-lit") : whyBand(pg.why)],
     pg.accuracy && ["accuracy", pg.accuracy.nav, accuracyBand(pg.accuracy)],
     pg.upkeep && ["maintenance", pg.upkeep.nav, upkeepBand(pg.upkeep)],
     pg.install && ["installation", pg.install.nav, diagramBand(pg.install)],
     pg.tough && ["built-for-the-sewer", pg.tough.nav, toughBand(pg.tough)],
     pg.terminals && ["connections", "", terminalBand(pg.terminals)],
     pg.applications && ["applications", pg.applications.nav || "", applicationsBand(pg.applications)],
-    pg.system && ["system", pg.system.nav, systemBand(pg.system)],
+    pg.system && ["system", pg.system.nav, pg.three ? systemBand(pg.system).replace(" dg-screen ef-dark", " ef-lit") : systemBand(pg.system)],
     pg.fitting && ["installation", pg.fitting.nav, shotsBand(pg.fitting)],
     pg.wiring && ["wiring", pg.wiring.nav, shotsBand(pg.wiring)],
     pg.faq && ["questions", pg.faq.nav, questionsBand(pg.faq), "", "band-split"],
@@ -2720,9 +2764,10 @@ for (const pg of C.productPages) {
     // EDS made what it says it built, and what it holds a patent on (Sensor Fort, which is EDS's design but not shown as "Designed and built by EDS").
     product: { name: pg.name, brand: b.name, made: !!(pg.built || pg.patent), category: pg.tag, image: pg.image, datasheet: datasheet?.href },
     current: "products",
-    scripts: [...(pg.demo ? ["widgets.js"] : pg.problem?.answer.figure ? ["sensor-fort.js"] : []), ...(pg.anatomy?.model ? ["module:eflow-3d.js"] : [])],
+    scripts: [...(pg.demo ? ["widgets.js"] : pg.problem?.answer.figure ? ["sensor-fort.js"] : []), ...(pg.anatomy?.model ? ["module:eflow-3d.js"] : []), ...(pg.three ? ["module:ef3d.js"] : [])],
+    styles: pg.three ? ["ef3d.css"] : [],
     body: (r) => `
-${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products/${b.slug}.html`], [pg.name]], iconName: pg.icon, eyebrow: pg.tag, title: pg.name, lede: pg.lede, patent: pg.patent, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${listed ? quoteBtn(quoteItem(listed), "btn-lg") : ""}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`, visual: pg.hero ? eflowHero(pg) : heroProduct(pg.image, pg.name, pg.heroCaption || (pg.built ? b.tag : ""), pg.heroShape || (pg.heroCaption ? "wide" : "")) })}
+${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products/${b.slug}.html`], [pg.name]], iconName: pg.icon, eyebrow: pg.tag, title: pg.name, lede: pg.lede, patent: pg.patent, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${listed ? quoteBtn(quoteItem(listed), "btn-lg") : ""}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`, visual: pg.hero ? (pg.three ? eflowHero3d(pg) : eflowHero(pg)) : heroProduct(pg.image, pg.name, pg.heroCaption || (pg.built ? b.tag : ""), pg.heroShape || (pg.heroCaption ? "wide" : "")) })}
 <div class="secbar-scope">${bar(r)}${pg.anatomy?.model ? `
 <section class="section anat-band" id="model"><div class="wrap">${anatomyFigure(pg.anatomy, pg.image)}</div></section>` : ""}
 <section class="section hl-band"><div class="wrap">

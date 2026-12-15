@@ -244,6 +244,8 @@
         state.querySelector("b").textContent = pair === "radar" ? "Dual radar, non-contact" : "Ultrasonic and pressure";
         live.textContent = pair === "radar" ? "Free surface back: dual radar is primary again." : "No free surface: ultrasonic and pressure have taken over.";
       }
+      // the 3D sewer over this drawing (ef3d-demo.js) follows the same level
+      ef.dispatchEvent(new CustomEvent("ef-level", { detail: { h, pair, wet: h >= WET } }));
       state.querySelector("small").textContent = pair === "radar"
         ? h >= WET ? "Free surface present. Ultrasonic and pressure cross-check in the background." : "Free surface below the sensor. Pressure cross-checks in the background."
         : full ? `Surcharged ${(h - D).toFixed(2)} m above the obvert. Radar stands by.` : "Water up to the sensor, no free surface. Radar stands by.";
