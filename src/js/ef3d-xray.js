@@ -45,11 +45,11 @@ export default async function xray(K, fig) {
   }
 
   /* E-Flow 3 */
-  const S = K.sensor();
+  const S = K.sensor(K.SENSOR_TRUE);
   const g = S.group;
   g.position.set(0, Ri - 0.012, 0);
   scene.add(g);
-  const SC = K.SENSOR_SCALE;
+  const SC = K.SENSOR_TRUE;
   const W = (x, y, z = 0) => V(x * SC, Ri - 0.012 + y * SC, z * SC);   // a point on the model, in the scene
 
   // Sort the copy's parts: the shell turns to glass; the metal parts, the

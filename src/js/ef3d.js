@@ -86,6 +86,44 @@ async function makeCore() {
   proto.group.traverse((o) => { if (o.isMesh && o.geometry?.type === "TubeGeometry" && o.material?.alphaMap) drop.push(o); });
   drop.forEach((o) => o.parent?.remove(o));
   const anchorIdx = Object.fromEntries(Object.entries(proto.anchors).map(([n, a]) => [n, proto.group.children.indexOf(a)]));
+  // Lit like the model band wherever it hangs: under the crown the ground's
+  // shadow leaves only dim fill light, so the copy's own materials (the model
+  // band keeps its own) take the studio's reflections at full strength. That
+  // is the light a product shot is taken in, and it shows the housing's
+  // shape, its label and its windows inside a dark pipe.
+  const lit = new Map();
+  proto.group.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const one = (m) => {
+      if (!m.isMeshStandardMaterial) return m;
+      if (!lit.has(m)) {
+        const before = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
+        const c = m.clone();
+        c.envMap = env; c.envMapIntensity = (m.envMapIntensity ?? 1) * 1.6;
+        // the moulded charcoal of the photographs, not the near black that a
+        // dim pipe makes of the model band's studio colours (gloss parts kept)
+        const dark = !!c.color && c.metalness < 0.5 && c.color.getHSL({}).l < 0.2;
+        if (dark && c.roughness > 0.3) c.color.multiplyScalar(2.1);
+        const kk = (dark ? 4.0 : 0.6).toFixed(2);   // the label and steel are bright already: they only take a little
+        // a softbox beside the camera and a faint rim, on the sensor alone
+        c.onBeforeCompile = (sh, r) => {
+          before.call(m, sh, r);
+          sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", `{
+            vec3 vd = normalize(vViewPosition), kd = normalize(vec3(-0.45, 0.55, 0.7));
+            float nl = max(dot(normal, kd), 0.0), wrap = max((dot(normal, kd) + 0.35) / 1.35, 0.0);
+            float sp = pow(max(dot(normal, normalize(kd + vd)), 0.0), 36.0);
+            float rim = pow(1.0 - max(dot(normal, vd), 0.0), 3.0);
+            outgoingLight += diffuseColor.rgb * (0.55 * nl + 0.35 * wrap) * ${kk} + vec3(0.11 * sp + 0.05 * rim);
+          }
+          #include <opaque_fragment>`);
+        };
+        c.customProgramCacheKey = () => key() + "|ef3d-key" + kk;
+        lit.set(m, c);
+      }
+      return lit.get(m);
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+  });
 
   const K = kit(THREE, renderer, env, proto.group, anchorIdx);
   K.sewerEnv = sewerEnv;
@@ -276,10 +314,14 @@ function kit(THREE, renderer, env, sensorProto, anchorIdx) {
   /* E-Flow 3 */
   // A copy of the model, in metres (it is 200 mm long), lid top at y 0, its
   // upstream end towards -x. anchors[n] are where the pins ride.
-  K.SENSOR_SCALE = 0.2 / 6.96;
-  K.sensor = () => {
+  // In the pipe scenes it is drawn a touch larger than life (as the install
+  // scene's tablet is), so it reads beside a metre-wide pipe; the x-ray close
+  // up shows it at its true size.
+  K.SENSOR_TRUE = 0.2 / 6.96;
+  K.SENSOR_SCALE = K.SENSOR_TRUE * 1.3;
+  K.sensor = (scale = K.SENSOR_SCALE) => {
     const g = sensorProto.clone();
-    g.scale.setScalar(K.SENSOR_SCALE);
+    g.scale.setScalar(scale);
     const anchors = Object.fromEntries(Object.entries(anchorIdx).map(([n, i]) => [n, g.children[i]]));
     g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     return { group: g, anchors };
@@ -727,12 +769,13 @@ function sewer(K, o = {}) {
   S.group.position.set(ex, Ri - 0.012, 0);
   group.add(S.group);
   // a stainless band hugging the crown (an arc of a cylinder about x), and the plate the sensor bolts to
-  const sg = new THREE.CylinderGeometry(Ri - 0.002, Ri - 0.002, 0.26, 48, 1, true, Math.PI / 2 - 0.26, 0.52); sg.rotateZ(Math.PI / 2);
+  const k = K.SENSOR_SCALE / K.SENSOR_TRUE;   // the saddle sized to the sensor
+  const sg = new THREE.CylinderGeometry(Ri - 0.002, Ri - 0.002, 0.26 * k, 48, 1, true, Math.PI / 2 - 0.26, 0.52); sg.rotateZ(Math.PI / 2);
   const saddle = K.mesh(sg, new THREE.MeshStandardMaterial({ color: 0xc5cacd, metalness: 1, roughness: 0.3, side: THREE.DoubleSide }), group);
   saddle.position.x = ex;
-  K.mesh(new THREE.BoxGeometry(0.2, 0.01, 0.07), M.steel, group).position.set(ex, Ri - 0.008, 0);
+  K.mesh(new THREE.BoxGeometry(0.2 * k, 0.01, 0.07 * k), M.steel, group).position.set(ex, Ri - 0.008, 0);
   const bolt = new THREE.CylinderGeometry(0.008, 0.008, 0.012, 12);
-  for (const dx of [-0.11, 0.11]) for (const a of [-0.17, 0.17]) { const b = K.mesh(bolt, M.steel, group); b.position.set(ex + dx, (Ri - 0.006) * Math.cos(a), -(Ri - 0.006) * Math.sin(a)); b.rotation.x = a; }
+  for (const dx of [-0.11 * k, 0.11 * k]) for (const a of [-0.17 * k, 0.17 * k]) { const b = K.mesh(bolt, M.steel, group); b.position.set(ex + dx, (Ri - 0.006) * Math.cos(a), -(Ri - 0.006) * Math.sin(a)); b.rotation.x = a; }
   const toWorld = (local) => S.group.localToWorld(local.clone());
 
   /* the cable: from the gland along the crown, into the manhole and up the wall to the logger */
