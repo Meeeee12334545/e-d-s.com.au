@@ -61,6 +61,12 @@ const asset = (r, file) => {
   if (!versions.has(file)) versions.set(file, createHash("sha1").update(readFileSync(path.join(ROOT, "src", file))).digest("hex").slice(0, 8));
   return `${r}assets/${file}?v=${versions.get(file)}`;
 };
+// The 3D scenes import one another by plain name (ef3d.js), which would miss
+// the hash: a browser could run yesterday's copy beside today's, or the same
+// file twice. An import map sends each plain name to its hashed address. It
+// has to come before the page's first module script.
+const SCENE_FILES = readdirSync(path.join(ROOT, "src/js")).filter((f) => /^(ef3d|eflow-3d).*\.js$/.test(f));
+const sceneMap = (r) => `<script type="importmap">${JSON.stringify({ imports: Object.fromEntries(SCENE_FILES.map((f) => [`${r || "./"}assets/js/${f}`, asset(r || "./", `js/${f}`)])) })}</script>\n`;
 
 const slugify = (s) => String(s).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const typeOf = (id) => C.productTypes.find((t) => t.id === id);
@@ -657,7 +663,7 @@ ${searchDialog()}${["contact", "enquire"].includes(current) ? "" : askPanel(r)}$
 <script src="${asset(r, "js/search.js")}" defer></script>
 <script src="${asset(r, "js/quote.js")}" defer></script>
 <script src="${asset(r, "js/enquiry.js")}" defer></script>
-${scripts.map((s) => s.startsWith("module:") ? `<script type="module" src="${asset(r, `js/${s.slice(7)}`)}"></script>` : `<script src="${asset(r, `js/${s}`)}" defer></script>`).join("\n")}${tracker(r, file)}
+${scripts.includes("module:ef3d.js") ? sceneMap(r) : ""}${scripts.map((s) => s.startsWith("module:") ? `<script type="module" src="${asset(r, `js/${s.slice(7)}`)}"></script>` : `<script src="${asset(r, `js/${s}`)}" defer></script>`).join("\n")}${tracker(r, file)}
 </body>
 </html>
 `.replaceAll("@root/", r)
