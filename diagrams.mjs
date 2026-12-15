@@ -1094,14 +1094,15 @@ function obvertPanel(t) {
 
 /* ---- eflowProfile: from surface velocity and depth to flow ---- */
 // Left, a close look along the pipe: the radar reads the surface across its
-// footprint, and the velocity through the depth beneath it gives the mean.
+// footprint, and the velocity through the depth, drawn right beneath it, gives
+// the mean.
 // Right, the pipe in cross-section: depth and the pipe profile give the
 // wetted area, shaded by how fast the water moves (lighter is faster).
 function profileLong(t) {
   const L = t.labels, p = "epl", g = { ...LS, w: 560, h: 330, ground: 0, crown: 40, inv: 300, wall: 10 }, level = 152;
   const ef = efSensor(p, 376, g.crown, 1.55, { cable: "H560" });
   const bv = efBeam(p, "bv", ef.vel, 12, { toY: level }), bd = efBeam(p, "bd", ef.depth, 7, { toY: level, waves: 3 });
-  const pr = efProfile(238, level + 1, g.inv - 1, 124, { surface: true, step: 9, dip: true });
+  const pr = efProfile(bv.foot[0], level + 1, g.inv - 1, 124, { surface: true, step: 9, dip: true });
   const w = efWater(p, level, false, g);
   const [f0, f1x] = bv.foot, dim = 536;
   const body = `
