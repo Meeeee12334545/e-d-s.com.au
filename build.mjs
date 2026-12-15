@@ -2557,7 +2557,9 @@ const EF3D = {
   <div class="ef3d-sum">${t.sum.map(([sym, name, line], i) => `${i ? `<span class="op" aria-hidden="true">${i === 1 ? "×" : "="}</span>` : ""}<div class="ef3d-sum-t${i === 2 ? " q" : ""}"><i aria-hidden="true">${esc(sym)}</i><b>${esc(name)}</b><output data-k="${["v", "a", "q"][i]}" data-unit="${esc(t.three.units[["v", "a", "q"][i]])}"></output><small>${esc(line)}</small></div>`).join("")}</div>
   <p class="ef3d-note">${esc(t.three.note)}</p>`,
 };
-  // eflowProfile (accuracy), eflowObvert (upkeep), eflowInstall (install) and eflowXray (xray) go here
+// Each drawing's scene: ef3d-<scene>.js. The hero, the changeover demo and
+// the overview figure are 3D too, but are not drawings, so they name their
+// scene themselves (data-ef3d).
 const EF3D_SCENE = { eflowModes: "modes", eflowProfile: "accuracy", eflowObvert: "upkeep", eflowInstall: "install", eflowXray: "xray" };
 const illustration = (id) => {
   const t = C.diagrams[id];
@@ -2591,14 +2593,16 @@ const upkeepBand = (u) => `${bandHead(u)}${illustration(u.diagram)}
 const toughBand = (t) => `<div class="split-band ef-tough"><div class="band-head"><h2 class="h-lg" data-reveal>${esc(t.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(t.lede)}</p><ul class="ef-hazards" data-reveal style="--i:2" aria-label="What it faces">${t.hazards.map((h) => `<li>${esc(h)}</li>`).join("")}</ul></div>${figureRow(t.photos)}</div>${illustration(t.diagram)}`;
 // The system around the sensor (`system`): the sensor, the logger, the
 // platform and the people, joined by what carries the data, on the same
-// instrument screen as the drawings. Product shots and a FlowSense screen.
+// instrument screen as the drawings (light, on a page with 3D scenes).
+// Product shots and a FlowSense screen.
 const systemBand = (y) => `${bandHead(y)}
   <figure class="diagram dg-screen ef-dark dg-system" data-reveal><div class="dg-plate">
     <ol class="sys">${y.nodes.map((n, i) => `${i ? `<li class="sys-link" aria-hidden="true"><span>${esc(y.links[i - 1])}</span><i></i></li>` : ""}<li class="sys-node ${n.kind}"><span class="sys-img">${n.shot ? shot(n.shot, y.alt, { sizes: "(max-width: 980px) 240px, 240px" }) : n.image ? `<img src="${n.image}" alt="${esc(n.name)}" loading="lazy" decoding="async">` : icon("users", false)}</span><b>${esc(n.name)}</b><span>${esc(n.line)}</span></li>`).join("")}</ol>
     <p class="sys-ems">${icon("tablet-smartphone", false)}<span><b>${esc(y.ems[0])}</b> ${esc(y.ems[1])}</span></p>
   </div><figcaption>${esc(y.caption)}</figcaption></figure>`;
 
-// The E-Flow 3 hero: the product on an instrument screen in a looped storm.
+// The E-Flow 3 hero drawn in SVG, for a page without 3D scenes (eflowHero3d
+// below is the 3D one): the product on an instrument screen in a looped storm.
 // Water rises over the sensor and falls again and the beams change over with
 // it, so the page's point is made in its first screen. Each moving part is its
 // own layer, moved by transform and opacity only (site.css: .ef-hero). Laid
@@ -2635,7 +2639,9 @@ const eflowHero3d = (pg) => `
 </figure>`;
 
 // The changeover demo: a sewer and manhole in section with E-Flow 3 at the
-// obvert, drawn with the kit in diagrams.mjs on the deep teal. The water
+// obvert, drawn with the kit in diagrams.mjs. On a page with 3D scenes
+// (`light`) the 3D sewer (ef3d-demo.js) lies over the drawing and the demo is
+// light; otherwise the drawing shows on the deep teal. The water
 // level is dragged (or a storm played), and the water, beams, velocity
 // profile, sensor states, readings and record follow (widgets.js, which
 // shares this geometry: sensor at the crown from x 310).
@@ -2718,6 +2724,7 @@ for (const pg of C.productPages) {
   const listed = products.find((p) => p.href === `products/${pg.slug}.html`);   // an unlisted page has no card in a range, so no quote button
   // optional bands between the overview (white) and the specifications: the
   // light ones alternate grey and white, and the demo sits on the deep teal
+  // (on a page with 3D scenes it is light, like the rest of the page)
   const extra = [
     pg.scene && ["in-place", pg.scene.nav, figBand(pg.scene)],
     pg.field && ["installation", pg.field.nav, figBand(pg.field)],
