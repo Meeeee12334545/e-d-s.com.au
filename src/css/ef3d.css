@@ -299,3 +299,109 @@ html.js .ef-light:not(.is-static) .ef-stage > svg { visibility: hidden; }
 .ef3d-tag.ef3d-name { display: grid; padding: 5px 8px 4px; line-height: 1.2; }
 .ef3d-tag.ef3d-name b { font-family: var(--font-display); font-weight: 620; font-size: var(--text-4); }
 .ef3d-tag.ef3d-name small { font-size: var(--text-1); color: var(--muted); }
+
+/* ---- EVO AV (products/evo-av.html) ---- */
+/* the same figures, with the scenes' own controls under them */
+.evo .ef3d-stage { --ar: 2 / 1; }
+.evo .ef3d-bar .ef3d-hint { margin: 0; text-align: right; }
+.evo .ef3d-static img { display: block; width: 100%; height: auto; }
+.ef3d.evo.is-static > figcaption, html:not(.js) .ef3d.evo > figcaption { display: none; }
+.evo.evo-dims { margin-bottom: clamp(28px, 4vw, 52px); }
+.ef3d-hero.evo-hero { width: min(100%, 640px); }
+.evo-hero .ef3d-poster { width: 100%; mix-blend-mode: normal; }
+.evo-key { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 32px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.evo-key b { font-weight: 600; color: var(--ink); }
+.evo-still-list { margin: 16px 0 0; padding: 0 0 0 18px; font-size: var(--text-4); line-height: var(--lh-read); color: var(--ink-2); }
+
+/* measuring: the condition, the echoes it is worked out from, the answer */
+.evo-read { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.15fr); margin-top: 18px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: #fff; }
+.evo-read > * { margin: 0; padding: 16px 20px 18px; min-width: 0; }
+.evo-read > * + * { border-left: 1px solid var(--border-strong); }
+.evo-cond p { margin: 0; font-size: var(--text-4); line-height: var(--lh-read); color: var(--ink-2); }
+.evo-cond p[hidden] { display: none; }
+.evo-cond b { display: block; margin-bottom: 6px; font-family: var(--font-display); font-weight: 620; font-size: var(--text-5); color: var(--ink); }
+.evo-echo-box p { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-size: var(--text-3); color: var(--ink); }
+.evo-echo-box b { font-weight: 600; }
+.evo-echo-box b span { display: inline-block; min-width: 2ch; font-variant-numeric: tabular-nums; }
+.evo-echo-box p > span, .evo-means dd { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--brand-dark); }
+.evo-echo { display: block; width: 100%; height: 72px; margin: 8px 0; }
+.evo-echo-box small { display: block; font-size: var(--text-2); line-height: var(--lh-snug); color: var(--muted); }
+.evo-means { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.evo-read > .evo-means { padding: 0; }
+.evo-means > div { padding: 16px 18px 18px; }
+.evo-means > div + div { border-left: 1px solid var(--border-strong); }
+.evo-means dt { display: flex; align-items: baseline; gap: 8px; min-height: 2.5em; font-size: var(--text-3); line-height: 1.25; font-weight: 600; color: var(--ink); }
+.evo-means dt i { flex: none; width: 10px; height: 3px; translate: 0 -3px; background: #e0b100; } .evo-means .f dt i { background: #d9541e; }
+.evo-means dd { margin: 4px 0 0; font-size: var(--text-6); white-space: nowrap; }
+.evo-means .f dd { color: #a83c10; }
+.evo-means dd.s { font: 400 var(--text-2)/var(--lh-snug) var(--font-body); color: var(--muted); white-space: normal; }
+
+/* flow: the channel beside its shape, depth, velocity and the sum */
+.evo-split { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 44px); align-items: center; }
+.evo-flow .ef3d-stage { --ar: 6 / 5; }
+.evo-l { margin: 0 0 8px; font: 550 var(--text-3)/1.2 var(--font-body); color: var(--ink); }
+.evo-shapes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 22px; border: 1px solid var(--border-field); border-radius: var(--radius); background: #fff; }
+.evo-shapes button { all: unset; box-sizing: border-box; display: grid; justify-items: center; gap: 6px; padding: 12px 2px 10px; font: 500 var(--text-1)/1.2 var(--font-body); color: var(--ink-2); text-align: center; cursor: pointer; transition: background-color .15s, color .15s; }
+.evo-shapes button + button { border-left: 1px solid var(--border-field); }
+.evo-shapes svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.evo-shapes .w { fill: #7cc4b6; stroke: none; }
+.evo-shapes button:hover { background: var(--bg-alt); color: var(--ink); }
+.evo-shapes button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.evo-shapes button:focus-visible { outline: 2px solid var(--eds); outline-offset: 2px; }
+.evo-panel .ef3d-range { grid-template-columns: 1fr auto; gap: 2px 14px; margin-bottom: 14px; }
+.evo-panel .ef3d-range input { grid-column: 1 / -1; grid-row: 2; }
+.evo-sum { display: grid; margin-top: 20px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: #fff; }
+.evo-sum .ef3d-sum-t { grid-template-columns: 34px 1fr auto; grid-template-areas: "sym name val" "sym line line"; align-items: baseline; gap: 2px 12px; padding: 13px 16px; border: 0; border-radius: 0; box-shadow: none; background: none; }
+.evo-sum .ef3d-sum-t + .ef3d-sum-t { border-top: 1px solid var(--border-strong); }
+.evo-sum .ef3d-sum-t i { font-size: 1.55rem; }
+.evo-sum .ef3d-sum-t small { margin: 0; padding: 0; border: 0; }
+.evo-sum .ef3d-sum-t.q { background: var(--foam); }
+
+/* steps */
+.evo-depth .ef3d-stage { --ar: 6 / 5; }
+.evo-install .ef3d-stage { --ar: 1 / 1; }
+.evo-install .ef3d-steps button { padding-block: 13px 14px; }
+.evo .ef3d-inst + .ef3d-hint { text-align: left; }
+
+/* inside: pins pick a part, as the list does */
+.evo-inside .ef3d-pin { pointer-events: auto; cursor: pointer; border: 0; padding: 0; transition: opacity .25s, box-shadow .2s; }
+.evo-inside .ef3d-pin.is-sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2c7a73; }
+.evo-inside .ef3d-xkey { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* tested, and choosing a site */
+.evo-ev, .evo-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(28px, 5vw, 72px); }
+.evo-ev h3, .evo-lists h3 { margin: 0 0 10px; padding-top: 18px; border-top: 2px solid var(--brand); font-size: var(--text-7); }
+.evo-ev p { margin: 0 0 18px; color: var(--ink-2); line-height: var(--lh-read); }
+.evo-bench { width: 100%; border-collapse: collapse; font-size: var(--text-4); font-variant-numeric: tabular-nums; }
+.evo-bench th { padding: 8px 10px 8px 0; text-align: left; font-size: var(--text-3); font-weight: 550; color: var(--muted); border-bottom: 1px solid var(--border-strong); }
+.evo-bench td { padding: 11px 10px 11px 0; border-bottom: 1px solid var(--border); color: var(--ink-2); }
+.evo-bench :is(th, td):last-child { padding-right: 0; text-align: right; } .evo-bench td:last-child { font-weight: 600; color: var(--brand-dark); }
+.evo-ev .ef3d-note { margin: 10px 0 0; color: var(--muted); }
+.evo-field { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border-strong); }
+.evo-field li { padding: 13px 0 14px; border-bottom: 1px solid var(--border); }
+.evo-field b { display: block; color: var(--ink); } .evo-field span { color: var(--muted); font-size: var(--text-4); line-height: var(--lh-read); }
+.evo-lists { margin-top: clamp(28px, 4vw, 44px); }
+.evo-lists ul { margin: 0; padding: 0; list-style: none; }
+.evo-lists li { display: grid; grid-template-columns: 20px 1fr; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); color: var(--ink-2); line-height: var(--lh-snug); }
+.evo-lists .icon { width: 18px; height: 18px; color: var(--brand); }
+.evo-no h3 { border-color: #a9b4b2; } .evo-no .icon { color: #8a5a44; }
+
+@media (max-width: 980px) {
+  .evo-read { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .evo-read > .evo-cond { grid-column: 1 / -1; border-bottom: 1px solid var(--border-strong); }
+  .evo-read > .evo-echo-box { border-left: 0; }
+  .evo-inside .ef3d-xkey { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .evo-split { grid-template-columns: 1fr; gap: 12px; }
+}
+@media (max-width: 860px) { .evo .ef3d-inst + .ef3d-hint { text-align: center; } .evo-install .ef3d-stage { --ar: 1 / 1; } }
+@media (max-width: 700px) {
+  .evo .ef3d-stage { --ar: 5 / 4; }
+  .evo-flow .ef3d-stage, .evo-depth .ef3d-stage, .evo-install .ef3d-stage { --ar: 1 / 1; }
+  .evo .ef3d-bar { flex-direction: column; align-items: stretch; }
+  .evo .ef3d-bar .ef3d-hint { text-align: center; }
+  .evo .ef3d-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .evo .ef3d-seg button { justify-content: center; padding: 11px 4px; text-align: center; font-size: var(--text-2); }
+  .evo-key, .evo-inside .ef3d-xkey, .evo-ev, .evo-lists { grid-template-columns: minmax(0, 1fr); }
+  .evo-read { grid-template-columns: minmax(0, 1fr); }
+  .evo-read > * + * { border-left: 0; } .evo-read > .evo-echo-box { border-bottom: 1px solid var(--border-strong); }
+}

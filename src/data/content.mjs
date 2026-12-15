@@ -3621,16 +3621,18 @@ export const productPages = [
     ],
     cta: { title: "Ask us about the MSFM.", lede: "Buy it, hire it, or have our crews run it for you. Tell us about your sites and we'll come back with pricing and a plan." },
   },
-  // EVO AV, from EVO AV DS 001 and BR 001 Rev E (November 2026, the datasheet
-  // still a draft for review). Unlisted until EDS releases it: the page is
-  // built but has no menu, search, sitemap, llms.txt or IndexNow entry and
-  // carries noindex, and nothing links to it. Its pictures are cut from those
-  // documents by tools/evo_images.py, and the 3D model in the "In 3D" band is
-  // EDS's own CAD of the outer form, packed by tools/evo_model.py.
+  // EVO AV, from EVO AV DS 001 and BR 001 Rev F (December 2026) and the white
+  // paper WP 001 Rev B. Unlisted until EDS releases it: the page is built but
+  // has no menu, search, sitemap, llms.txt or IndexNow entry and carries
+  // noindex, and nothing links to it. Every picture on it is a 3D scene
+  // (ef3d-evo-*.js) around one model, evo-model.js, drawn to the datasheet's
+  // dimensions; tools/evo_stills.py photographs those scenes for visitors
+  // without WebGL, and tools/evo_images.py cuts the product shot.
   {
     slug: "evo-av",
     unlisted: true,
     built: true,
+    three: true,
     name: "EVO AV",
     icon: "waves",
     tag: "Area velocity sewer flow sensor",
@@ -3638,22 +3640,29 @@ export const productPages = [
     lede: "The sewer flow sensor that stays clear. It measures true average velocity through the whole depth of flow, with the complete flow meter inside the sensor.",
     description: "EDS EVO AV: a streamlined, non-fouling area velocity sensor that measures true average velocity, with the whole flow meter on board. Built in Australia.",
     image: img("evo-av.png"),
+    hero: {
+      scene: "evo-hero", poster: img("evo/hero.webp"), size: [1200, 1200],
+      alt: "A sewer pipe cut open along its length with EVO AV fixed to the bottom on a stainless steel ring, under moving water",
+      caption: "EVO AV on a pipe ring in a 450 mm sewer, drawn to scale in 3D. Designed and built by EDS in Australia.",
+    },
     docs: [
-      { label: "Datasheet", note: "How it measures, full specifications, installation, wiring and Modbus registers.", href: localDoc("eds-evo-av-datasheet.pdf") },
-      { label: "Brochure", note: "Why it stays clear, how it measures and where it fits.", href: localDoc("eds-evo-av-brochure.pdf") },
+      { label: "Datasheet", note: "Rev F: how it measures, full specifications, installation, wiring and Modbus.", href: localDoc("eds-evo-av-datasheet.pdf") },
+      { label: "Brochure", note: "Rev F: why it stays clear, how it measures and where it fits.", href: localDoc("eds-evo-av-brochure.pdf") },
+      { label: "White paper", note: "The measurement method, depth compensation, and bench and field results.", href: localDoc("eds-evo-av-white-paper.pdf") },
     ],
     highlights: [
       ["waves", "True average velocity", "Up to 32 windows through the depth of flow, averaged"],
-      ["arrow-left-right", "Both directions", "Up to 10 m/s forward and reverse, at 1 % accuracy"],
+      ["arrow-left-right", "Both directions", "Up to 10 m/s forward and reverse, ±1 % of reading"],
       ["ruler", "Independent depth", "Vented pressure, 0 to 10 m at ±0.2 % of full scale"],
-      ["shield-check", "Stays clear", "No flat face, edge or fixing for rag to catch on"],
+      ["shield-check", "Stays clear", "One smooth form, 37 mm high, with nothing for rag to catch on"],
       ["cpu", "All in the sensor", "Flow and totals worked out on board, with no transmitter"],
       ["cable", "Open RS485 Modbus", "Any logger or controller, with no licence fees"],
     ],
     intro: [
-      "EVO AV is a complete area velocity flow meter in one sensor, built solely for sewers. It's the first of its type designed and built in Australia.",
+      "EVO AV is a complete area velocity flow meter in one sensor, built solely for sewers. It's the first of its type designed and built in Australia, shaped over thousands of hours of design modelling.",
       "It sits on the bottom of the pipe (the invert), facing upstream. Two 1 MHz ultrasonic beams measure velocity right through the depth of flow, a vented pressure sensor measures depth, and the sensor works out flow and volume itself.",
       "There's no separate transmitter to buy, power or house. The open RS485 Modbus output connects to any logger, RTU or PLC, so it costs far less to buy and to run.",
+      "EVO AV is CE and CSA certified and comes with a two-year warranty.",
     ],
     glance: {
       heading: "At a Glance",
@@ -3691,32 +3700,91 @@ export const productPages = [
       nav: "Stays clear",
       heading: "Streamlined, so rag has nothing to hold.",
       lede: "Wipes, rag, hair and fat foul any sensor with a flat face to drape over or an edge to catch on. Then the data suffers and someone has to go down and clean it. EVO AV gives them nothing to hold: the flow, and whatever it carries, passes over and around one smooth body.",
-      figures: [
-        { src: img("evo-av-flow-side.webp"), size: [2315, 831], alt: "EVO AV on the invert of a pipe seen from the side, with flow lines rising over the sloped front, running along the top and closing behind the cable gland", caption: "From the side: debris is lifted at the front, carried over the top and released at the rear. Rendered pipe section; the flow lines are illustrative." },
-        { src: img("evo-av-flow-above.webp"), size: [2315, 844], alt: "EVO AV seen from above, with flow lines parting round its rounded front, passing along its sides and closing again behind it", caption: "From above: the rounded front parts the flow, which closes again behind the sensor. The flow lines are illustrative." },
-      ],
+      figure: {
+        scene: "clear", still: img("evo/clear.webp"), size: [1600, 800],
+        alt: "EVO AV on the bottom of a sewer, with threads of dye and pieces of rag carried up its sloped front, over the top and away behind it",
+        control: "Choose a view", views: [["side", "From the side"], ["above", "From above"], ["front", "From upstream"]],
+        key: [["Lifted at the front.", "The slope raises debris over the sensor or turns it aside."], ["Carried over the top.", "The flow stays close to the body, with no step or edge to snag on."], ["Released at the rear.", "The body tapers and the flow closes behind it."]],
+        caption: "Coloured threads follow the water, as dye would. The flow paths are illustrative.",
+      },
       items: [
         ["Sloped front", "A long, shallow ramp rises from the invert, rounded in plan, so debris is lifted over it or turned aside."],
         ["Flush windows", "The beams pass through windows cast flush with the front, in a material EDS developed for EVO AV."],
-        ["Smooth sides", "Low panels cover the lugs, and the fixings come up from underneath, so no bolt head or hole faces the flow."],
-        ["Clean cable exit", "An elbow takes the cable out across the flow, in the wake of the body."],
+        ["Sealed toe", "The rounded under lip sits flush on the pipe and closes the space under the sensor, and the plate or ring finishes against it."],
+        ["Clean cable exit", "Fixings come up from underneath, and an elbow takes the cable out across the flow in the wake of the body."],
       ],
       note: ["Why it matters.", "Debris on a sensor blocks the signal and disturbs the flow it's measuring. A sensor that stays clear keeps measuring between visits, and saves trips to the manhole to clean it."],
     },
     measure: {
       nav: "Measuring",
       heading: "True average velocity, through the whole depth.",
-      lede: "Velocity in a sewer isn't one number. It's slower near the bottom of the pipe and faster above, and the profile shifts with depth and flow. EVO AV measures it in up to 32 windows from the invert to the surface, then averages the lot.",
-      figures: [
-        { src: img("evo-av-profile.webp"), size: [2315, 611], alt: "Section along a pipe with EVO AV on the invert, its beams spanning the flow in up to 32 measurement windows, beside a chart of velocity in each window and the mean", caption: "The beams span the flow from the invert to the surface (1). Velocity varies with depth (2), successive pulses are cross correlated (3), and the profile gives the mean velocity (4). Rendered section; illustrative." },
-      ],
+      lede: "Velocity in a sewer isn't one number. It's slower near the bottom of the pipe and faster above, and the profile changes shape with depth and flow. EVO AV measures it in up to 32 windows from the sensor to the surface, so the average is measured too.",
+      figure: {
+        scene: "measure", still: img("evo/measure.webp"), size: [1600, 800],
+        alt: "EVO AV under water with two ultrasonic beams leaving its front, beside a bar for the velocity in each of 32 windows and a line at their mean",
+        control: "Choose a flow condition",
+        conds: [
+          ["free", "Free flow", "Normal dry weather depth. A fixed factor set here agrees with the measured mean."],
+          ["shallow", "Shallow", "Low overnight flow. The profile is steeper, so the same fixed factor reads high."],
+          ["backwater", "Backwater", "A control downstream holds the flow up and bends the profile. The fixed factor reads high again."],
+          ["reverse", "Reverse", "Surcharge or a tidal return. The direction is measured in every window, so it's never taken for forward flow."],
+        ],
+        window: "Window", echo: ["Echoes in window", "Two pulses, one just after the other. The shift that lines them up is how far the water moved."],
+        mean: ["Measured mean", "The average of every window"], fixed: ["Peak × fixed factor", "How some sensors estimate it"],
+        caption: "Illustrative velocity profiles, not measured data.",
+      },
       items: [
         ["Sample", "The onboard signal processor groups the echoes of successive pulses into up to 32 windows, each at a different depth."],
         ["Correlate", "In each window it matches successive echo patterns, to find how far the flow moved between pulses."],
         ["Convert", "That movement over the time between pulses gives the local velocity, and its direction."],
         ["Reject", "Any window without a clear match is left out, so only confident readings count."],
       ],
-      note: ["Flow, worked out in the sensor.", "From the depth and the pipe shape it calculates the wetted area, and a hydraulic model gives the area-weighted mean velocity. Flow is the two multiplied, with forward and reverse volumes totalised separately, so a sewer that backs up is never hidden in a positive reading."],
+    },
+    flowRate: {
+      heading: "Flow, worked out in the sensor.",
+      lede: "Depth and the channel shape give the wetted area. A hydraulic model carries the measured profile out to the walls to give the mean velocity. Multiply the two and you have flow, with forward and reverse volumes totalled separately.",
+      figure: {
+        scene: "flow", still: img("evo/flow.webp"), size: [1200, 1000],
+        alt: "A channel cut across, part full of water, with the velocity across the flow standing out from the cut face as a rounded solid",
+        control: "Channel shape", shapes: [["circular", "Circular"], ["egg", "Egg"], ["u", "U-shaped"], ["rectangular", "Rectangular"], ["trapezoidal", "Trapezoidal"]],
+        depth: "Depth of flow", vel: "Mean velocity",
+        sum: [["v̄", "Mean velocity", "vel", "Area weighted, from the measured profile"], ["A", "Wetted area", "area", "From depth and the channel shape"], ["Q", "Flow", "q", "Worked out in the sensor, at every reading"]],
+        caption: "The solid is the water that passes the section in a moment: fastest near the middle, slowest at the walls. Calculated from the sizes shown; the profile is illustrative.",
+      },
+    },
+    vented: {
+      nav: "Depth",
+      heading: "True depth, whatever the weather.",
+      lede: "Depth sets the wetted area, so a depth error becomes a flow error even when velocity is perfect. EVO AV measures depth on its own, with a pressure sensor under the front, and corrects the three things that throw a raw pressure reading out.",
+      figure: {
+        scene: "depth", still: img("evo/depth.webp"), size: [1200, 1000],
+        alt: "EVO AV in a sewer with air pressure pressing on the water and the vent tube in its cable carrying the same pressure to the back of the depth sensor",
+        stepsLabel: "Three corrections",
+        steps: [["Vented to the air", "A tube in the cable carries air pressure to the back of the sensor, so the weather cancels out. Without it, 1 hPa reads as about 10 mm of water."], ["Corrected for temperature", "The sensor measures water temperature and corrects itself, so warm trade waste or a cold inflow doesn't shift the depth."], ["Measured from the invert", "The installation height is set in software, with a silt offset in EMS-Flow, so depth is from the true bottom of the pipe."]],
+        caption: "The tube and the pressures are drawn larger than life. Readings are illustrative.",
+      },
+      note: ["Every millimetre counts.", "In a 350 mm pipe flowing 110 mm deep, 1 mm of depth is about 1.3 % of the wetted area. At 50 mm deep it's about 2.9 %. Foam, floating debris and surface turbulence don't affect the reading, and it keeps working when the pipe surcharges."],
+    },
+    inside: {
+      nav: "Inside",
+      heading: "The whole flow meter, potted in one body.",
+      lede: "There's no transmitter on the wall and no box to mount. The transducers, pressure sensor and electronics are sealed inside 218 mm of sensor, with one cable out the back.",
+      figure: {
+        scene: "inside", still: img("evo/inside.webp"), size: [1600, 800],
+        alt: "EVO AV with its body turned to clear glass, showing two round transducers behind the windows, a pressure sensor, a circuit board and the cable",
+        control: "Show the sensor", modes: [["outside", "Outside"], ["inside", "Inside"]],
+        key: [
+          ["Dual 1 MHz transducers.", "Behind the flush windows, aimed upstream."],
+          ["Pressure and temperature.", "A vented port under the front, plus water temperature."],
+          ["Measurement electronics.", "Signal processing, flow, totals and RS485 Modbus."],
+          ["Cable with vent tube.", "Power, RS485 and vent in one cable, through a sealed elbow."],
+          ["Lugs and side panels.", "Four fixings under smooth panels, bolted from underneath."],
+          ["Streamlined front.", "Sloped, rounded and formed as one with the body."],
+          ["Conductivity (EC), optional.", "Two flush electrodes on top at the rear."],
+        ],
+        caption: "The layout inside is indicative.",
+      },
+      note: ["Add conductivity if you need it.", "EC is fitted at the factory and comes out on the same Modbus output, with no second probe or extra cable. Use it to pick up saline groundwater infiltration, tidal ingress and trade waste."],
     },
     applications: {
       nav: "Uses",
@@ -3743,19 +3811,59 @@ export const productPages = [
       ems: ["EMS-Flow", "on Windows or Mac, connects directly to the sensor for setup, datum, site profiling and live readings."],
       caption: "Open by design: there's no proprietary link between the sensor and the logger, and no licence fees. EVO AV connects to any instrument with an RS485 Modbus input.",
     },
+    evidence: {
+      nav: "Tested",
+      heading: "Tested on the bench and in the sewer.",
+      lede: "The white paper sets out the method and what we've measured so far.",
+      bench: {
+        heading: "On the bench",
+        text: "Scatter in the logged velocity was 1.6 % or less at every steady condition on the EDS open channel rig, a 101 mm pipe running part full, with no dropouts. Tested 19 October 2026.",
+        columns: ["Depth", "Velocity", "Readings", "Scatter"],
+        rows: [["76 mm", "0.453 m/s", "3,211", "1.6 %"], ["80 mm", "0.448 m/s", "5,105", "0.9 %"], ["49 mm", "0.186 m/s", "1,956", "0.7 %"], ["57 mm", "0.241 m/s", "1,265", "0.5 %"]],
+        note: "Scatter is the coefficient of variation: how closely repeated readings agree.",
+      },
+      field: {
+        heading: "In the sewer",
+        text: "A 350 mm gravity sewer on the network of a major Australian water utility, over the first five days.",
+        points: [["A continuous record", "One momentary dip, which recovered at the next reading."], ["Velocity tracked depth", "The two moved together through each daily cycle, with a correlation of about 0.89."], ["Wet weather, start to finish", "Depth and velocity rose together to about 0.26 m and 0.96 m/s, then both came back cleanly."]],
+      },
+      note: ["Still to come.", "These results show precision and how it behaves in service. Checking accuracy against an independent reference measurement is the next step."],
+      link: "Read the white paper",
+    },
+    site: {
+      nav: "Site",
+      heading: "Pick a straight, steady reach.",
+      lede: "Any area velocity sensor is only as good as the flow it sits in. Give it at least ten pipe diameters of straight pipe upstream and five downstream, so the flow has settled by the time it's measured.",
+      figure: {
+        scene: "site", still: img("evo/site.webp"), size: [1600, 800],
+        alt: "A length of sewer seen from above with its top removed: the flow swirls after a bend, then runs straight and even by the time it reaches EVO AV",
+        caption: "The flow is unsettled after a bend and even again ten diameters on. The sensor is drawn larger than life so you can see it; the flow is illustrative.",
+      },
+      lists: [
+        ["check", "Look for", ["A straight reach of uniform diameter, grade and lining", "Smooth, even flow, with no swirl or standing waves", "Enough depth at the lowest flow to cover the windows", "Safe access, and a cable run of 200 m or less"]],
+        ["x", "Avoid", ["Bends, drops, junctions and changes of size close by", "Inlets and rising main discharges just upstream", "Reaches where silt settles, and damaged or stepped inverts", "Places that surcharge in normal operation"]],
+      ],
+    },
     fitting: {
       nav: "Installation",
       heading: "Six steps from install to data.",
       lede: "EVO AV goes on the invert facing upstream, on a mounting plate or pipe ring up to 4 mm thick. One cable runs to the logger. We install and commission it, with field crews across Australia.",
-      items: [
-        ["1. Mount", "Bolt it from underneath to the plate or ring, fix it on the centreline facing upstream, and seal the toe to the pipe."],
-        ["2. Route the cable", "Lead it across the flow and flat along the band, then up the manhole wall in conduit, with some slack at the sensor."],
-        ["3. Connect", "Power on red and black, RS485 on blue and green. Keep the vent tube open to air, dry and pointing down."],
-        ["4. Set up", "Connect EMS-Flow (Windows or Mac) to the sensor, pick the channel shape, and enter its size, the installation height and the averaging period."],
-        ["5. Profile the site", "Run the site profile in EMS-Flow so the readings match the site's hydraulics. Where there's silt, set a silt offset."],
-        ["6. Verify", "Check depth against a staff gauge at low and high flow, confirm velocity on site, and keep the readings with the site record."],
-      ],
-      note: ["In service.", "No moving parts and no routine adjustment. At each visit, look over the front, check depth against a staff gauge, and update the silt offset in EMS-Flow if the silt has changed."],
+      figure: {
+        scene: "install", still: img("evo/install.webp"), size: [1200, 1200],
+        alt: "EVO AV bolted to a stainless steel pipe ring and lowered into the bottom of a sewer cut open along its length",
+        stepsLabel: "Six steps",
+        steps: [
+          ["Mount", "Bolt it from underneath to the plate or ring, fix it on the centreline facing upstream, and seal the toe to the pipe."],
+          ["Route the cable", "Lead it across the flow and flat along the band, then up the wall in conduit, with some slack at the sensor."],
+          ["Connect", "Power on red and black, RS485 on blue and green. Keep the vent tube open, dry and pointing down."],
+          ["Set up", "In EMS-Flow (Windows or Mac), pick the channel shape and enter its size, the installation height and the averaging period."],
+          ["Profile the site", "Run the site profile so the readings match the site's hydraulics. Where there's silt, set a silt offset."],
+          ["Verify", "Check depth against a staff gauge at low and high flow, confirm velocity, and keep the readings with the site record."],
+        ],
+        caption: "Shown in a 450 mm pipe. A manhole is a confined space: entry needs trained people, permits and gas testing.",
+      },
+      items: [],
+      note: ["In service.", "No moving parts and no routine adjustment. At each visit, look over the front, check depth against a staff gauge, and update the silt offset in EMS-Flow if the silt has changed. Allow for silt in software rather than raising the sensor."],
     },
     specs: [
       ["Velocity", [
@@ -3781,7 +3889,7 @@ export const productPages = [
         ["Supply", "8 to 14 VDC"],
         ["Current", "About 38 mA continuous, or 17 mA in ECO interval mode, at 12 V"],
         ["Output", "RS485 Modbus RTU, to any instrument with an RS485 Modbus input"],
-        ["Settings", "9600 baud, 8N1; address 1 by default, 0 to 254"],
+        ["Settings", "9600 baud, 8N1; address 1 by default, 0 to 254; function codes 03 read, 16 write"],
         ["Data format", "32-bit IEEE 754 float, big endian, two registers per value"],
         ["Cable run", "Up to 200 m on shielded twisted pair"],
         ["Open access", "No proprietary link and no licensing fees"],
@@ -3794,12 +3902,21 @@ export const productPages = [
         ["Colour", "Black, with yellow acoustic windows"],
         ["Protection", "IP69"],
         ["Submersion", "Fully submersible: 100 kPa (about 10 m head) standard, variants to 1000 kPa"],
-        ["Water", "0 to 60 °C; suspended solids up to 20 kg/m³; up to 5 m/s sustained"],
+        ["Water", "0 to 80 °C; suspended solids up to 20 kg/m³; up to 5 m/s sustained"],
         ["Mounting", "Any plate or ring up to 4 mm thick, fixed from underneath through four lugs at 85 × 59.5 mm"],
         ["Cable", "Integral, four shielded cores with vent tube"],
       ]],
+      ["Options and Warranty", [
+        ["Conductivity", "With or without EC, fitted at the factory"],
+        ["Pressure rating", "100 kPa standard, or up to 1000 kPa"],
+        ["Mounting", "Plate or pipe ring, sized to the channel"],
+        ["Logger", "An EDS logger with FlowSense, or your own RTU, PLC or SCADA"],
+        ["Supply", "To buy, or to rent from EDS"],
+        ["Certification", "CE and CSA"],
+        ["Warranty", "Two years"],
+      ]],
     ],
-    dims: { src: img("evo-av-dimensions.webp"), size: [2315, 1165], alt: "EVO AV front view 79 mm wide, side elevation 218 mm long and 37 mm high, and plan view with the four fixing holes at 85 by 59.5 mm and the optional conductivity electrodes", caption: "Overall dimensions in millimetres. Length is toe to rear of body; the cable elbow is extra. Shown without a mounting plate." },
+    dims: { scene: "dims", still: img("evo/dims.webp"), size: [1600, 800], control: "Choose a view", views: [["iso", "3D"], ["side", "Side"], ["front", "Front"], ["plan", "Plan"]], alt: "EVO AV front view 79 mm wide, side elevation 218 mm long and 37 mm high, and plan view with the four fixing holes at 85 by 59.5 mm and the optional conductivity electrodes", caption: "Overall dimensions in millimetres. Length is toe to rear of body; the cable elbow is extra. Shown without a mounting plate." },
     specNav: "Specs",
     specNote: "Typical values. Confirm the figures for a specific unit against the documents supplied with it. Specifications may change without notice.",
     worksWith: [

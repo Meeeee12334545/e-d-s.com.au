@@ -77,6 +77,14 @@ async function makeCore() {
   const sewerEnv = pmrem.fromEquirectangular(skyTex).texture;
   pmrem.dispose();
 
+  // EVO AV's own scenes build their sensor themselves (evo-model.js)
+  if (figs.every((f) => f.dataset.ef3d.startsWith("evo-"))) {
+    const K = kit(THREE, renderer, env, null, {});
+    K.sewerEnv = sewerEnv;
+    K.start = loop(THREE, renderer, gl, K);
+    return K;
+  }
+
   // E-Flow 3, built once. Its own beams, effects and rising cable belong to the
   // model band; here each scene draws the beams it needs and runs the cable
   // to its logger, so those come off the copy every scene clones.
