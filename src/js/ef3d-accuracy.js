@@ -1,5 +1,6 @@
-// "Unmatched accuracy, from the surface down." The 600 mm sewer cut along its
-// length and across its end, so velocity and area read at once: the 24 GHz
+// "Unmatched accuracy, from the surface down." A length of smooth glass
+// reinforced pipe bedded on crushed rock, seen from its open end and cut along
+// its length, so velocity and area read at once: the 24 GHz
 // radar's footprint on the moving surface; arrows through the depth, fastest a
 // little below the surface and nothing at the bed, with the mean; the depth
 // from the 120 GHz radar down to the bed; and, on the end, the wetted area
@@ -13,27 +14,17 @@ export default async function accuracy(K, fig) {
   const range = fig.querySelector(".ef3d-range input"), rangeOut = fig.querySelector(".ef3d-range output");
   const outs = Object.fromEntries([...fig.querySelectorAll(".ef3d-sum output")].map((o) => [o.dataset.k, o]));
 
-  const L = 1.1, Ri = 0.3, Ro = 0.36, D = 0.56;
+  const L = 1.12, Ri = 0.3, Ro = 0.322;
   const scene = new THREE.Scene();
   // no manhole here: the cable runs along the crown and out of the far end
-  const S = K.sewer({ shaft: false, L, D, G: 0.9, sx: L + 0.525, sensorX: 0.36, joint: -0.42, level: 0.22, logger: false, dry: -0.2 });
+  const S = K.sewer({ ground: "bed", pipe: "grp", shaft: false, openEnd: true, L, sensorX: 0.3, joint: -0.62, near: [[-L, -0.62]], bottom: -0.46, bed: 0.66, level: 0.22, dry: -0.2, amp: 0.0018 });
   scene.add(S.group);
-  // the kit's lane lines are laid for a longer block: keep only those on this one
-  S.group.children.filter((m) => m.material === K.M.paint && Math.abs(m.position.x) + 0.3 > L).forEach((m) => S.group.remove(m));
-  // a slim core round the pipe, so its end is mostly pipe and water: the
-  // kit's deepest slab of soil (its first piece) comes off, the block ends at
-  // the bedding
-  S.group.remove(S.group.children[0]);
-  const bottom = S.base;
   S.show(1, 0);
-  const lit = K.light(scene, { at: [3.2, 4.6, 4.4], span: 1.8, target: [0, 0, -0.4], key: 2.9 });
-  lit.hemi.intensity = 1.25;   // light and fresh: daylight on a section model
-  K.floorShadow(scene, 2.2, D, bottom, 0, -D / 2);
+  K.light(scene, { at: [2.6, 4.6, 4.2], span: 1.9, target: [0, 0, -0.3], key: 3.0, hemi: 1.05, fill: 0.6, still: true });
+  K.floorShadow(scene, 2.3, 0.95, S.bottom, 0, -0.3);
 
-  /* the end of the block: the pipe wall cut across, and the wetted area */
+  /* the open end: the pipe wall, and the wetted area */
   const end = new THREE.Group(); end.position.x = L; scene.add(end);
-  const ringG = new THREE.RingGeometry(Ri, Ro, 96, 1, -Math.PI / 2, Math.PI); ringG.rotateY(Math.PI / 2);
-  K.mesh(ringG, K.M.cut, end).position.x = 0.0008;
   const ramp = ["#1f5f57", "#36877b", "#62ad9e", "#9fd6c8", "#e2f6f0"].map((c) => new THREE.Color(c));
   const areaMat = new THREE.ShaderMaterial({
     uniforms: { uLevel: { value: 0 }, uRi: { value: Ri }, uTime: { value: 0 }, uRamp: { value: ramp } },
@@ -101,14 +92,14 @@ export default async function accuracy(K, fig) {
 
   /* the view and its labels */
   const v = K.view(fig, stage, {
-    scene, target: [0.1, 0.06, -0.28], yaw: 0.82, pitch: 0.2, frame: 3.75, fov: 26,
-    limits: { yaw: [-0.2, 1.25], pitch: [0.03, 0.62], zoom: [1, 2.6] },
+    scene, target: [0.22, -0.04, -0.1], yaw: 0.9, pitch: 0.24, frame: 2.72, fov: 28,
+    limits: { yaw: [0.1, 1.3], pitch: [0.03, 0.62], zoom: [1, 2.6] },
     update: (dt, t) => tick(dt, t),
   });
   // on a phone the stage is squarer and smaller: come in closer to the water,
   // and keep only the tags that carry the sum
   const narrow = () => stage.clientWidth < 620;
-  const fit = () => { const f = narrow() ? 2.55 : 3.75, tg = narrow() ? [0.2, -0.04, -0.2] : [0.1, 0.06, -0.28]; v.frame = f; v.target.set(...tg); v.home({ frame: f, target: tg }); };
+  const fit = () => { const f = narrow() ? 2.0 : 2.72, tg = narrow() ? [0.3, -0.06, -0.1] : [0.22, -0.04, -0.1]; v.frame = f; v.target.set(...tg); v.home({ frame: f, target: tg }); };
   const wide = () => !narrow();
   const footAt = V(), aimP = V(), aimD = V();
   const footprint = () => {
