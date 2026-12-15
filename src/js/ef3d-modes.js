@@ -25,15 +25,15 @@ export default async function modes(K, fig) {
     const S = K.bore({ sx: 1.15, sensorX: 0, x0: -2.2, x1: 4.2, level: 0.2, joints: [-0.95, 0.36, 2.6], damp: 0.7, irons: 0.9, measuring: { gain: 0.75 } });
     scene.add(S.group); S.show(1, 0); cableOut(S);
     scene.environment = K.env; scene.environmentIntensity = 0.2;
-    scene.add(new THREE.HemisphereLight(0xe6e9e2, 0x5c5748, 0.95));
-    spot(scene, 0xf1f7ff, 60, [1.35, 3.2, 0.1], [1.0, -0.3, 0], 0.5, { shadow: true });                 // the sky down the manhole
-    spot(scene, 0xfff7ec, 5.4, [-1.0, 0.1, 0.12], [0.6, 0.06, -0.02], 0.62, { shadow: true, soft: 0.9 });   // the camera's lamp
+    scene.add(new THREE.HemisphereLight(0xe6e9e2, 0x605c50, 1.25));
+    spot(scene, 0xf1f7ff, 34, [1.35, 3.2, 0.1], [1.0, -0.3, 0], 0.5, { shadow: true });                 // the sky down the manhole
+    spot(scene, 0xfff7ec, 7.6, [-1.0, 0.1, 0.12], [0.6, 0.06, -0.02], 0.62, { shadow: true, soft: 0.9 });   // the camera's lamp
     const v = K.view(fig, stage, {
       scene, target: [-0.04, 0.035, 0.0], yaw: -1.34, pitch: 0.04, frame: 0.94, fov: 54,
-      limits: { yaw: [-1.72, -1.12], pitch: [-0.06, 0.14], zoom: [1, 1.8] }, look: { aoRadius: 0.09, ao: 1.1, vignette: 0.55, grain: 0.03 },
+      limits: { yaw: [-1.72, -1.12], pitch: [-0.06, 0.14], zoom: [1, 1.8] }, look: { aoRadius: 0.09, ao: 1.1, vignette: 0.42, grain: 0.035, dof: 0.010, focus: V(-0.1, S.Ri - 0.1, 0) },
       update: (dt, t) => S.update(t),
     });
-    S.water(v, 0.6);
+    S.water(v, 0.4);
     const yw = () => S.surfaceY(), sc = K.SENSOR_SCALE, sy = S.sensor.group.position.y;
     pin(v, 1, "radar", along(S, "vel", () => ((yw() - (sy - 2 * sc)) / -0.762) * (stage.clientWidth < 520 ? 0.86 : 0.5)), [-2, 0]);
     pin(v, 2, "radar", along(S, "dep", () => (sy - 2 * sc - yw()) * 0.62), [4, 0]);
@@ -50,14 +50,14 @@ export default async function modes(K, fig) {
     scene.add(S.group); S.show(0, 1); cableOut(S);
     scene.environment = K.env; scene.environmentIntensity = 0.22;
     scene.add(new THREE.HemisphereLight(0xc8d6b8, 0x59563c, 0.95));
-    spot(scene, 0xdff0cf, 90, [1.15, 3.0, 0.0], [0.95, -0.3, 0], 0.5);
+    spot(scene, 0xdff0cf, 55, [1.15, 3.0, 0.0], [0.95, -0.3, 0], 0.5);
     const lamp = spot(scene, 0xe8f2d8, 5.4, [-0.95, -0.12, -0.1], [0.3, 0.16, 0.0], 0.66, { shadow: true, soft: 0.95 });
 
     // daylight falling through the water in the manhole: slanted sheets, wavering
     const rayMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: S.clock.uT },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: `uniform float uT; varying vec2 vUv; float h(float n){ return fract(sin(n * 91.7) * 4371.3); } float n(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h(i), h(i + 1.0), f); }
-        void main(){ float a = n(vUv.x * 11.0 + uT * 0.22) * n(vUv.x * 23.0 - uT * 0.31 + 9.0); a = smoothstep(0.12, 0.7, a) * smoothstep(0.0, 0.35, vUv.y) * smoothstep(0.0, 0.2, vUv.x) * smoothstep(1.0, 0.8, vUv.x); gl_FragColor = vec4(vec3(0.56, 0.66, 0.42) * a * 0.34, 0.0); }` });
+        void main(){ float a = 0.35 + 0.65 * n(vUv.x * 5.0 + uT * 0.16) * (0.6 + 0.4 * n(vUv.x * 12.0 - uT * 0.22 + 9.0)); a *= smoothstep(0.0, 0.75, vUv.y) * pow(sin(3.1416 * vUv.x), 2.0); gl_FragColor = vec4(vec3(0.56, 0.66, 0.42) * a * 0.2, 0.0); }` });
     for (const [x, r] of [[0.62, 0.1], [0.86, -0.06], [1.1, 0.04]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.3), rayMat); m.rotation.set(0, Math.PI / 2, 0); m.rotateZ(r + 0.12); m.position.set(x, 0.16, 0); m.renderOrder = 4; scene.add(m); }
 
     // what the flow carries past: fines, fibres, and bubbles held at the crown
@@ -76,7 +76,7 @@ export default async function modes(K, fig) {
 
     const v = K.view(fig, stage, {
       scene, target: [-0.02, 0.12, 0.0], yaw: -1.86, pitch: -0.2, frame: 0.74, fov: 52,
-      limits: { yaw: [-2.1, -1.36], pitch: [-0.34, 0.06], zoom: [1, 1.8] }, look: { aoRadius: 0.08, ao: 0.8, glow: 0.8, glowCut: 0.7, vignette: 0.5, grain: 0.025 },
+      limits: { yaw: [-2.1, -1.36], pitch: [-0.34, 0.06], zoom: [1, 1.8] }, look: { aoRadius: 0.08, ao: 0.8, glow: 0.8, glowCut: 0.7, vignette: 0.45, grain: 0.03, dof: 0.010, focus: V(-0.08, S.Ri - 0.1, 0) },
       update: (dt, t) => { S.update(t); lamp.intensity = 5.4 + 0.5 * Math.sin(t * 1.7) * Math.sin(t * 0.6); },
     });
     pin(v, 3, "us", along(S, "us", () => 0.3));

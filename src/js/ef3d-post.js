@@ -47,20 +47,35 @@ const AO_F = `${DEPTH}
   }`;
 
 const OUT_F = `${DEPTH}
-  uniform sampler2D tColor, tAO, tGlow; uniform float uHasAO, uGlow, uVig, uGrain;
+  uniform sampler2D tColor, tAO, tGlow; uniform float uHasAO, uGlow, uVig, uGrain, uDof, uFocus;
   void main(){
     vec2 px = gl_FragCoord.xy;
     vec4 c = texture2D(tColor, px / uBuf);
+    if (uDof > 0.0) {
+      // a lens focused on the sensor: what's nearer or further goes soft
+      float zc = zAt(px), most = uDof * uView.y, cc = min(1.0, abs(zc - uFocus) / zc * 1.25) * most;
+      vec3 sum = c.rgb; float n = 1.0; vec2 dir = vec2(1.0, 0.0);
+      if (cc > 0.6) for (float i = 0.0; i < 16.0; i++) {
+        float r = sqrt((i + 0.5) / 16.0) * most; vec2 q = px + dir * r; dir = mat2(-0.73737, 0.67549, -0.67549, -0.73737) * dir;
+        if (q.x < 0.0 || q.y < 0.0 || q.x > uView.x || q.y > uView.y) continue;
+        float zq = zAt(q), cq = min(1.0, abs(zq - uFocus) / zq * 1.25) * most; if (zq > zc) cq = min(cq, cc * 1.5);
+        float k = smoothstep(r - 1.0, r + 1.0, cq); vec3 t = texture2D(tColor, q / uBuf).rgb; sum += min(t, vec3(6.0)) * k; n += k;
+      }
+      c.rgb = sum / n;
+    }
     float ao = 1.0;
     if (uHasAO > 0.5) {
       // the shade is worked out at half size: gather it back, from the same surface only
       float z = zAt(px), w = 1e-4, s = 1e-4;
+      // how the surface itself falls away from the eye, so a wall seen along its length still counts as one
+      float zl = zAt(px - vec2(1.0, 0.0)), zr = zAt(px + vec2(1.0, 0.0)), zd = zAt(px - vec2(0.0, 1.0)), zu = zAt(px + vec2(0.0, 1.0));
+      vec2 sl = vec2(abs(zl - z) < abs(zr - z) ? z - zl : zr - z, abs(zd - z) < abs(zu - z) ? z - zd : zu - z);
       vec2 base = floor(px * 0.5 - 1.5) + 0.5;
       for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
         vec2 q = base + vec2(float(i), float(j));
         vec2 full = q * 2.0;
         if (full.x < 0.0 || full.y < 0.0 || full.x > uView.x || full.y > uView.y) continue;
-        float k = 1.0 / (1e-3 + abs(zAt(full) - z) / z * 60.0);
+        float k = 1.0 / (1e-3 + abs(zAt(full) - z - dot(sl, full - px)) / z * 60.0);
         s += texture2D(tAO, full / uBuf).r * k; w += k;
       }
       ao = s / w;
@@ -95,6 +110,43 @@ const GLOW_F = `uniform sampler2D tSrc; uniform vec2 uBuf, uView, uDir; uniform 
     gl_FragColor = vec4(s / w, 1.0);
   }`;
 
+// Shadows as the sun and a lamp throw them: sharp where a thing touches what
+// it shades, softer the further its shadow falls. A few looks for what stands
+// in the way say how far off it is, and that sets how wide the edge is. Takes
+// the place of three's soft filter, which only these scenes use.
+const SUN_F = `
+  {
+    vec2 tx = 1.0 / shadowMapSize;
+    float spin = 0.35 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), z = shadowCoord.z, w = shadowCoord.w, wide, found = 0.0, sum = 0.0;
+    // the surface's own slope across the map, so it doesn't shade itself
+    vec2 grad = vec2(0.0); float det = scX.x * scY.y - scX.y * scY.x;
+    if (abs(det) > 1e-12) grad = clamp(vec2(scY.y * scX.z - scX.y * scY.z, scX.x * scY.z - scY.x * scX.z) / det, -4.0, 4.0);
+    bool lamp = w != 1.0;
+    wide = lamp ? 0.035 / w : shadowRadius * 0.0030;
+    for (int i = 0; i < 9; i++) {
+      float f = (float(i) + 0.5) / 9.0, a = float(i) * 2.39996 + spin; vec2 o = vec2(cos(a), sin(a)) * sqrt(f) * wide;
+      float d = unpackRGBAToDepth(texture2D(shadowMap, shadowCoord.xy + o)); if (d < z + min(0.0, dot(grad, o)) - 0.0002) { sum += d; found += 1.0; }
+    }
+    if (found < 0.5) shadow = 1.0;
+    else {
+      float d = sum / found, r;
+      if (lamp) { float fr = 6.0, nr = fr * (1.0 - z) / max(1e-4, fr / w - z), dB = fr * nr / max(1e-4, fr - d * (fr - nr)); r = clamp((w - dB) / dB * 0.05 / w, tx.x * 1.4, wide); }
+      else r = clamp((z - d) * shadowRadius * 0.055, tx.x * 1.4, wide);
+      sum = 0.0;
+      for (int i = 0; i < 20; i++) {
+        float f = (float(i) + 0.5) / 20.0, a = float(i) * 2.39996 + spin; vec2 o = vec2(cos(a), sin(a)) * sqrt(f) * r;
+        sum += texture2DCompare(shadowMap, shadowCoord.xy + o, z + min(0.0, dot(grad, o)));
+      }
+      shadow = sum / 20.0;
+    }
+  }
+`;
+export function sunShadows(THREE) {
+  const C = THREE.ShaderChunk, s = C.shadowmap_pars_fragment, a = s.indexOf("#elif defined( SHADOWMAP_TYPE_PCF_SOFT )"), b = s.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )");
+  if (a < 0 || b < a || s.includes("scX")) return;
+  C.shadowmap_pars_fragment = (s.slice(0, a) + "#elif defined( SHADOWMAP_TYPE_PCF_SOFT )\n" + SUN_F + s.slice(b)).replace("shadowCoord.z += shadowBias;", "shadowCoord.z += shadowBias;\n#if defined( SHADOWMAP_TYPE_PCF_SOFT )\nvec3 scX = dFdx(shadowCoord.xyz), scY = dFdy(shadowCoord.xyz);\n#endif");
+}
+
 export function makePost(THREE, renderer) {
   const gl = renderer.getContext();
   if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) return null;
@@ -106,7 +158,7 @@ export function makePost(THREE, renderer) {
   const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
   const ao = pass(AO_F, { ...shared, uR: { value: 0.15 }, uK: { value: 1 }, uTaps: { value: small ? 9 : 14 } });
   const glow = pass(GLOW_F, { tSrc: { value: null }, uBuf: { value: new THREE.Vector2() }, uView: { value: new THREE.Vector2() }, uDir: { value: new THREE.Vector2() }, uScale: { value: 1 }, uCut: { value: 0 } });
-  const out = pass(OUT_F, { ...shared, tColor: { value: null }, tAO: { value: null }, tGlow: { value: null }, uHasAO: { value: 1 }, uGlow: { value: 0 }, uVig: { value: 0 }, uGrain: { value: 0 } });
+  const out = pass(OUT_F, { ...shared, tColor: { value: null }, tAO: { value: null }, tGlow: { value: null }, uHasAO: { value: 1 }, uGlow: { value: 0 }, uVig: { value: 0 }, uGrain: { value: 0 }, uDof: { value: 0 }, uFocus: { value: 1 } }), at = new THREE.Vector3();
   out.toneMapped = true;
   let W = 0, H = 0, rt = null, aoRT = null, gA = null, gB = null;
   const target = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...o });
@@ -143,6 +195,7 @@ export function makePost(THREE, renderer) {
       }
       const o = out.uniforms;
       o.tColor.value = rt.texture; o.tAO.value = aoRT.texture; o.tGlow.value = gB.texture; o.uGlow.value = look.glow; o.uVig.value = look.vignette; o.uGrain.value = look.grain;
+      o.uDof.value = small ? 0 : look.dof; if (look.dof > 0) o.uFocus.value = Math.max(0.05, -at.copy(look.focus).applyMatrix4(camera.matrixWorldInverse).z);
       renderer.setRenderTarget(null); renderer.setViewport(0, 0, pw, ph); renderer.setScissor(0, 0, pw, ph);
       quad.material = out; renderer.render(scene, cam);
       renderer.shadowMap.autoUpdate = auto;

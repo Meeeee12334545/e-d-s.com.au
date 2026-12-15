@@ -23,18 +23,18 @@ export default async function overview(K, fig) {
 
   /* light: the sky through the opening, a torch beside the camera */
   scene.environment = K.env; scene.environmentIntensity = 0.2;
-  scene.add(new THREE.HemisphereLight(0xdfe8ea, 0x5a5446, 0.85));
-  const day = new THREE.SpotLight(0xf4f8ff, 34, 8, 0.44, 0.55, 1.6); day.position.set(sx + 0.42, 3.1, 0.26); day.target.position.set(sx - 0.5, 0.0, -0.08);
+  scene.add(new THREE.HemisphereLight(0xdfe8ea, 0x5f5a4e, 1.2));
+  const day = new THREE.SpotLight(0xf4f8ff, 46, 8, 0.44, 0.55, 1.6); day.position.set(sx + 0.42, 3.1, 0.26); day.target.position.set(sx - 0.5, 0.0, -0.08);
   day.castShadow = true; day.shadow.mapSize.set(2048, 2048); day.shadow.camera.near = 0.4; day.shadow.camera.far = 6; day.shadow.bias = -0.0004; day.shadow.normalBias = 0.006; day.shadow.radius = 5; day.shadow.autoUpdate = false; day.shadow.needsUpdate = true;
-  const torch = new THREE.SpotLight(0xfff6ea, 4.4, 7, 0.6, 0.85, 1.5); torch.position.set(sx + 0.5, 0.42, 0.3); torch.target.position.set(-0.7, 0.0, 0);
+  const torch = new THREE.SpotLight(0xfff6ea, 6.2, 7, 0.6, 0.85, 1.5); torch.position.set(sx + 0.5, 0.42, 0.3); torch.target.position.set(-0.7, 0.0, 0);
   scene.add(day, day.target, torch, torch.target);
 
   const v = K.view(fig, stage, {
     scene, target: [0.0, 0.25, 0.06], yaw: 1.38, pitch: 0.06, frame: 1.74, fov: 56,
-    limits: { yaw: [1.22, 1.64], pitch: [-0.02, 0.3], zoom: [1, 2] }, look: { aoRadius: 0.12, ao: 1.1, vignette: 0.5, grain: 0.03 },
+    limits: { yaw: [1.22, 1.64], pitch: [-0.02, 0.3], zoom: [1, 2] }, look: { aoRadius: 0.12, ao: 1.1, vignette: 0.42, grain: 0.035, dof: 0.006, focus: V(S.sensorX + 0.12, S.Ri - 0.05, 0) },
     update: (dt, t) => S.update(t),
   });
-  S.water(v, 0.6);
+  S.water(v, 0.4);
   // the sensor's name, its place in small type beneath
   const tag = document.createElement("span"); tag.className = "ef3d-tag ef3d-name r";
   tag.innerHTML = `<b>${words.sensor || "E-Flow 3"}</b><small>${words.where || "sensor at the pipe obvert"}</small>`;

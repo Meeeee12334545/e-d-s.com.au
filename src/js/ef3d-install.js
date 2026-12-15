@@ -25,7 +25,7 @@ export default async function install(K, fig) {
   // the sensor goes in a short reach from the manhole, as it would from the opening
   const S = K.sewer({ ground: "street", kerb: 0.86, L: 1.3, sx, G, D: 1.66, joint: -0.82, level: 0.2, rings: 1, deep: -0.6, bottom: -0.78, sensorX: sx - 0.525 - 0.16 });
   scene.add(S.group);
-  K.light(scene, { at: [-2.4, 6.4, 4.6], span: 2.6, target: [0, 0.5, -0.5], key: 3.1, hemi: 0.95, fill: 0.6 });
+  K.light(scene, { at: [-2.4, 6.4, 4.6], span: 2.6, target: [0, 0.5, -0.5], key: 3.9, hemi: 1.05, fill: 0.7 });
   K.floorShadow(scene, 2.6, 1.7, S.bottom, 0, -0.8);
   // the edge line along the road, worn
   const line = new THREE.Mesh(new THREE.PlaneGeometry(2.58, 0.09), M.paint); line.rotation.x = -Math.PI / 2; line.position.set(0, G + 0.0012, -0.72); line.receiveShadow = true; scene.add(line);
@@ -130,20 +130,28 @@ export default async function install(K, fig) {
   const coverAt = (off) => { const p = V(0, 0, 0).lerp(coverAside, smooth(off)); p.y = coverAside.y * smooth(Math.min(1, off * 3)) + Math.sin(Math.PI * off) * 0.05; return p; };
 
   /* traffic cones round the open manhole */
-  const coneOrange = new THREE.MeshStandardMaterial({ color: 0xf26a1b, roughness: 0.55 });
-  const coneWhite = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.35, metalness: 0.1 });
-  const coneBase = new THREE.MeshStandardMaterial({ color: 0x1c1d1e, roughness: 0.85 });
-  const cone = (x, z) => {
-    const g = new THREE.Group(); g.position.set(x, G, z);
-    const prof = (r0, r1, y0, y1) => new THREE.LatheGeometry([new THREE.Vector2(r0, y0), new THREE.Vector2(r1, y1)], 40);
-    const H = 0.45, R0 = 0.11, R1 = 0.022, rAt = (y) => R0 + (R1 - R0) * (y / H);
-    [[0.02, 0.16, coneOrange], [0.16, 0.24, coneWhite], [0.24, 0.3, coneOrange], [0.3, 0.36, coneWhite], [0.36, H, coneOrange]].forEach(([a, b, m]) => K.mesh(prof(rAt(a), rAt(b), a, b), m, g));
-    K.mesh(new THREE.CylinderGeometry(R1, R1, 0.004, 20), coneOrange, g).position.y = H;
-    K.mesh(new THREE.BoxGeometry(0.28, 0.02, 0.28), coneBase, g).position.y = 0.01;
+  // moulded PVC that has been thrown on and off a truck for years: scuffs,
+  // tyre rubber and road grime, worst round the foot; a reflective collar
+  const grime = (k) => `
+    float gr = fbm(vec2(atan(vP.z, vP.x) * 2.2, vP.y * 16.0)), sc2 = smoothstep(0.60, 0.72, fbm(vec2(atan(vP.z, vP.x) * 9.0, vP.y * 46.0)));
+    diffuseColor.rgb *= 1.0 - 0.30 * smoothstep(0.42, 0.7, gr);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.14, 0.12), clamp(sc2 * 0.45 + 0.55 * smoothstep(0.10, 0.0, vP.y - 0.02 + (gr - 0.47) * 0.12), 0.0, 1.0) * ${k});`;
+  const coneOrange = K.tri("ef-brick", 5, { local: true, relief: 0.22, roughness: 0.5, macro: 0.25, extra: grime("0.8") }); coneOrange.color.setRGB(1.75, 0.27, 0.035);
+  const coneWhite = K.tri("ef-brick", 5, { local: true, relief: 0.1, roughness: 0.3, macro: 0.15, extra: grime("0.55") + "diffuseColor.rgb *= 0.92 + 0.08 * step(0.5, fract((vP.y + atan(vP.z, vP.x) * 0.05) * 90.0));" }); coneWhite.color.setRGB(1.45, 1.43, 1.36);
+  const coneBase = K.tri("ef-asphalt", 5, { local: true, relief: 0.7, roughness: 0.9, color: 0x6f6d6a });
+  const cone = (x, z, turn) => {
+    const g = new THREE.Group(); g.position.set(x, G, z); g.rotation.y = turn;
+    const H = 0.45, R0 = 0.108, R1 = 0.023, rAt = (y) => R0 + (R1 - R0) * (y / H), vv = (r, y) => new THREE.Vector2(r, y);
+    const lathe = (pts, m) => K.mesh(new THREE.LatheGeometry(pts, 48), m, g);
+    // the body with its flared foot and rolled lip, open at the top; the collars sleeved over it
+    lathe([vv(0.13, 0.021), vv(0.126, 0.026), vv(0.114, 0.034), vv(rAt(0.06), 0.06), vv(rAt(H - 0.012), H - 0.012), vv(R1 + 0.0025, H - 0.006), vv(R1 + 0.001, H), vv(R1 - 0.005, H), vv(R1 - 0.006, H - 0.05)], coneOrange);
+    for (const [a, b] of [[0.17, 0.25], [0.305, 0.355]]) lathe([vv(rAt(a) + 0.0002, a), vv(rAt(a) + 0.0016, a + 0.001), vv(rAt(b) + 0.0016, b - 0.001), vv(rAt(b) + 0.0002, b)], coneWhite);
+    const pad = new THREE.Shape(), q = 0.137, c = 0.022; pad.moveTo(-q + c, -q); pad.lineTo(q - c, -q); pad.lineTo(q, -q + c); pad.lineTo(q, q - c); pad.lineTo(q - c, q); pad.lineTo(-q + c, q); pad.lineTo(-q, q - c); pad.lineTo(-q, -q + c); pad.closePath();
+    const pg = new THREE.ExtrudeGeometry(pad, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2 }); pg.rotateX(-Math.PI / 2); pg.translate(0, 0.003, 0); K.mesh(pg, coneBase, g);
     S.group.add(g);
     return g;
   };
-  cone(sx - 0.66, -0.56); cone(sx + 0.56, -0.6); cone(-1.02, -0.5);
+  cone(sx - 0.66, -0.56, 0.2); cone(sx + 0.56, -0.6, -0.35); cone(-1.02, -0.5, 0.7);
 
   /* the tablet at the roadside, on its kickstand: EMS-Flow, light, with a
      live trace */
