@@ -2604,6 +2604,13 @@ const EVO3D = {
     <div class="evo-echo-box"><p><b>${esc(f.echo[0])} <span data-out="win">16</span></b><span data-out="winv"></span></p><canvas class="evo-echo" aria-hidden="true"></canvas><small>${esc(f.echo[1])}</small></div>
     <dl class="evo-means"><div class="m"><dt><i aria-hidden="true"></i>${esc(f.mean[0])}</dt><dd data-out="mean"></dd><dd class="s">${esc(f.mean[1])}</dd></div><div class="f"><dt><i aria-hidden="true"></i>${esc(f.fixed[0])}</dt><dd data-out="fixed"></dd><dd class="s" data-out="err">${esc(f.fixed[1])}</dd></div></dl>
   </div>`,
+  hydro: (f) => `${evoStage(f)}
+  <div class="ef3d-bar"><p class="evo-scale"><span>${esc(f.scale[0])}</span><i aria-hidden="true"></i><span>${esc(f.scale[1])}</span></p>${evoRange("evo-fast", f.vel, 5, 40, 20, "speed")}</div>
+  <div class="evo-read">
+    <div class="evo-cond"><p><b>${esc(f.about[0])}</b>${esc(f.about[1])}</p></div>
+    <div class="evo-cell"><b>${esc(f.head[0])}</b><output data-out="head"></output><small>${esc(f.head[1])}</small></div>
+    ${f.facts.map(([label, value, line]) => `<div class="evo-cell"><b>${esc(label)}</b><span class="v">${esc(value)}</span><small>${esc(line)}</small></div>`).join("")}
+  </div>${evoKey(f.key)}`,
   flow: (f) => `<div class="evo-split">${evoStage(f)}<div class="evo-panel">
     <p class="evo-l">${esc(f.control)}</p><div class="evo-shapes" role="group" aria-label="${esc(f.control)}">${f.shapes.map(([k, label], i) => `<button type="button" data-shape="${k}" aria-pressed="${!i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="w" d="${EVO_SHAPES[k][1]}"/><path d="${EVO_SHAPES[k][0]}"/></svg><span>${esc(label)}</span></button>`).join("")}</div>
     ${evoRange("evo-depth", f.depth, 10, 90, 45, "depth")}${evoRange("evo-vel", f.vel, 10, 150, 60, "velr")}
@@ -2795,6 +2802,7 @@ for (const pg of C.productPages) {
     pg.measurements && ["measurements", pg.measurements.nav, measureBand(pg.measurements)],
     pg.modes && ["how-it-measures", pg.modes.nav, diagramBand(pg.modes)],
     pg.streamline && ["stays-clear", pg.streamline.nav, shotsBand(pg.streamline)],
+    pg.lowProfile && ["low-profile", pg.lowProfile.nav, shotsBand(pg.lowProfile)],
     pg.measure && ["how-it-measures", pg.measure.nav, shotsBand(pg.measure)],
     pg.flowRate && ["flow", "", shotsBand(pg.flowRate)],
     pg.vented && ["depth", pg.vented.nav, shotsBand(pg.vented)],

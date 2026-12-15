@@ -24,6 +24,7 @@ OUT = ROOT / "src/assets/img/evo"
 SCENES = {
     "hero": (1200, 4, None),
     "clear": (1600, 5, None),
+    "hydro": (1600, 4, None),
     "measure": (1600, 4, None),
     "flow": (1200, 3, None),
     "depth": (1200, 3, '[data-step="0"]'),

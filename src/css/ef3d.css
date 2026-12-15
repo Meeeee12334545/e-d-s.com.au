@@ -339,7 +339,16 @@ html.js .ef-light:not(.is-static) .ef-stage > svg { visibility: hidden; }
 .evo-means .f dd { color: #a83c10; }
 .evo-means dd.s { font: 400 var(--text-2)/var(--lh-snug) var(--font-body); color: var(--muted); white-space: normal; }
 
-@media (min-width: 761px) { .evo-measure .ef3d-range { grid-template-columns: auto minmax(150px, 300px) 10ch; } }
+@media (min-width: 761px) { :is(.evo-measure, .evo-hydro) .ef3d-range { grid-template-columns: auto minmax(150px, 300px) 10ch; } }
+
+/* low profile: the flow coloured by its speed, and what that speed holds */
+.evo-scale { display: flex; align-items: center; gap: 12px; margin: 0; font: 500 var(--text-3)/1.2 var(--font-body); color: var(--ink-2); }
+.evo-scale i { display: flex; width: 132px; height: 6px; background: linear-gradient(90deg, #2f9c90, #d9f4ee 45%, #ffd23c); }
+.evo-hydro .evo-key { margin-top: 18px; }
+.evo-hydro .evo-read { grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); }
+.evo-cell b { display: block; font-size: var(--text-3); font-weight: 600; color: var(--ink); }
+.evo-cell :is(output, .v) { display: block; margin: 6px 0; font-family: var(--font-mono); font-size: var(--text-5); font-variant-numeric: tabular-nums; color: var(--brand-dark); white-space: nowrap; }
+.evo-cell small { display: block; font-size: var(--text-2); line-height: var(--lh-snug); color: var(--muted); }
 
 /* flow: the channel beside its shape, depth, velocity and the sum */
 .evo-split { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 44px); align-items: center; }
@@ -395,6 +404,7 @@ html.js .ef-light:not(.is-static) .ef-stage > svg { visibility: hidden; }
   .evo-read { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .evo-read > .evo-cond { grid-column: 1 / -1; border-bottom: 1px solid var(--border-strong); }
   .evo-read > .evo-echo-box { border-left: 0; }
+  .evo-hydro .evo-read { grid-template-columns: repeat(3, minmax(0, 1fr)); } .evo-hydro .evo-cond + .evo-cell { border-left: 0; }
   .evo-inside .ef3d-xkey { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .evo-split { grid-template-columns: 1fr; gap: 12px; }
 }
@@ -406,11 +416,13 @@ html.js .ef-light:not(.is-static) .ef-stage > svg { visibility: hidden; }
   .evo .ef3d-bar .ef3d-hint { text-align: center; }
   .evo .ef3d-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .evo .ef3d-seg button { justify-content: center; padding: 11px 4px; text-align: center; font-size: var(--text-2); }
-  .evo-measure .ef3d-range { grid-template-columns: 1fr 9ch; }
+  :is(.evo-measure, .evo-hydro) .ef3d-range { grid-template-columns: 1fr 9ch; }
   .evo-panel .ef3d-range > span { grid-column: 1; } .evo-panel .ef3d-range output { grid-column: 2; grid-row: 1; }
   .evo-shapes button { font-size: 10.5px; letter-spacing: -.01em; }
   .evo-inside .ef3d-pin { width: 20px; height: 20px; font-size: 11px; }
   .evo-key, .evo-inside .ef3d-xkey, .evo-ev, .evo-lists { grid-template-columns: minmax(0, 1fr); }
   .evo-read { grid-template-columns: minmax(0, 1fr); }
+  .evo-hydro .evo-read { grid-template-columns: minmax(0, 1fr); }
+  .evo-cell { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; padding-block: 12px; } .evo-cell :is(output, .v) { margin: 0; } .evo-cell small { grid-column: 1 / -1; } .evo-cell + .evo-cell { border-top: 1px solid var(--border-strong); }
   .evo-read > * + * { border-left: 0; } .evo-read > .evo-echo-box { border-bottom: 1px solid var(--border-strong); }
 }
