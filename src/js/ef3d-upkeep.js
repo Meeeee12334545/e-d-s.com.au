@@ -140,15 +140,19 @@ export default async function upkeep(K, fig) {
       rags.count = load[0]; lumps.count = load[1]; grit.count = load[2];
       solids.rag.slice(0, load[0]).forEach((r, i) => {
         r.x += vAt(r.depth) * dt; if (r.x > L) r.x -= 2 * L;
-        const z = -0.015 - r.lane * (w - 0.05);
+        const yaw = r.yaw + 0.2 * Math.sin(t * 0.7 + i), k = ends(r.x);
+        // the strip turns as it goes: keep all of it behind the cut, or its
+        // ends would poke out in front of the section and flash over it
+        const reach = 0.15 * r.len * k * Math.abs(Math.sin(yaw)) + 0.026 * k + 0.008;
+        const z = Math.min(-0.015 - r.lane * (w - 0.05), -reach);
         const lo = bed(z) + 0.012, y = lo + (yw + 0.001 - lo) * r.depth + (r.depth < 0.2 ? hump(r.x) : 0);
-        e.set(0, r.yaw + 0.2 * Math.sin(t * 0.7 + i), 0.15 * Math.sin(t * 1.3 + i * 2)); q.setFromEuler(e);
-        const k = ends(r.x); s.set(r.len * k, k, k);
+        e.set(0, yaw, 0.15 * Math.sin(t * 1.3 + i * 2)); q.setFromEuler(e);
+        s.set(r.len * k, k, k);
         rags.setMatrixAt(i, m4.compose(p.set(r.x, y, z), q, s));
       });
       solids.grease.slice(0, load[1]).forEach((g, i) => {
         g.x += vAt(1) * dt; if (g.x > L) g.x -= 2 * L;
-        const z = -0.02 - g.lane * (w - 0.06), y = yw + g.r * 0.12 + 0.003 * Math.sin(t * 2 + g.bob);   // riding high: fat floats
+        const z = Math.min(-0.02 - g.lane * (w - 0.06), -(g.r * 1.4 + 0.006)), y = yw + g.r * 0.12 + 0.003 * Math.sin(t * 2 + g.bob);   // riding high: fat floats; wholly behind the cut
         e.set(0.1 * Math.sin(t + g.bob), g.spin + t * 0.25, 0); q.setFromEuler(e);
         const k = ends(g.x) * g.r; s.set(k * 1.25, k, k);
         lumps.setMatrixAt(i, m4.compose(p.set(g.x, y, z), q, s));
@@ -156,7 +160,7 @@ export default async function upkeep(K, fig) {
       solids.grit.slice(0, load[2]).forEach((g, i) => {
         g.x += vAt(0) * 0.45 * g.lag * dt; if (g.x > L) g.x -= 2 * L;
         g.roll -= (vAt(0) * 0.45 * g.lag * dt) / g.r;
-        const z = -0.01 - g.lane * 0.16;
+        const z = -(g.r + 0.006) - g.lane * 0.16;
         e.set(0, 0, g.roll); q.setFromEuler(e);
         const k = ends(g.x) * g.r;
         grit.setMatrixAt(i, m4.compose(p.set(g.x, bed(z) + g.r * 0.85 + hump(g.x) * 0.9, z), q, s.set(k, k * 0.8, k)));

@@ -2780,7 +2780,10 @@ ${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products
     ${pg.anatomy && !pg.anatomy.model ? (pg.anatomy.src ? sfAnatomy(pg.anatomy) : anatomyFigure(pg.anatomy, pg.image)) : ""}
   </div>
   <aside class="aside">
-    ${pg.figure ? `<figure class="aside-figure" data-reveal="right"><div class="aside-plate"><img src="${pg.figure.src}" alt="${esc(pg.figure.alt)}" loading="lazy"></div><figcaption>${esc(pg.figure.caption)}</figcaption></figure>` : ""}
+    ${pg.figure ? (pg.three && pg.figure.three
+      // in 3D like the rest of the page, the picture kept for where 3D can't run
+      ? `<figure class="aside-figure ef3d ef3d-overview" data-ef3d="overview" data-tags="${esc(JSON.stringify(pg.figure.three.tags))}" data-reveal="right"><div class="ef3d-stage" role="img" aria-label="${esc(pg.figure.three.alt)}"></div><div class="ef3d-static"><div class="aside-plate"><img src="${pg.figure.src}" alt="${esc(pg.figure.alt)}" loading="lazy"></div></div><figcaption>${esc(pg.figure.caption)}</figcaption></figure>`
+      : `<figure class="aside-figure" data-reveal="right"><div class="aside-plate"><img src="${pg.figure.src}" alt="${esc(pg.figure.alt)}" loading="lazy"></div><figcaption>${esc(pg.figure.caption)}</figcaption></figure>`) : ""}
     ${pg.glance ? `<div class="aside-card" data-reveal="right"><h2>${esc(pg.glance.heading)}</h2><table class="specs"><tbody>${pg.glance.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <div class="aside-card" data-reveal="right"><h2>Documents</h2><ul class="aside-links docs">${pg.docs.map((d) => `<li><a href="${d.href}" rel="noopener"><span>${esc(`${pg.name} ${d.label.toLowerCase()}`)}<small>${docType(d.href)} · ${esc(d.note)}</small></span>${icon("download")}</a></li>`).join("")}</ul></div>
     <div class="aside-card" data-reveal="right"><h2>Works With</h2><ul class="aside-links docs">${pg.worksWith.map(([href, t, d]) => `<li><a href="${r}${href}"><span>${esc(t)}<small>${esc(d)}</small></span>${icon("arrow-right")}</a></li>`).join("")}</ul></div>
