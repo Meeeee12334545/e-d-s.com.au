@@ -5,7 +5,8 @@
 
 Each material is worked out as a height field and a colour, both tiling, and
 written as a pair: src/assets/img/tex/ef-<name>.webp (colour) and
-ef-<name>-n.webp (its relief, as a tangent-space normal map). Nothing is
+ef-<name>-n.webp (its relief, as a tangent-space normal map); the deep ones
+have a third, ef-<name>-h.webp, the height itself. Nothing is
 photographed or downloaded: cast concrete with blowholes and shutter marks,
 sawn concrete with its aggregate cut through, dug clay, rolled asphalt, fired
 brick. Deterministic, so a rebuild changes nothing.
@@ -74,13 +75,15 @@ def blobs(n_blobs, r0, r1, depth=1.0, n=N):
     return h
 
 
-def save(name, col, height, strength, q=80, size=N):
+def save(name, col, height, strength, q=80, size=N, deep=False):
     gx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * strength
     gy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * strength
     l = np.sqrt(gx ** 2 + gy ** 2 + 1)
     nrm = np.stack([-gx / l, gy / l, 1 / l], -1) * 0.5 + 0.5
     pair = [("-n", nrm, 78, 512)]
     if col is not None: pair.insert(0, ("", np.clip(col, 0, 1), q, size))
+    if deep:   # the height itself, for the materials drawn with real depth
+        lo, hi = np.percentile(height, (0.5, 99.5)); pair.append(("-h", np.repeat(np.clip((height - lo) / (hi - lo), 0, 1)[..., None], 3, -1), 72, 512))
     for suffix, a, quality, px in pair:   # relief is soft enough at half size
         im = Image.fromarray((a * 255 + 0.5).astype("uint8"))
         if px != N: im = im.resize((px, px), Image.LANCZOS)
@@ -119,7 +122,7 @@ def sawn():
     c = flat("#a9a69d")
     c = mix(c, rgb("#938f84"), smooth(mid, 0.4, 0.8) * 0.5)
     c = c * (1 - sand[..., None] * 0.12) + sand[..., None] * 0.12 * tones[R.integers(0, len(tones), fn)][fi]
-    c = c * (1 - stone[..., None] * 0.6) + tint * stone[..., None] * 0.6
+    c = c * (1 - stone[..., None] * 0.68) + tint * stone[..., None] * 0.68
     c *= (0.9 + 0.2 * fine)[..., None]
     saw = np.sin(np.arange(N) / N * 2 * np.pi * 36)[None, :] * 0.5 * noise(2, 1, 8)
     pits = blobs(260, 1, 4.5)
@@ -142,7 +145,7 @@ def clay():
     c = mix(c, rgb("#b3a184"), smooth(noise(2.4, 2, 20), 0.6, 0.82) * 0.5)
     c *= (0.5 + 0.75 * (0.5 * clod + 0.5 * crumb) + 0.25 * drag + 0.2 * fine)[..., None]
     c = mix(c, rgb("#3c2a1e"), crack * 0.6)
-    save("clay", c, h, 3.0)
+    save("clay", c, h, 3.0, deep=True)
 
 
 def asphalt():
@@ -156,7 +159,7 @@ def asphalt():
     k = (smooth(chip, 0.3, 0.75) * (0.35 + 0.6 * lift))[..., None]
     c = c * (1 - k) + tones[R.integers(0, len(tones), n)][i] * k
     c *= (0.82 + 0.2 * big + 0.16 * fine)[..., None]
-    save("asphalt", c, chip * (0.6 + 0.6 * lift) + 0.2 * fine, 1.9)
+    save("asphalt", c, chip * (0.6 + 0.6 * lift) + 0.2 * fine, 1.9, deep=True)
 
 
 def brick():
@@ -189,7 +192,7 @@ def gravel():
         top = hh > h; h = np.maximum(h, hh)
         col = tones[R.integers(0, len(tones), n)][i] * (0.55 + 0.4 * s + 0.35 * tilt + 0.3 * (fine - 0.5))[..., None]
         k = (s * top)[..., None]; c = c * (1 - k) + col * k
-    save("gravel", c, h + 0.08 * fine, 5.0)
+    save("gravel", c, h + 0.08 * fine, 5.0, deep=True)
 
 
 def ripple():
