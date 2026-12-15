@@ -1,9 +1,10 @@
 // "Unmatched accuracy, from the surface down." A length of smooth glass
 // reinforced pipe bedded on crushed rock, seen from its open end and cut along
 // its length, so velocity and area read at once: the 24 GHz
-// radar's footprint on the moving surface; arrows through the depth, fastest a
-// little below the surface and nothing at the bed, with the mean; the depth
-// from the 120 GHz radar down to the bed; and, on the end, the wetted area
+// radar's footprint on the moving surface; right beneath it, arrows through the
+// depth, fastest a little below the surface and nothing at the bed, with the
+// mean, the top one in the radar's green; the depth from the 120 GHz radar,
+// dimensioned just past the arrows; and, on the end, the wetted area
 // shaded by velocity. The depth control raises and lowers the water, and the
 // tiles under the stage work v̄ × A = Q for it (illustrative values).
 
@@ -61,8 +62,10 @@ export default async function accuracy(K, fig) {
     return g;
   };
 
-  /* the velocity through the depth, on the cut along the pipe */
-  const xs = 0.5, maxLen = 0.42, ROWS = 14;
+  /* the velocity through the depth, on the cut along the pipe,
+     starting under the upstream edge of the radar's footprint (set in build) */
+  let xs = 0;
+  const maxLen = 0.42, ROWS = 14;
   const prof = (z) => Math.pow(z, 0.17) - 0.9 * Math.max(0, z - 0.82) ** 2;
   let fmax = 0, fsum = 0; for (let i = 0; i <= 200; i++) { const f = prof(i / 200); fmax = Math.max(fmax, f); fsum += f; }
   const meanK = fsum / 201 / fmax;
@@ -81,14 +84,14 @@ export default async function accuracy(K, fig) {
   const dots = new THREE.InstancedMesh(dotG, mint, ROWS * 2); dots.frustumCulled = false; prof3.add(dots);
   const mtx = new THREE.Matrix4(), q0 = new THREE.Quaternion(), sc = V();
 
-  /* the depth, from the 120 GHz radar's axis down to the bed */
+  /* the depth the 120 GHz radar gives, as a dimension past the arrows' tips */
   const dim = new THREE.Group(); dim.position.z = 0.03; scene.add(dim);
   const dimRod = new THREE.Mesh(baseG, green); dim.add(dimRod);
   const tipG = new THREE.ConeGeometry(0.012, 0.032, 16);
   const tipUp = new THREE.Mesh(tipG, green), tipDn = new THREE.Mesh(tipG, green); tipDn.rotation.x = Math.PI; dim.add(tipUp, tipDn);
   const tickG = new THREE.BoxGeometry(0.07, 0.003, 0.003);
   const tickA = new THREE.Mesh(tickG, green), tickB = new THREE.Mesh(tickG, green); dim.add(tickA, tickB);
-  const domeW = V();
+  const domeW = V(); let dimX = 0;
 
   /* the view and its labels */
   const v = K.view(fig, stage, {
@@ -110,9 +113,10 @@ export default async function accuracy(K, fig) {
   };
   const tags = {};
   tags.surface = v.label(words.surface || "Surface velocity", footprint, { offset: [-18, -58] }); tags.surface.el.classList.add("r");
-  tags.profile = v.label(words.profile || "Velocity through the depth", () => V(xs, S.surfaceY(), 0.006), { offset: [-4, -20], when: wide });
+  // beside the depth beam, sliding clear of the sensor as the water nears it
+  tags.profile = v.label(words.profile || "Velocity through the depth", () => V(domeW.x + 0.26 * THREE.MathUtils.smoothstep(S.surfaceY(), -0.02, 0.1), S.surfaceY(), 0.006), { offset: [20, -22], when: wide });
   tags.mean = v.label(words.mean || "Mean velocity", () => V(xs + maxLen * meanK * (rows.scale || 1), -Ri, 0.006), { offset: [-8, 16] }); tags.mean.el.classList.add("r");
-  tags.depth = v.label(Object.assign(document.createElement("span"), { className: "ef3d-tag" }), () => V(domeW.x, (S.surfaceY() - Ri) / 2, 0.03), { offset: [-12, 0] }); tags.depth.el.classList.add("r");
+  tags.depth = v.label(Object.assign(document.createElement("span"), { className: "ef3d-tag" }), () => V(dimX, -Ri + (S.surfaceY() + Ri) * 0.62, 0.03), { offset: [12, 0] });
   tags.area = v.label(words.area || "Wetted area", () => V(L, -Ri + (S.surfaceY() + Ri) * 0.42, -0.17)); tags.area.el.classList.add("c");
   tags.flow = v.label(words.flow ? `${words.flow} →` : "Flow →", () => V(-0.92, -Ri + (S.surfaceY() + Ri) * 0.3, 0), { when: () => wide() && !overlaps(tags.flow.el, tags.surface.el) }); tags.flow.el.classList.add("c");
   const overlaps = (a, b) => { const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return p.left < q.right + 6 && q.left < p.right + 6 && p.top < q.bottom + 4 && q.top < p.bottom + 4; };
@@ -145,10 +149,13 @@ export default async function accuracy(K, fig) {
     area.geometry.dispose(); area.geometry = areaShape(yw); areaMat.uniforms.uLevel.value = yw;
     // the rows: evenly through the depth, longer with the water's speed (scaled a little with depth too)
     const scale = 0.72 + 0.28 * Math.min(1, depth / 0.4); rows.scale = scale;
+    const foot = footprint();
+    xs = foot.x - Math.tan(0.21) * foot.distanceTo(aimP);
     const n = Math.max(4, Math.min(ROWS, Math.round(depth / 0.026)));
     rows.forEach((r, i) => {
       const on = i < n;
       r.s.visible = r.hd.visible = on;
+      r.s.material = r.hd.material = i === n - 1 ? green : ink;   // the surface, as the radar reads it
       if (!on) return;
       const z = (i + 0.5) / n, y = inv + z * depth;
       r.v = prof(z) / fmax; r.len = Math.max(0.035, maxLen * scale * r.v); r.y = y;
@@ -156,14 +163,15 @@ export default async function accuracy(K, fig) {
       r.hd.position.set(xs + r.len - 0.015, y, 0);
     });
     rows.n = n;
-    baseRod.position.y = inv; baseRod.scale.y = depth;
+    baseRod.position.set(xs, inv, 0); baseRod.scale.y = depth;
     const mx = xs + maxLen * scale * meanK;
     dashes.forEach((m, i) => { const seg = depth / dashes.length; m.position.set(mx, inv + i * seg + seg * 0.2, 0); m.scale.y = seg * 0.55; });
-    // the depth dimension, under the depth radar
+    // the depth dimension, clear of the arrows
     S.sensor.group.updateMatrixWorld(); domeW.copy(K.SENSOR_AIM.dep.at); S.sensor.group.localToWorld(domeW);
-    dimRod.position.set(domeW.x, inv + 0.03, 0); dimRod.scale.y = Math.max(0.001, depth - 0.06);
-    tipUp.position.set(domeW.x, yw - 0.016, 0); tipDn.position.set(domeW.x, inv + 0.016, 0);
-    tickA.position.set(domeW.x, yw, 0); tickB.position.set(domeW.x, inv, 0);
+    dimX = Math.max(domeW.x, xs + maxLen * scale + 0.06);
+    dimRod.position.set(dimX, inv + 0.03, 0); dimRod.scale.y = Math.max(0.001, depth - 0.06);
+    tipUp.position.set(dimX, yw - 0.016, 0); tipDn.position.set(dimX, inv + 0.016, 0);
+    tickA.position.set(dimX, yw, 0); tickB.position.set(dimX, inv, 0);
     report();
   };
   const tick = (dt, t) => {

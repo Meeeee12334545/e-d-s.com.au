@@ -2199,7 +2199,7 @@ export const diagrams = {
     },
   },
   eflowProfile: {
-    alt: "Illustration in two parts. Along the pipe, E-Flow 3's velocity radar reads the water surface, and arrows show velocity through the depth, fastest near the surface and slowing to nothing at the bed. A dashed line marks the mean, and the depth radar measures the depth. Across the pipe, the wetted area below the surface is shaded by velocity, lighter where the water moves faster, with the depth marked.",
+    alt: "Illustration in two parts. Along the pipe, E-Flow 3's velocity radar reads the water surface, and arrows beneath the beam show velocity through the depth, fastest near the surface and slowing to nothing at the bed. A dashed line marks the mean, and the depth radar measures the depth. Across the pipe, the wetted area below the surface is shaded by velocity, lighter where the water moves faster, with the depth marked.",
     caption: "Illustration: mean velocity times wetted area is flow, worked out in the sensor itself.",
     panels: [
       ["Velocity: from the surface through the depth", "What the radar reads, and the mean it gives"],
@@ -2209,7 +2209,7 @@ export const diagrams = {
     legend: [["radar", "Radar beam"], ["profile", "Velocity through the depth"], ["mean", "Mean velocity"]],
     labels: { surface: ["Surface velocity, read across", "the 24 GHz radar footprint"], mean: ["Corrected through the depth", "to mean velocity"], depth: ["Depth by", "120 GHz radar"], flow: "Flow", area: "Wetted area A", key: ["Slower", "Faster"] },
     three: {
-      alt: "A 600 mm pipe bedded on crushed rock and cut away in 3D, along its length and across its end, with E-Flow 3 at the top of it. A green radar beam reaches upstream to the moving water surface for velocity, and another reaches straight down for depth, which is marked from the surface to the bed. Arrows in the water show the velocity through the depth, fastest a little below the surface and slowing to nothing at the bed, with the mean marked. Across the pipe, the wetted area is shaded by velocity, lighter where the water moves faster. The depth can be raised and lowered.",
+      alt: "A 600 mm pipe bedded on crushed rock and cut away in 3D, along its length and across its end, with E-Flow 3 at the top of it. A green radar beam reaches upstream to the moving water surface for velocity, and another reaches straight down for depth, which is marked from the surface to the bed. Right beneath the velocity beam, arrows in the water show the velocity through the depth, fastest a little below the surface and slowing to nothing at the bed, with the mean marked. Across the pipe, the wetted area is shaded by velocity, lighter where the water moves faster. The depth can be raised and lowered.",
       control: "Depth of flow",
       tags: { surface: "Surface velocity, 24 GHz radar", profile: "Velocity through the depth", mean: "Mean velocity", depth: "Depth, 120 GHz radar", area: "Wetted area", flow: "Flow", short: { surface: "Surface velocity", depth: "Depth" } },
       key: ["Slower", "Faster"],
