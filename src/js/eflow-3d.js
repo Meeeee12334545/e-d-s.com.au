@@ -1201,3 +1201,7 @@ function scratchMap(THREE) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.6, 0.6); t.anisotropy = 16;
   return t;
 }
+
+// Shared with the E-Flow 3 scenes elsewhere on the page (ef3d.js), which reuse
+// this model as it is: the same module, so it is built from the same code.
+export { buildModel, studioScene };

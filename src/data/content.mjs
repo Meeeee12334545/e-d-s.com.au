@@ -2156,6 +2156,14 @@ export const diagrams = {
     ],
     legend: [["radar", "Radar beam"], ["us", "Ultrasonic beam"], ["profile", "Velocity through the depth"], ["mean", "Mean velocity"]],
     labels: { surface: "Surface velocity", profile: "Velocity profile", mean: "Mean", flow: "Flow", above: "Free surface present", full: "Pipe full: radar stands by", head: ["Pressure", "head"] },
+    three: {
+      alts: [
+        "A sewer cut away in 3D in normal flow: E-Flow 3 on a stainless saddle at the top of the pipe, upstream of a manhole, with the pipe partly full. One green radar beam reaches upstream to the moving water surface for velocity, another reaches straight down for depth.",
+        "The same sewer surcharged: the pipe runs full and the water has risen up the manhole. Two blue ultrasonic beams reach upstream into the water from the nose of E-Flow 3, and rings spread from the pressure port beneath it. The radar stands by.",
+      ],
+      tags: { surface: "Surface velocity", depth: "Depth", flow: "Flow", standby: "Radar standing by", head: "Pressure head", manhole: "Manhole", logger: "Logger" },
+      caption: "Illustration of E-Flow 3 at the top of a 600 mm sewer, upstream of a manhole. The two views turn together.",
+    },
   },
   eflowObvert: {
     alt: "Illustration of two sewer pipes in section. In the first, a conventional flow sensor sits on the invert, with rag, grease and silt carried past it by the flow. In the second, E-Flow 3 sits at the obvert above the water, reading the surface by radar, while the same solids pass beneath it.",
@@ -2166,6 +2174,16 @@ export const diagrams = {
     ],
     legend: [["solid", "Rag, grease and silt"], ["radar", "Radar beam"]],
     labels: { invert: "Sensor on the invert", fouled: ["Rag, grease and silt", "pass over it"], obvert: "E-Flow 3 at the obvert", clear: ["Solids pass beneath,", "with nothing to foul"], flow: "Flow" },
+    three: {
+      alts: [
+        "A sewer cut away in 3D, with a conventional flow sensor strapped to the bottom of the pipe. Strands of rag, lumps of grease and grit carried by the flow pass over it.",
+        "The same sewer with E-Flow 3 at the top of the pipe. Its radar reads the moving surface, and the same rag, grease and grit pass beneath it, clear of the sensor.",
+      ],
+      tags: { invert: "Sensor on the invert", fouled: ["Rag, grease and silt", "pass over it"], obvert: "E-Flow 3 at the obvert", clear: ["Solids pass beneath,", "with nothing to foul"], flow: "Flow" },
+      control: "How much the sewer carries",
+      states: ["Everyday flow", "After rain"],
+      caption: "Illustration: the same solids pass both sensors. Where the sensor sits decides how often someone has to visit it. The two views turn together.",
+    },
   },
   eflowProfile: {
     alt: "Illustration in two parts. Along the pipe, E-Flow 3's velocity radar reads the water surface, and arrows show velocity through the depth, fastest near the surface and slowing to nothing at the bed. A dashed line marks the mean, and the depth radar measures the depth. Across the pipe, the wetted area below the surface is shaded by velocity, lighter where the water moves faster, with the depth marked.",
@@ -2177,6 +2195,15 @@ export const diagrams = {
     sum: [["v̄", "Mean velocity", "Radar 2 % of reading, ultrasonic 1 %"], ["A", "Wetted area", "From depth, 0.2 % of full scale ± 1 mm"], ["Q", "Flow", "Computed in the sensor"]],
     legend: [["radar", "Radar beam"], ["profile", "Velocity through the depth"], ["mean", "Mean velocity"]],
     labels: { surface: ["Surface velocity, read across", "the 24 GHz radar footprint"], mean: ["Corrected through the depth", "to mean velocity"], depth: ["Depth by", "120 GHz radar"], flow: "Flow", area: "Wetted area A", key: ["Slower", "Faster"] },
+    three: {
+      alt: "A 600 mm sewer cut away in 3D, along its length and across its end, with E-Flow 3 at the top of the pipe. A green radar beam reaches upstream to the moving water surface for velocity, and another reaches straight down for depth, which is marked from the surface to the bed. Arrows in the water show the velocity through the depth, fastest a little below the surface and slowing to nothing at the bed, with the mean marked. Across the pipe, the wetted area is shaded by velocity, lighter where the water moves faster. The depth can be raised and lowered.",
+      control: "Depth of flow",
+      tags: { surface: "Surface velocity, 24 GHz radar", profile: "Velocity through the depth", mean: "Mean velocity", depth: "Depth, 120 GHz radar", area: "Wetted area", flow: "Flow", short: { surface: "Surface velocity", depth: "Depth" } },
+      key: ["Slower", "Faster"],
+      units: { v: "m/s", a: "m²", q: "L/s" },
+      note: "Values are illustrative, for a 600 mm sewer.",
+      caption: "Illustration: mean velocity times wetted area is flow, worked out in the sensor itself. Change the depth to see the area and the velocity follow.",
+    },
   },
   eflowXray: {
     alt: "Illustration of E-Flow 3 seen through its housing as it hangs from the top of the pipe. It shows the stainless mounting bracket, the composite housing, the potted electronics, the radar windows with their beams reaching the water, the ultrasonic windows and pressure port on the nose, and the cable leaving towards the manhole. Numbered markers match the list beneath.",
@@ -2189,6 +2216,12 @@ export const diagrams = {
       ["Sealed ultrasonic windows.", "Dual 1 MHz transducers sealed behind two round windows in the nose. Velocity is signed, so reverse flow shows up too."],
       ["Integral cable.", "Power and RS485 in one cable, sized to suit the manhole. Firmware updates run over it through an EDS logger."],
     ],
+    three: {
+      alt: "E-Flow 3 in 3D, hanging from a length of concrete pipe crown on its stainless bracket, with its cable leaving towards the manhole. Its housing can turn to clear glass to show the potted electronics, the radar modules behind the sloping face and in the dome, the two ultrasonic transducers behind the round windows, the stainless pressure transducer at the port and the cable cores. Numbered markers match the list beneath.",
+      caption: "Illustration: how E-Flow 3 is built, seen through its housing. Not an engineering drawing.",
+      control: "Housing",
+      modes: [["outside", "Outside"], ["inside", "Inside"]],
+    },
   },
   eflowInstall: {
     alt: "Four illustrations of one manhole, each adding the next part. First, E-Flow 3 is fitted at the top of the pipe from the manhole opening. Second, its cable is clipped up the shaft wall. Third, the logger hangs near the top of the shaft and reports over 4G. Fourth, a tablet at the surface commissions it through the logger.",
@@ -2199,6 +2232,15 @@ export const diagrams = {
       ["Hang the logger near the top", "The EDS logger powers and polls the sensor over RS485, and reports over 4G. Any RS485 device can take its place."],
       ["Commission from the surface", "Set up and verified with EMS-Flow through the logger, with no confined space entry."],
     ],
+    three: {
+      alt: "A manhole and sewer cut away in 3D, installed in four steps from the road. E-Flow 3 is lowered through the opening on an install pole and seated on its bracket at the top of the pipe, facing the incoming flow. Its cable is clipped up the shaft wall. The logger is lowered and hung near the top of the shaft and sends a 4G signal. With the cover back on, a tablet at the roadside commissions the sensor through the logger, and the radar starts measuring.",
+      stepsLabel: "Installation steps",
+      tags: {
+        sensor: "E-Flow 3 on its bracket", pole: "Install pole", cable: "Cable clipped to the wall", logger: "EDS logger, 4G", tablet: "EMS-Flow", measuring: "Measuring",
+        screen: { title: "EMS-Flow", device: "E-Flow 3", status: "Sensor OK", depth: "Depth", velocity: "Velocity", flow: "Flow" },
+      },
+      caption: "Illustration: an E-Flow 3 installation, step by step, all from the surface. Pick a step, or let it play.",
+    },
   },
   eflowCompare: {
     alt: "Illustration of one storm recorded by three kinds of flow meter. Each row shows the flow that actually passed as a dashed line, with the time the pipe ran full shaded. A non-contact radar alone records the flow until the pipe surcharges, then has a gap until the surface returns. A sensor on the invert records through the surcharge, though its reading can drift low if rag and grease build up on it. E-Flow 3 records the whole storm, by radar before and after the surcharge and by ultrasonic and pressure through it, with no gap.",
@@ -2346,7 +2388,8 @@ export const productPages = [
     lede: "Non-contact radar in normal flow. Doppler ultrasonic and pressure in surcharge. Seamless switching, so the record never stops.",
     description: "EDS E-Flow 3 sewer flow meter: non-contact radar in normal flow, Doppler ultrasonic and pressure in surcharge, with seamless changeover and minimal upkeep.",
     image: img("e-flow-3.png"),
-    hero: { caption: "Illustration: radar while there's a free surface, ultrasonic and pressure when the pipe runs full.", normal: "Normal flow: radar", surcharge: "Surcharge: ultrasonic and pressure" },
+    three: true,   // the drawings below the model band are 3D scenes (ef3d.js)
+    hero: { caption: "Illustration: radar while there's a free surface, ultrasonic and pressure when the pipe runs full.", alt: "E-Flow 3 at the top of a sewer cut away in 3D, through a storm: green radar beams read the water surface in normal flow, then, as the pipe fills and the water rises up the manhole, blue ultrasonic beams and the pressure port take over.", normal: "Normal flow: radar", surcharge: "Surcharge: ultrasonic and pressure" },
     figure: { src: img("e-flow-3-installation.jpg"), alt: "Cutaway of a sewer with E-Flow 3 mounted at the top of the pipe and cabled to a data logger near the top of the manhole", caption: "E-Flow 3 at the top of the pipe, cabled to a logger in the shaft" },
     docs: [
       { label: "Datasheet", note: "Principle of operation, full specifications, installation and wiring.", href: localDoc("eds-e-flow-3-datasheet.pdf") },
