@@ -188,6 +188,7 @@ html:not(.js) .ef3d > figcaption, .ef3d.is-static > figcaption { display: none; 
    on the deep teal panel, so its labels are dark plates */
 .ef-stage > .ef3d-stage { grid-area: 1 / 1; z-index: 2; aspect-ratio: auto; pointer-events: none; }
 .ef-stage > .ef3d-stage::before { display: none; }
+.ef-demo.is-static .ef-stage > .ef3d-stage { display: none; }
 .ef-demo.is-ready .ef-stage > .ef3d-stage { pointer-events: auto; }
 .ef-demo.is-ready .ef-stage > svg { visibility: hidden; }
 /* on the light band the dark drawing is only the fallback: until the scene
@@ -202,7 +203,7 @@ html.js .ef-light:not(.is-static) .ef-stage > svg { visibility: hidden; }
 .ef-demo.is-ready .ef3d-mode { opacity: 1; }
 @media (max-width: 700px) {
   .ef-demo.is-ready .ef-stage > svg { display: none; }
-  .ef-stage > .ef3d-stage { --ar: 4 / 3; aspect-ratio: var(--ar); }
+  .ef-demo.is-ready .ef-stage > .ef3d-stage { --ar: 4 / 3; aspect-ratio: var(--ar); }
   .ef3d-mode { left: 8px; top: 8px; font-size: var(--text-1); }
 }
 .ef3d-mode i { width: 8px; height: 8px; border-radius: 50%; background: #23874b; }
@@ -277,3 +278,17 @@ html.js .ef-light:not(.is-static) .ef-stage > svg { visibility: hidden; }
   .dg-system.ef-lit .sys-link i { background: repeating-linear-gradient(180deg, var(--brand) 0 8px, transparent 8px 14px); background-size: 2px 28px; }
   .dg-system.ef-lit .sys-link i::after { border-left-color: transparent; border-top-color: var(--brand); }
 }
+
+/* the old drawings, shown where 3D can't run, on white plates too: the words
+   the dark screen set in white are set in ink */
+.diagram.ef-lit .dg-numbered b, .diagram.ef-lit .dg-step-h b { color: var(--ink); }
+.diagram.ef-lit .dg-steps li > p:last-child { color: var(--ink-2); }
+.diagram.ef-lit .dg-step-n { color: #fff; background: var(--brand); box-shadow: none; }
+.diagram.ef-lit .dg-steps .dg-stack { box-shadow: 0 0 0 1px var(--border); }
+.diagram.ef-lit .dg-pin.xr circle { stroke: #fff; }
+.diagram.ef-lit .dg-n.xr { box-shadow: none; }
+#ef-svg.ef-lit text { fill: var(--ink-2); }
+#ef-svg.ef-lit .ef-tag { fill: #0f5f57; stroke: rgba(255, 255, 255, .9); }
+#ef-svg.ef-lit .ef-tag.r { fill: #1b7a43; } #ef-svg.ef-lit .ef-tag.u { fill: #155e86; }
+#ef-svg.ef-lit .ef-head text { fill: #155e86; }
+#ef-svg.ef-lit .ef-flow-l { fill: #fff; }
