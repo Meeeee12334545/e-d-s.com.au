@@ -1,30 +1,46 @@
-// Beside the overview: where E-Flow 3 lives, at a glance. The sewer and
-// manhole cut away from above and to one side, E-Flow 3 at the pipe obvert
-// with its radar pair reading the water, and the cable up the shaft to the
-// logger. Quiet: normal flow, nothing changing over.
+// Beside the overview: where E-Flow 3 lives, as someone standing in the
+// manhole would see it. The mouth of the incoming sewer ahead, E-Flow 3 at
+// the crown just inside it with its radar pair reading the water, its cable
+// up the wall to the logger beside the step irons, and daylight from the
+// opening overhead. Quiet: normal flow, nothing changing over.
 
 export default async function overview(K, fig) {
-  const { THREE, V } = K;
+  const { THREE, V, M } = K;
   const stage = fig.querySelector(".ef3d-stage");
   const words = JSON.parse(fig.dataset.tags || "{}");
-  const scene = new THREE.Scene();
-  const S = K.sewer({ L: 1.25, sx: 0.5, G: 1.3, D: 1.05, joint: -0.82, level: 0.24 });
-  scene.add(S.group);
-  K.light(scene, { at: [-2.4, 5.6, 4.4], span: 2.2, target: [0, 0.2, -0.5], key: 2.6 });
-  K.floorShadow(scene, 2.5, 1.05, S.bottom, 0, -0.52);
-  S.show(1, 0);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0b09);
+  const sx = 0.62, Rs = 0.6;
+  const S = K.bore({ sx, Rs, sensorX: -0.24, x0: -3.4, x1: 1.5, level: 0.17, joints: [-0.55, -1.75, -2.95], irons: 0.82, damp: 0.75, ringJoints: [0.98], measuring: { gain: 0.8 } });
+  scene.add(S.group); S.show(1, 0);
+
+  /* the cable out of the pipe, up the wall and into the logger */
+  const at = (a, y, off = 0.012) => V(sx - (Rs - off) * Math.cos(a), y, (Rs - off) * Math.sin(a));   // a: round the wall from the pipe's mouth, towards +z
+  const la = 0.6, ly = 0.6, back = V(-Math.cos(la), 0, Math.sin(la)), lp = at(la, ly, 0.108);
+  const hawk = K.hawk(S.group, back); hawk.position.copy(lp);
+  const conn = lp.clone().add(V(0.02, 0.05, -0.03)), g = S.gland, Ri = S.Ri;
+  K.tube([g, V(g.x + 0.04, g.y + 0.008, 0.01), V(g.x + 0.08, Ri - 0.02, 0.03), V(-0.0, Ri - 0.014, 0.05), at(0.1, Ri + 0.012, 0.004), at(0.17, Ri + 0.05), at(0.26, Ri + 0.16), at(0.3, 0.6), at(0.34, 0.74, 0.03), conn.clone().add(V(0.03, 0.1, -0.03)), conn.clone().add(V(0.004, 0.03, 0)), conn], 0.0055, M.cable, S.group);
+  for (const [a, y] of [[0.19, Ri + 0.075], [0.275, 0.49], [0.302, 0.62]]) K.tube([at(a - 0.035, y, 0.001), at(a - 0.032, y, 0.014), at(a + 0.032, y, 0.014), at(a + 0.035, y, 0.001)], 0.0034, M.steel, S.group).castShadow = false;
+
+  /* light: the sky through the opening, a torch beside the camera */
+  scene.environment = K.env; scene.environmentIntensity = 0.2;
+  scene.add(new THREE.HemisphereLight(0xdfe8ea, 0x5a5446, 0.85));
+  const day = new THREE.SpotLight(0xf4f8ff, 34, 8, 0.44, 0.55, 1.6); day.position.set(sx + 0.42, 3.1, 0.26); day.target.position.set(sx - 0.5, 0.0, -0.08);
+  day.castShadow = true; day.shadow.mapSize.set(2048, 2048); day.shadow.camera.near = 0.4; day.shadow.camera.far = 6; day.shadow.bias = -0.0004; day.shadow.normalBias = 0.006; day.shadow.radius = 5; day.shadow.autoUpdate = false; day.shadow.needsUpdate = true;
+  const torch = new THREE.SpotLight(0xfff6ea, 4.4, 7, 0.6, 0.85, 1.5); torch.position.set(sx + 0.5, 0.42, 0.3); torch.target.position.set(-0.7, 0.0, 0);
+  scene.add(day, day.target, torch, torch.target);
 
   const v = K.view(fig, stage, {
-    scene, target: [0.02, 0.28, -0.48], yaw: -0.62, pitch: 0.34, frame: 3.2, fov: 26,
-    limits: { yaw: [-1.15, 0.6], pitch: [0.08, 0.75], zoom: [1, 2.4] },
+    scene, target: [0.0, 0.25, 0.06], yaw: 1.38, pitch: 0.06, frame: 1.74, fov: 56,
+    limits: { yaw: [1.22, 1.64], pitch: [-0.02, 0.3], zoom: [1, 2] }, look: { aoRadius: 0.12, ao: 1.1, vignette: 0.5, grain: 0.03 },
     update: (dt, t) => S.update(t),
   });
-  // the sensor's name sits above the crown, its place in small type beneath
+  S.water(v, 0.6);
+  // the sensor's name, its place in small type beneath
   const tag = document.createElement("span"); tag.className = "ef3d-tag ef3d-name r";
   tag.innerHTML = `<b>${words.sensor || "E-Flow 3"}</b><small>${words.where || "sensor at the pipe obvert"}</small>`;
-  v.label(tag, () => S.sensor.group, { offset: [-18, -34] });
+  v.label(tag, () => S.sensor.group, { offset: [-40, 12] });
   const p = V();
-  v.label(words.radar || "Dual radar", () => p.set(S.sensorX - 0.3, S.surfaceY() + 0.04, -0.02), { offset: [-10, 12] }).el.classList.add("r");
-  v.label(words.logger || "Data logger", () => S.logger, { offset: [22, -4] });
+  v.label(words.radar || "Dual radar", () => p.set(S.sensorX - 0.2, S.surfaceY() + 0.08, -0.05), { offset: [26, 0] });
+  v.label(words.logger || "Data logger", () => hawk, { offset: [40, 0] });
   await K.reveal(fig, [v]);
 }

@@ -1,22 +1,25 @@
-// "Less maintenance than any other open channel flow meter." The same sewer
-// twice, cut away: on the left a conventional sensor strapped to the invert,
-// on the right E-Flow 3 at the obvert. The same solids pass both: strands of
+// "Less maintenance than any other open channel flow meter." An old brick
+// sewer, brick by brick, in two close-ups: on the left, down at the water, a
+// conventional sensor strapped to the invert; on the right, up at the crown,
+// E-Flow 3 at the obvert. The same solids pass both: strands of
 // rag rippling in the current, lumps of grease riding the surface, grit
 // rolling along the bed. Over the invert sensor they pass over it; under
 // E-Flow 3 they pass beneath, with nothing in the water to foul. Nothing is
 // drawn building up on the invert sensor (the drawing this replaces was
 // softened that way on 30 Nov 2026 at the user's request: EDS also makes an
 // invert sensor). "After rain" raises the water and the load it carries.
-// Turning either view turns both.
+// Turning either view turns the other by as much.
 
 export default async function upkeep(K, fig) {
   const { THREE, V } = K;
   const words = JSON.parse(fig.dataset.tags || "{}");
-  const L = 1.05, SX = 0.18;                      // half-length of the block; where both sensors sit
+  const L = 0.84, SX = 0.1;                       // half-length of the block; where both sensors sit
   const LEVEL = [0.24, 0.35];                      // water depth, everyday and after rain
   const LOAD = [[6, 8, 26], [11, 15, 44]];         // rags, grease lumps, grit carried in each
   const SPEED = [1, 1.35];
   const T = { value: 0 };
+  // each close-up has its own camera: over the water's shoulder, and up under the crown
+  const SHOT = [{ target: [0.0, -0.02, -0.14], yaw: -0.46, pitch: 0.36, frame: 2.1 }, { target: [0.0, 0.0, -0.1], yaw: 0.5, pitch: 0.02, frame: 2.02 }];
 
   /* the solids, shared by both views */
   const rnd = (() => { let s = 11; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
@@ -31,7 +34,7 @@ export default async function upkeep(K, fig) {
     for (let i = 512; i >= 0; i -= 8) x.lineTo(i, 54 - 8 * rnd() - 5 * Math.sin(i / 29 + 1));
     x.closePath(); x.fillStyle = "#fff"; x.fill();
     const a = c; const m = document.createElement("canvas"); m.width = 512; m.height = 64; const y = m.getContext("2d");
-    y.fillStyle = "#cfc8b6"; y.fillRect(0, 0, 512, 64);
+    y.fillStyle = "#b9b09a"; y.fillRect(0, 0, 512, 64);
     for (let i = 0; i < 900; i++) { const g = 140 + rnd() * 90 | 0; y.strokeStyle = `rgba(${g},${g - 8},${g - 26},${0.2 + rnd() * 0.3})`; y.lineWidth = 0.6 + rnd(); const sx = rnd() * 512, sy = rnd() * 64; y.beginPath(); y.moveTo(sx, sy); y.lineTo(sx + 8 + rnd() * 30, sy + (rnd() - 0.5) * 3); y.stroke(); }
     for (let i = 0; i < 14; i++) { const gr = y.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, "rgba(96,82,54,.45)"); gr.addColorStop(1, "rgba(96,82,54,0)"); y.save(); y.translate(rnd() * 512, rnd() * 64); y.scale(20 + rnd() * 50, 8 + rnd() * 14); y.fillStyle = gr; y.beginPath(); y.arc(0, 0, 1, 0, 7); y.fill(); y.restore(); }
     const map = new THREE.CanvasTexture(m); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
@@ -49,8 +52,8 @@ export default async function upkeep(K, fig) {
   ragMat.customProgramCacheKey = () => "ef3d-rag";
   // grease: soft lumps, a little waxy, cut from a jittered ball
   const lumpGeo = new THREE.IcosahedronGeometry(1, 3);
-  { const P = lumpGeo.attributes.position, p = V(); for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const n = 0.78 + 0.14 * Math.sin(p.x * 4.1 + 1.3) * Math.cos(p.y * 3.7) + 0.1 * Math.sin(p.z * 6.3 + p.x * 2.1); P.setXYZ(i, p.x * n, p.y * n * 0.62, p.z * n); } lumpGeo.computeVertexNormals(); }
-  const greaseMat = new THREE.MeshPhysicalMaterial({ color: 0xd9cea6, roughness: 0.38, clearcoat: 0.4, clearcoatRoughness: 0.3, sheen: 0.3, sheenColor: 0xfff3d0 });
+  { const P = lumpGeo.attributes.position, p = V(); for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const n = 0.78 + 0.14 * Math.sin(p.x * 4.1 + 1.3) * Math.cos(p.y * 3.7) + 0.1 * Math.sin(p.z * 6.3 + p.x * 2.1); P.setXYZ(i, p.x * n, p.y * n * 0.34, p.z * n); } lumpGeo.computeVertexNormals(); }
+  const greaseMat = new THREE.MeshPhysicalMaterial({ color: 0x8c8160, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.35, sheen: 0.2, sheenColor: 0xe9dcb8 });
   // grit: small angular stones
   const gritGeo = new THREE.DodecahedronGeometry(1, 0);
   const gritMat = new THREE.MeshStandardMaterial({ color: 0x6a6052, roughness: 0.95 });
@@ -60,7 +63,7 @@ export default async function upkeep(K, fig) {
   // One set of solids, each with its own lane and lag; every view carries them the same way
   const solids = { rag: [], grease: [], grit: [] };
   for (let i = 0; i < LOAD[1][0]; i++) solids.rag.push({ x: -L + 2 * L * rnd(), lane: rnd(), depth: [0.08, 0.93, 0.97, 0.88, 0.1, 0.95, 0.9, 0.5, 0.96, 0.06, 0.92][i], yaw: (rnd() - 0.5) * 0.7, len: 1 + rnd() * 0.6, tint: 0.78 + rnd() * 0.2 });
-  for (let i = 0; i < LOAD[1][1]; i++) solids.grease.push({ x: -L + 2 * L * rnd(), lane: rnd(), r: 0.018 + rnd() * 0.026, spin: rnd() * 6.28, bob: rnd() * 6.28 });
+  for (let i = 0; i < LOAD[1][1]; i++) solids.grease.push({ x: -L + 2 * L * rnd(), lane: rnd(), r: 0.012 + rnd() * 0.022, spin: rnd() * 6.28, bob: rnd() * 6.28 });
   for (let i = 0; i < LOAD[1][2]; i++) solids.grit.push({ x: -L + 2 * L * rnd(), lane: rnd(), r: 0.004 + rnd() * 0.007, roll: rnd() * 6.28, lag: 0.4 + rnd() * 0.6 });
 
   /* a conventional area-velocity sensor, unbranded: a low streamlined body on
@@ -94,32 +97,23 @@ export default async function upkeep(K, fig) {
     return g;
   };
 
-  // E-Flow 3 off the copy used for the invert view: its sensor, saddle, plate, bolts and cable
-  const removeObvert = (S) => {
-    for (const o of [...S.group.children]) {
-      const p = o.geometry?.parameters;
-      const saddle = o.isMesh && o.geometry?.type === "CylinderGeometry" && p?.openEnded && p.radiusTop > 0.28;
-      const mount = o.isMesh && Math.abs(o.position.x - S.sensorX) < 0.15 && o.position.y > 0.25;
-      if (o === S.sensor.group || o === S.cable || saddle || mount) S.group.remove(o);
-    }
-  };
-
   const make = (stage, invert) => {
     const scene = new THREE.Scene();
-    // no manhole here: the cable leaves through the end of the block (sx past it)
-    const S = K.sewer({ shaft: false, L, sx: L + 0.6, G: 0.9, D: 0.95, joint: -0.62, sensorX: SX, level: LEVEL[0] });
+    // no manhole and no ground: only the barrel, two courses thick
+    const S = K.sewer({ ground: "none", pipe: "brick", shaft: false, L, sensorX: SX, level: LEVEL[0], dry: -0.1, ends: true, measuring: { gain: 0.75 } });
     scene.add(S.group);
-    // a little more see-through than the other scenes, so what the flow carries shows through the cut
-    S.group.traverse((o) => { if (o.material?.uniforms?.uLevel && o.material.fragmentShader) { o.material.fragmentShader = o.material.fragmentShader.replace("gl_FragColor = vec4(c, 0.95);", "gl_FragColor = vec4(c, 0.8);"); o.material.needsUpdate = true; } });
-    if (invert) { removeObvert(S); S.group.add(avSensor(S)); S.show(0, 0); } else S.show(1, 0);
+    // clearer than the other scenes' water, so what the flow carries shows through the cut
+    S.sec.uniforms.uClear.value = 0.34;
+    if (invert) { for (const o of [S.sensor.group, S.parts.mount, S.cable]) o.visible = false; S.group.add(avSensor(S)); S.show(0, 0); } else S.show(1, 0);
     // silt in the bed, in both: thin smears in the low part of the pipe
-    for (const [x, l] of [[-0.7, 0.34], [0.55, 0.28], [0.9, 0.18]]) {
+    for (const [x, l] of [[-0.55, 0.34], [0.48, 0.28]]) {
       const m = K.mesh(new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), siltMat, S.group);
       m.scale.set(l / 2, 0.012, 0.075); m.position.set(x, -S.Ri + 0.002, -0.07); m.castShadow = false;
     }
-    const lit = K.light(scene, { at: [-2.4, 4.6, 4], span: 1.9, target: [0, 0, -0.4], key: 2.9 });
-    lit.hemi.intensity = 1.25; lit.fill.intensity = 0.85;   // bright daylight: the page is light, and so is the scene
-    K.floorShadow(scene, 2 * L, 0.95, S.bottom, 0, -0.47);
+    K.light(scene, invert
+      ? { at: [-2.0, 3.4, 4.6], span: 1.5, target: [0, -0.1, -0.2], key: 3.1, hemi: 1.0, fill: 0.7 }
+      : { at: [2.2, 1.6, 4.8], span: 1.5, target: [0, 0.1, -0.2], key: 3.0, hemi: 1.1, fill: 0.7 });
+    K.floorShadow(scene, 2 * L, 0.95, -S.Ro, 0, -0.2);
 
     // the solids, instanced: transform only, each frame
     const add = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.group.add(m); return m; };
@@ -140,7 +134,7 @@ export default async function upkeep(K, fig) {
       rags.count = load[0]; lumps.count = load[1]; grit.count = load[2];
       solids.rag.slice(0, load[0]).forEach((r, i) => {
         r.x += vAt(r.depth) * dt; if (r.x > L) r.x -= 2 * L;
-        const yaw = r.yaw + 0.2 * Math.sin(t * 0.7 + i), k = ends(r.x);
+        const yaw = r.yaw + 0.2 * Math.sin(t * 0.7 + i), k = Math.max(0.001, Math.min(1, (L - Math.abs(r.x)) / (0.16 * r.len + 0.01)));
         // the strip turns as it goes: keep all of it behind the cut, or its
         // ends would poke out in front of the section and flash over it
         const reach = 0.15 * r.len * k * Math.abs(Math.sin(yaw)) + 0.026 * k + 0.008;
@@ -169,8 +163,8 @@ export default async function upkeep(K, fig) {
     };
 
     const v = K.view(fig, stage, {
-      scene, target: [0.02, -0.02, -0.42], yaw: -0.42, pitch: 0.36, frame: 2.7, fov: 26,
-      limits: { yaw: [-1.05, 0.75], pitch: [0.04, 0.75], zoom: [1, 2.6] },
+      scene, ...SHOT[invert ? 0 : 1], fov: 30,
+      limits: { yaw: [-1.05, 1.05], pitch: [-0.3, 0.7], zoom: [1, 2.6] },
       update: (dt, t) => { T.value = t; S.update(t); carry(t, state.load, state.speed); },
     });
     // on a narrow stage the flow tag steps aside and side labels turn inward, so nothing collides
@@ -182,14 +176,14 @@ export default async function upkeep(K, fig) {
     };
     const yw = () => S.surfaceY(), at = V(), at2 = V();
     if (invert) {
-      tag(words.invert || "Sensor on the invert", V(SX - 0.09, -S.Ri + 0.03, 0.02), "r b", [-14, 0]);
-      tag(words.fouled || ["Rag, grease and silt", "pass over it"], () => at.set(0.66, (yw() - S.Ri) / 2 - 0.02, 0), "c");
+      tag(words.invert || "Sensor on the invert", V(SX - 0.09, -S.Ri + 0.03, 0.02), "r b", [-14, 20]);
+      tag(words.fouled || ["Rag, grease and silt", "pass over it"], () => at.set(0.5, narrow() ? yw() + 0.1 : (yw() - S.Ri) / 2 - 0.02, 0), "c");
     } else {
       tag(words.obvert || "E-Flow 3 at the obvert", V(SX + 0.11, S.Ri - 0.06, 0.02), "b", [12, 0], () => !narrow());
       tag(words.obvert || "E-Flow 3 at the obvert", V(SX - 0.11, S.Ri - 0.04, 0.02), "r b", [-12, 0], narrow);
-      tag(words.clear || ["Solids pass beneath,", "with nothing to foul"], () => at.set(0.66, (yw() - S.Ri) / 2 - 0.02, 0), "c");
+      tag(words.clear || ["Solids pass beneath,", "with nothing to foul"], () => at.set(0.5, (yw() - S.Ri) / 2 - 0.02, 0), "c");
     }
-    tag(words.flow ? `${words.flow} →` : "Flow →", () => at2.set(-0.74, (yw() - S.Ri) / 2, 0), "c", undefined, () => !narrow());
+    tag(words.flow ? `${words.flow} →` : "Flow →", () => at2.set(-0.6, invert ? yw() - 0.05 : (yw() - S.Ri) / 2, 0), "c", undefined, () => !narrow());
     return { v, S };
   };
 
@@ -225,7 +219,11 @@ export default async function upkeep(K, fig) {
   let lead = views[0];
   views.forEach((v) => v.stage.addEventListener("pointerdown", () => { lead = v; }, true));
   views.forEach((v) => v.stage.addEventListener("keydown", () => { lead = v; }, true));
-  const sync = (view) => { if (view !== lead) { view.yaw = lead.yaw; view.pitch = lead.pitch; view.zoom = lead.zoom; } };
+  const sync = (view) => {
+    if (view === lead) return;
+    const a = SHOT[views.indexOf(lead)], b = SHOT[views.indexOf(view)];
+    view.yaw = K.clamp(b.yaw + lead.yaw - a.yaw, ...view.limits.yaw); view.pitch = K.clamp(b.pitch + lead.pitch - a.pitch, ...view.limits.pitch); view.zoom = lead.zoom;
+  };
   views.forEach((v) => { v.pre = (dt, view) => { stepState(); sync(view); }; });
   choose(0);
   await K.reveal(fig, views);

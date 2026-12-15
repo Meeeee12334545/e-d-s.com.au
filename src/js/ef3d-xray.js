@@ -23,11 +23,11 @@ export default async function xray(K, fig) {
      every section on the page, so the sensor hangs in front of its wall */
   const arc = (r, a0, a1, n = 48) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [r * Math.sin(a), r * Math.cos(a)]; });   // (back, y), from the crown
   // the cut faces in a finer mix than the kit's, as for a 60 mm wall
-  const cut = K.triplanar(new THREE.MeshStandardMaterial({ map: K.tex("concrete"), roughness: 0.92, color: 0xe9e6de }), 7.5);
+  const cut = K.tri("ef-sawn", 6, { relief: 0.8, color: 0xf4f1ea, macro: 0.25 });
   K.alongX([...arc(Ro, 0, HALF), ...arc(Ri, HALF, 0)], -LEN / 2, LEN / 2, cut, scene);
   // its cast faces, inside and out, laid just over the extrusion's
-  const inner = K.pipeMat(-0.5); inner.side = THREE.BackSide; inner.userData.uniforms.uLevel.value = -1;
-  const outer = K.pipeMat(-0.5); outer.userData.uniforms.uLevel.value = -1;
+  const inner = K.wallMat("ef-cast", 3.2, { color: 0xf6f3ec, dry: -0.5, damp: 0.3, side: THREE.BackSide, relief: 1.3 });
+  const outer = K.tri("ef-cast", 3.2, { relief: 1.3 });
   const shell = (r, mat) => { const g = new THREE.CylinderGeometry(r, r, LEN - 0.0016, 96, 1, true, Math.PI / 2, HALF); g.rotateZ(Math.PI / 2); return K.mesh(g, mat, scene); };
   shell(Ri - 0.0007, inner); shell(Ro + 0.0007, outer);
 
@@ -265,7 +265,7 @@ export default async function xray(K, fig) {
   let k = 0, kT = 0, picked = 0, pulse = 0;
   const v = K.view(fig, stage, {
     scene, ...fit(HOME), fov: 16,   // a long lens, as for a product shot, so the pipe's near end stays clear of the camera
-    limits: { yaw: [-1.25, 1.25], pitch: [-0.55, 0.45], zoom: [1, 2.4] },
+    limits: { yaw: [-1.25, 1.25], pitch: [-0.55, 0.45], zoom: [1, 2.4] }, look: { aoRadius: 0.03, ao: 0.8 },
     update: (dt) => {
       k += (kT - k) * (1 - Math.exp(-dt * (K.reduce.matches ? 6 : 3.6)));
       if (Math.abs(kT - k) < 0.002) k = kT;
