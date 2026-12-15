@@ -3693,7 +3693,7 @@ export const productPages = [
         ]],
         ["body", "Staying clear", [
           [3, "Sloped, rounded front", "A long, shallow ramp lifts debris over the sensor or turns it aside", 11, 75],
-          [4, "Side panels over the lugs", "Fixings come up from underneath, so no bolt head faces the flow", 54, 63],
+          [4, "Side panels over the lugs", "Fixings come up from underneath, so no screw head faces the flow", 54, 63],
           [5, "Cable elbow", "Takes the cable out across the flow, in the wake of the body", 84, 33],
         ]],
       ],
@@ -3802,7 +3802,7 @@ export const productPages = [
           ["Pressure and temperature.", "A vented port under the front, plus water temperature."],
           ["Measurement electronics.", "Signal processing, flow, totals and RS485 Modbus."],
           ["Cable with vent tube.", "Power, RS485 and vent in one cable, through a sealed elbow."],
-          ["Lugs and side panels.", "Four fixings under smooth panels, bolted from underneath."],
+          ["Lugs and side panels.", "Four fixings under smooth panels, screwed in from underneath."],
           ["Streamlined front.", "Sloped, rounded and formed as one with the body."],
           ["Conductivity (EC), optional.", "Two flush electrodes on top at the rear."],
         ],
@@ -3874,10 +3874,10 @@ export const productPages = [
       lede: "EVO AV goes on the invert facing upstream, on a mounting plate or pipe ring up to 4 mm thick. One cable runs to the logger. We install and commission it, with field crews across Australia.",
       figure: {
         scene: "install", still: img("evo/install.webp"), size: [1200, 1200],
-        alt: "EVO AV bolted to a stainless steel pipe ring and lowered into the bottom of a sewer cut open along its length",
+        alt: "EVO AV fixed to a stainless steel pipe ring with countersunk screws, then lowered into the bottom of a sewer cut open along its length",
         stepsLabel: "Six steps",
         steps: [
-          ["Mount", "Bolt it from underneath to the plate or ring, then fix it on the centreline facing upstream. It sits flush on the pipe, so it needs no sealant."],
+          ["Mount", "Screw it to the plate or ring from underneath. The four countersunk heads finish flush, so it all sits flat on the pipe. Fix it on the centreline facing upstream, with no sealant."],
           ["Route the cable", "Lead it across the flow and flat along the band, then up the wall in conduit, with some slack at the sensor."],
           ["Connect", "Power on red and black, RS485 on blue and green. Keep the vent tube open, dry and pointing down."],
           ["Set up", "In EMS-Flow (Windows or Mac), pick the channel shape and enter its size, the installation height and the averaging period."],
@@ -3930,6 +3930,7 @@ export const productPages = [
         ["Submersion", "Fully submersible: 100 kPa (about 10 m head) standard, variants to 1000 kPa"],
         ["Water", "0 to 80 °C; suspended solids up to 20 kg/m³; up to 5 m/s sustained"],
         ["Mounting", "Any plate or ring up to 4 mm thick, fixed from underneath through four lugs at 85 × 59.5 mm"],
+        ["Screws", "Four M4 × 12 mm countersunk, 316 stainless steel; heads sit flush with the plate or ring"],
         ["Cable", "Integral, four shielded cores with vent tube"],
       ]],
       ["Options and Warranty", [
