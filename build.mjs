@@ -2565,7 +2565,7 @@ const illustration = (id) => {
   return `
 <figure class="ef3d ef3d-${EF3D_SCENE[id]}" data-ef3d="${EF3D_SCENE[id]}" data-tags="${esc(JSON.stringify(t.three.tags || {}))}" data-reveal>
   ${EF3D[id](t)}
-  <div class="ef3d-static">${diagram(id, t)}</div>
+  <div class="ef3d-static">${diagram(id, t).replace(" dg-screen ef-dark", " ef-lit")}</div>
   <figcaption>${esc(t.three.caption || t.caption)}</figcaption>
 </figure>`;
 };
@@ -2668,7 +2668,7 @@ function eflowDemo(light = false) {
 <div class="demo ef-demo${light ? " ef-light" : ""}" data-ef3d="demo" data-reveal>
   <div class="panel">
     <div class="panel-head"><div class="panel-title">${icon("waves", false)} Drag the water level</div><button class="btn btn-ghost btn-sm" type="button" id="ef-play" aria-pressed="false">${icon("cloud-rain", false)} <span id="ef-play-l">Play a storm</span></button></div>
-    <div class="ef-stage"><div class="ef3d-stage" role="img" aria-label="The same sewer in 3D: E-Flow 3 at the top of the pipe upstream of the manhole, with its beams, the water and the logger. Drag to turn it."></div>${back}<svg id="ef-svg" class="ef-dark" viewBox="0 0 ${DEMO.w} ${DEMO.h}" data-pair="radar" role="img" aria-label="A sewer pipe and manhole in section, with E-Flow 3 at the top of the pipe and a logger near the top of the manhole. Arrows in the water show the velocity through the depth. The water level can be raised from low flow to a full surcharge up the manhole."><defs>${defs}</defs>${inner}</svg></div>
+    <div class="ef-stage"><div class="ef3d-stage" role="img" aria-label="The same sewer in 3D: E-Flow 3 at the top of the pipe upstream of the manhole, with its beams, the water and the logger. Drag to turn it."></div>${back}<svg id="ef-svg" class="${light ? "ef-lit" : "ef-dark"}" viewBox="0 0 ${DEMO.w} ${DEMO.h}" data-pair="radar" role="img" aria-label="A sewer pipe and manhole in section, with E-Flow 3 at the top of the pipe and a logger near the top of the manhole. Arrows in the water show the velocity through the depth. The water level can be raised from low flow to a full surcharge up the manhole."><defs>${defs}</defs>${inner}</svg></div>
     <label class="range"><span>Water level <output><span id="ef-level">0.20</span> m</output></span><input id="ef-range" type="range" min="0.05" max="2.6" step="0.01" value="0.2"></label>
     <div class="ef-trace">
       <p class="ef-trace-h"><b>The record</b><span><i class="r"></i>Radar <i class="u"></i>Ultrasonic and pressure</span></p>
