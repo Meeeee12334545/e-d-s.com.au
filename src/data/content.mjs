@@ -2233,10 +2233,10 @@ export const diagrams = {
       ["Commission from the surface", "Set up and verified with EMS-Flow through the logger, with no confined space entry."],
     ],
     three: {
-      alt: "A manhole and sewer cut away in 3D, installed in four steps from the road. E-Flow 3 is lowered through the opening on an install pole and seated on its bracket at the top of the pipe, facing the incoming flow. Its cable is clipped up the shaft wall. The logger is lowered and hung near the top of the shaft and sends a 4G signal. With the cover back on, a tablet at the roadside commissions the sensor through the logger, and the radar starts measuring.",
+      alt: "A manhole and sewer cut away in 3D, installed in four steps from the road. E-Flow 3 is lowered through the opening on an install pole and slid into its bracket, already fitted at the top of the pipe, facing the incoming flow. Its cable is clipped up the shaft wall. The logger is lowered and hung near the top of the shaft and sends a 4G signal. With the cover back on, a tablet at the roadside commissions the sensor through the logger, and the radar starts measuring.",
       stepsLabel: "Installation steps",
       tags: {
-        sensor: "E-Flow 3 on its bracket", pole: "Install pole", cable: "Cable clipped to the wall", logger: "EDS logger, 4G", tablet: "EMS-Flow", measuring: "Measuring",
+        bracket: "Bracket at the crown", sensor: "E-Flow 3 slid into its bracket", pole: "Install pole", cable: "Cable clipped to the wall", logger: "EDS logger, 4G", tablet: "EMS-Flow", measuring: "Measuring",
         screen: { title: "EMS-Flow", device: "E-Flow 3", status: "Sensor OK", depth: "Depth", velocity: "Velocity", flow: "Flow" },
       },
       caption: "Illustration: an E-Flow 3 installation, step by step, all from the surface. Pick a step, or let it play.",
@@ -2390,7 +2390,8 @@ export const productPages = [
     image: img("e-flow-3.png"),
     three: true,   // the drawings below the model band are 3D scenes (ef3d.js)
     hero: { caption: "Illustration: radar while there's a free surface, ultrasonic and pressure when the pipe runs full.", alt: "E-Flow 3 at the top of a sewer cut away in 3D, through a storm: green radar beams read the water surface in normal flow, then, as the pipe fills and the water rises up the manhole, blue ultrasonic beams and the pressure port take over.", normal: "Normal flow: radar", surcharge: "Surcharge: ultrasonic and pressure" },
-    figure: { src: img("e-flow-3-installation.jpg"), alt: "Cutaway of a sewer with E-Flow 3 mounted at the top of the pipe and cabled to a data logger near the top of the manhole", caption: "E-Flow 3 at the top of the pipe, cabled to a logger in the shaft" },
+    figure: { src: img("e-flow-3-installation.jpg"), alt: "Cutaway of a sewer with E-Flow 3 mounted at the top of the pipe and cabled to a data logger near the top of the manhole", caption: "E-Flow 3 at the top of the pipe, cabled to a logger in the shaft",
+      three: { alt: "A sewer and manhole cut away in 3D: E-Flow 3 on its bracket at the top of the pipe, its two radar beams reaching down to the water, and its cable running up the shaft to a data logger near the top. Drag to turn it.", tags: { sensor: "E-Flow 3", where: "sensor at the pipe obvert", radar: "Dual radar", logger: "Data logger" } } },
     docs: [
       { label: "Datasheet", note: "Principle of operation, full specifications, installation and wiring.", href: localDoc("eds-e-flow-3-datasheet.pdf") },
       { label: "Brochure", note: "How E-Flow 3 measures, and where it fits.", href: localDoc("eds-e-flow-3-brochure.pdf") },

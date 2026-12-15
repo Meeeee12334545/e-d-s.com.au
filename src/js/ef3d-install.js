@@ -30,17 +30,12 @@ export default async function install(K, fig) {
   const Ri = S.Ri, ex = S.sensorX;
   S.group.updateMatrixWorld(true);
 
-  // Parts of the kit's sewer this scene moves: the sensor with its saddle,
-  // plate and bolts (a carriage), the cover and its patterned top (a rig).
-  // The kit's own cable and clips come off: this scene runs its own.
+  // Parts of the kit's sewer this scene moves: the sensor (a carriage), the
+  // cover and its patterned top (a rig). The bracket, its saddle, plate and
+  // bolts, is already fitted at the crown: E-Flow 3 slides into it. The kit's
+  // own cable and clips come off: this scene runs its own.
   const carriage = new THREE.Group(); S.group.add(carriage);
   const kids = [...S.group.children];
-  for (const o of kids) {
-    if (!o.isMesh || Math.abs(o.position.x - ex) > 0.125) continue;
-    const saddle = o.geometry.type === "CylinderGeometry" && o.position.y === 0;
-    const near = o.position.y > 0.25 && o.position.y < Ri + 0.001 && o.geometry.type !== "TubeGeometry";
-    if (saddle || near) carriage.attach(o);
-  }
   carriage.attach(S.sensor.group);
   const coverRig = new THREE.Group(); coverRig.position.set(sx, G, 0); S.group.add(coverRig);
   for (const o of kids) {
@@ -63,14 +58,15 @@ export default async function install(K, fig) {
   S.group.add(pole.knuckle); pole.knuckle.castShadow = true;
   const ARM = 0.3, ATTACH = 0.095, TOP = G + 0.5;
   // offsets of the carriage from where it sits: above the road, down the
-  // shaft centred, slid in under the crown, then seated
-  const above = V(sx - 0.24 - ex, G + 0.95 - Ri, 0), down = V(sx - 0.24 - ex, -0.035, 0), under = V(0, -0.035, 0), seat = V(0, 0, 0);
+  // shaft to the height of the crown, then slid upstream along the crown
+  // into the bracket already fitted there, and home against its stop
+  const above = V(sx - 0.24 - ex, G + 0.95 - Ri, 0), down = V(sx - 0.24 - ex, 0, 0), entry = V(0.05, 0, 0), seat = V(0, 0, 0);
   const carriageAt = (a) => {
     // a: seconds into step 1
     if (a < 0.6) return above.clone();
     if (a < 2.2) return above.clone().lerp(down, smooth(span(a, 0.6, 2.2)));
-    if (a < 3.1) return down.clone().lerp(under, smooth(span(a, 2.2, 3.1)));
-    return under.clone().lerp(seat, smooth(span(a, 3.1, 3.5)));
+    if (a < 3.0) return down.clone().lerp(entry, smooth(span(a, 2.2, 3.0)));
+    return entry.clone().lerp(seat, smooth(span(a, 3.0, 3.5)));
   };
   const placePole = (off, a) => {
     // the foot hooks the downstream end of the sensor's lid; the knuckle sits
@@ -303,6 +299,7 @@ export default async function install(K, fig) {
 
   /* labels: one or two for the step showing */
   const p = V();
+  v.label(words.bracket || "Bracket at the crown", () => p.set(ex, Ri - 0.05, -0.05), { when: () => step === 0 && a > 0.4 && a < 2.6, offset: [-16, 10] }).el.classList.add("r");
   v.label(words.sensor || "E-Flow 3 on its bracket", () => S.sensor.group.localToWorld(p.set(0, 0.4, 0)), { when: () => step === 0 && a > 3.6, offset: [0, -12] }).el.classList.add("up");
   v.label(words.pole || "Install pole", () => pole.grip.position, { when: () => step === 0 && a > 0.8 && a < 4.2, offset: [16, 0] });
   v.label(words.cable || "Cable clipped to the wall", () => clips[1].m.position, { when: () => step === 1 && a > 2.4, offset: [16, 0] });

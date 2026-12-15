@@ -371,10 +371,13 @@ function kit(THREE, renderer, env, sensorProto, anchorIdx) {
       // suspended solids: specks in cells, each moving with its depth
       vec2 g = vec2(flowX * 70.0, vP.y * 70.0), id = floor(g), f = fract(g) - 0.5;
       float h = hash(id), r = 0.09 + 0.18 * hash(id + 3.1);
-      float speck = step(0.86, h) * smoothstep(r, r * 0.4, length(f + (vec2(hash(id + 7.0), hash(id + 9.0)) - 0.5) * 0.5));
+      // edges a pixel soft, and specks smaller than a pixel faded out, so they drift rather than twinkle
+      float px = max(fwidth(g.x), fwidth(g.y));
+      float speck = step(0.86, h) * smoothstep(r + px * 0.6, max(0.0, r - px * 0.6), length(f + (vec2(hash(id + 7.0), hash(id + 9.0)) - 0.5) * 0.5));
+      speck *= smoothstep(0.35, 0.9, r / px);
       c = mix(c, vec3(0.2, 0.16, 0.1), speck * 0.8);
       // streaks along the flow, faster water brighter
-      c += vec3(0.025, 0.035, 0.03) * s * smoothstep(0.6, 1.0, noise(vec2(flowX * 2.5, vP.y * 90.0)));
+      c += vec3(0.025, 0.035, 0.03) * s * smoothstep(0.6, 1.0, noise(vec2(flowX * 2.5, vP.y * 90.0))) * (1.0 - smoothstep(0.4, 0.9, fwidth(vP.y * 90.0)));
       // the meniscus line at the top and a darker bed
       c = mix(c, vec3(0.36, 0.42, 0.37), exp(-d / 0.004) * 0.7);
       c *= 1.0 - 0.35 * smoothstep(0.03, 0.0, vP.y - uInv);
@@ -390,7 +393,7 @@ function kit(THREE, renderer, env, sensorProto, anchorIdx) {
   // The surface: reflective, murky, rippled by two layers of the normal map
   // moving downstream (+x), with a little foam carried along
   K.surfaceMat = () => {
-    const mat = new THREE.MeshPhysicalMaterial({ color: 0x3c483f, roughness: 0.08, metalness: 0, normalMap: waterN, normalScale: new THREE.Vector2(0.5, 0.5), transparent: true, opacity: 0.97, envMap: K.sewerEnv, envMapIntensity: 1 });
+    const mat = new THREE.MeshPhysicalMaterial({ color: 0x3c483f, roughness: 0.16, metalness: 0, normalMap: waterN, normalScale: new THREE.Vector2(0.42, 0.42), transparent: true, opacity: 0.97, envMap: K.sewerEnv, envMapIntensity: 1 });
     const u = { uT: { value: 0 }, uFlow: { value: 0.6 } };
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
@@ -401,14 +404,19 @@ function kit(THREE, renderer, env, sensorProto, anchorIdx) {
           float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1, 0)), f.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), f.x), f.y); }`)
         .replace("#include <map_fragment>", `#include <map_fragment>
           vec2 fp = vec2(vWp.x - uT * uFlow, vWp.z);
-          float foam = smoothstep(0.78, 0.98, wn(fp * vec2(4.0, 11.0)) * wn(fp * vec2(11.0, 27.0) + 4.0) * 1.8);
+          // the foam's fine detail fades out where it would be finer than a pixel
+          vec2 fq = fp * vec2(11.0, 27.0);
+          float fine = 1.0 - smoothstep(0.35, 0.9, max(length(fwidth(fq)), 0.0));
+          float foam = smoothstep(0.78, 0.98, wn(fp * vec2(4.0, 11.0)) * mix(0.55, wn(fq + 4.0), fine) * 1.8);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.48, 0.4), foam * 0.35);`)
         .replace("#include <normal_fragment_maps>", `
           vec2 wuv = vec2(vWp.x, -vWp.z);
           vec3 n1 = texture2D(normalMap, wuv * 4.5 + vec2(-uT * uFlow * 4.5, 0.0)).xyz * 2.0 - 1.0;
           vec3 n2 = texture2D(normalMap, wuv * vec2(9.1, 11.3) + vec2(-uT * uFlow * 8.4, uT * 0.08)).xyz * 2.0 - 1.0;
-          vec3 mapN = normalize(vec3((n1.xy + n2.xy * 0.6) * normalScale, 1.0));
-          normal = normalize(tbn * mapN);`);
+          vec3 mapN = normalize(vec3((n1.xy + n2.xy * 0.45) * normalScale, 1.0));
+          normal = normalize(tbn * mapN);
+          // ripples finer than a pixel would sparkle: widen the highlight there instead
+          roughnessFactor = max(roughnessFactor, min(0.55, length(fwidth(mapN.xy)) * 3.0));`);
     };
     mat.userData.u = u;
     return mat;
@@ -644,7 +652,10 @@ function sewer(K, o = {}) {
   pipe(-L, xa);
   if (shaft) pipe(xb, L);
   const jx = o.joint ?? -1.35;
-  const joint = K.halfRev([[Ro - 0.002, -0.08], [Ro + 0.05, -0.08], [Ro + 0.05, 0.08], [Ro - 0.002, 0.08]], M.cut, M.cut, null, 80);
+  // the socket's cut face lies in the same plane as the ground's round it:
+  // drawn a hair forward, so the two never take turns (z-fighting)
+  const jointCap = Object.assign(M.cut.clone(), { onBeforeCompile: M.cut.onBeforeCompile, customProgramCacheKey: M.cut.customProgramCacheKey }); jointCap.polygonOffset = true; jointCap.polygonOffsetFactor = -1; jointCap.polygonOffsetUnits = -4;
+  const joint = K.halfRev([[Ro - 0.002, -0.08], [Ro + 0.05, -0.08], [Ro + 0.05, 0.08], [Ro - 0.002, 0.08]], M.cut, jointCap, null, 80);
   joint.rotation.z = -Math.PI / 2; joint.position.x = jx; group.add(joint);
   const gg = new THREE.TorusGeometry(Ri + 0.001, 0.0025, 6, 80, Math.PI); gg.rotateY(Math.PI / 2); gg.rotateX(-Math.PI / 2);   // the back half, round the pipe's axis
   const groove = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ color: 0x6d685f, roughness: 1 })); groove.position.x = jx; group.add(groove);

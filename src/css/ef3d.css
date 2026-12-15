@@ -292,3 +292,10 @@ html.js .ef-light:not(.is-static) .ef-stage > svg { visibility: hidden; }
 #ef-svg.ef-lit .ef-tag.r { fill: #1b7a43; } #ef-svg.ef-lit .ef-tag.u { fill: #155e86; }
 #ef-svg.ef-lit .ef-head text { fill: #155e86; }
 #ef-svg.ef-lit .ef-flow-l { fill: #fff; }
+
+/* beside the overview: the sewer at a glance, in place of the brochure's picture */
+.ef3d-overview .ef3d-stage { --ar: 4 / 3; }
+.ef3d-overview.is-static > figcaption, html:not(.js) .ef3d-overview > figcaption { display: block; }
+.ef3d-tag.ef3d-name { display: grid; padding: 5px 8px 4px; line-height: 1.2; }
+.ef3d-tag.ef3d-name b { font-family: var(--font-display); font-weight: 620; font-size: var(--text-4); }
+.ef3d-tag.ef3d-name small { font-size: var(--text-1); color: var(--muted); }
