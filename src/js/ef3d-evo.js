@@ -9,7 +9,7 @@ import { EVO, buildEvo, evoTop, evoHalf } from "./evo-model.js";
 
 export { EVO };
 export const MM = 0.001;
-export const R = 0.225, WALL = 0.042, BASE = 0.0017;   // BASE: how far the ring and the curve of the pipe lift the sensor
+export const R = 0.225, WALL = 0.042, BASE = 0;   // BASE: the sensor's height off the invert. None: the toe sits flush on the pipe, by design
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -356,7 +356,7 @@ export function evoSewer(K, o = {}) {
   // the stainless ring EVO AV bolts down to, up against its under lip
   let ring = null;
   const steel = water.submerge(stainless(K), { light: 0.5 }), steelEdge = water.submerge(new THREE.MeshStandardMaterial({ color: 0xd4d9da, metalness: 1, roughness: 0.4 }), { light: 0.2 });
-  if (o.ring !== false) ring = K.mesh(shell(THREE, { r: R - 0.0015, t: 0.0014, x0: 0.0512, x1: 0.2435, zc: zc - 0.0008, top: o.top != null ? o.top - 0.0005 : null }).translate(0, 0.0015, 0), [steel, steelEdge, steelEdge], group);
+  if (o.ring !== false) ring = K.mesh(shell(THREE, { r: R - 0.0015, t: 0.0014, x0: 0.0504, x1: 0.2435, zc: zc - 0.0008, top: o.top != null ? o.top - 0.0005 : null }).translate(0, 0.0015, 0), [steel, steelEdge, steelEdge], group);
   if (ring) ring.castShadow = false;
 
   // the sensor

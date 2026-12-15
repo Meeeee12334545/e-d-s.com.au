@@ -3683,7 +3683,7 @@ export const productPages = [
       lede: "Turn it round to see how it sheds rag and fat, and where it measures. Pick a part to look closer.",
       size: [2000, 958],
       alt: "EVO AV from the front and side: a black streamlined body with two yellow acoustic windows in its sloped front, side panels over the lugs and the cable elbow at the rear",
-      caption: "EVO AV as it sits on the invert, nose upstream.",
+      caption: "EVO AV as it sits on the invert, facing upstream.",
       pairs: [
         ["us", "Measuring", [
           [1, "Dual 1 MHz transducers", "Behind the flush yellow windows, aimed upstream through the flow", 22, 59],
@@ -3710,7 +3710,7 @@ export const productPages = [
       items: [
         ["Sloped front", "A long, shallow ramp rises from the invert, rounded in plan, so debris is lifted over it or turned aside."],
         ["Flush windows", "The beams pass through windows cast flush with the front, in a material EDS developed for EVO AV."],
-        ["Sealed toe", "The rounded under lip sits flush on the pipe and closes the space under the sensor, and the plate or ring finishes against it."],
+        ["Flush toe", "The underside is ever so slightly curved at the front, so the sensor sits flush on the pipe with no sealant."],
         ["Clean cable exit", "Fixings come up from underneath, and an elbow takes the cable out across the flow in the wake of the body."],
       ],
       note: ["Why it matters.", "Debris on a sensor blocks the signal and disturbs the flow it's measuring. A sensor that stays clear keeps measuring between visits, and saves trips to the manhole to clean it."],
@@ -3853,7 +3853,7 @@ export const productPages = [
         alt: "EVO AV bolted to a stainless steel pipe ring and lowered into the bottom of a sewer cut open along its length",
         stepsLabel: "Six steps",
         steps: [
-          ["Mount", "Bolt it from underneath to the plate or ring, fix it on the centreline facing upstream, and seal the toe to the pipe."],
+          ["Mount", "Bolt it from underneath to the plate or ring, then fix it on the centreline facing upstream. It sits flush on the pipe, so it needs no sealant."],
           ["Route the cable", "Lead it across the flow and flat along the band, then up the wall in conduit, with some slack at the sensor."],
           ["Connect", "Power on red and black, RS485 on blue and green. Keep the vent tube open, dry and pointing down."],
           ["Set up", "In EMS-Flow (Windows or Mac), pick the channel shape and enter its size, the installation height and the averaging period."],
