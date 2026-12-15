@@ -23,7 +23,11 @@ const hasGL = (() => {
   try { const c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch { return false; }
 })();
 
-if (fig && stage && hasGL && !navigator.connection?.saveData) {
+// ef3d.js imports this file for its model without the page's ?v=, which the
+// browser counts as a second module: only the first copy to run takes the
+// figure, or it would get two viewers and its key's buttons nested in buttons.
+if (fig && stage && !fig.dataset.viewer && hasGL && !navigator.connection?.saveData) {
+  fig.dataset.viewer = "on";
   const io = new IntersectionObserver((entries) => {
     if (!entries.some((e) => e.isIntersecting)) return;
     io.disconnect();
