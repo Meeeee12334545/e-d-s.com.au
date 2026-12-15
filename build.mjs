@@ -556,8 +556,8 @@ function jsonLd(file, crumbs, { description, service, image, app, product }) {
   }
   // An instrument page describes its instrument: its maker as the brand, EDS
   // as manufacturer where EDS built it (`made`), and the datasheet as a
-  // document about it. The EDS share card is not a picture of the product,
-  // so it stays out. No price, since the site quotes on enquiry.
+  // document about it. A share card has words on it, so it stays out of the
+  // pictures. No price, since the site quotes on enquiry.
   if (product) {
     blocks.push({
       "@context": "https://schema.org",
@@ -565,7 +565,7 @@ function jsonLd(file, crumbs, { description, service, image, app, product }) {
       name: product.name,
       description,
       url: pageUrl(file),
-      image: [absolute(product.image), image.url].filter((u, i, a) => u !== OG_CARD.url && a.indexOf(u) === i),
+      image: [absolute(product.image), ...(image.card ? [] : [image.url])],
       category: product.category,
       brand: { "@type": "Brand", name: product.brand },
       ...(product.made ? { manufacturer: { "@type": "Organization", "@id": ORG_ID, name: site.name, url: `${SITE_URL}/` } } : {}),
@@ -595,14 +595,22 @@ const tracker = (r, file) =>
   (process.env.STATIC_HOST || process.env.PREVIEW) && !ENDPOINT ? "" : `\n<script src="${asset(r, "js/track.js")}" defer${ENDPOINT ? ` data-endpoint="${esc(ENDPOINT)}"` : ""}${file === "404.html" ? ' data-status="404"' : ""}></script>`;
 
 // The picture shown when a page is shared on LinkedIn, Facebook, Teams or
-// in a message: the page's first photograph or FlowSense screen, where its
-// shape survives the 1.91 : 1 crop those apps give it, or else the EDS card
-// (og-card.jpg, always on the home page). `alt` is already escaped.
+// in a message. An instrument page has its own card (img/share/<slug>.jpg,
+// drawn by tools/share_cards.py). Other pages show their first photograph or
+// FlowSense screen, where its shape survives the 1.91 : 1 crop those apps
+// give it, or else the EDS card (og-card.jpg, always on the home page). An
+// instrument page with no card may show a photograph but never a screen,
+// which would be a picture of something else. `alt` is already escaped, and
+// `card` marks a drawn card rather than a picture from the page.
 const OG_CARD = { url: `${SITE_URL}/assets/img/og-card.jpg`, w: 1200, h: 630, alt: "EDS. Every drop, measured. Water, wastewater and environmental monitoring since 1991." };
-function shareImage(file, html) {
-  const m = file !== "index.html" && html.match(/<img src="@root\/(assets\/img\/(?:photos|flowsense)\/[^"]+-(\d+)x(\d+)\.jpg)"[^>]*?\salt="([^"]*)"/);
+function shareImage(file, html, product) {
+  const card = `assets/img/share/${path.basename(file, ".html")}.jpg`;
+  if (product && existsSync(path.join(ROOT, "src", card))) return { url: `${SITE_URL}/${card}`, w: 1200, h: 630, alt: esc(`${product.name}. ${product.category}.`), card: true };
+  const m = file !== "index.html" && html.match(product
+    ? /<img src="@root\/(assets\/img\/photos\/[^"]+-(\d+)x(\d+)\.jpg)"[^>]*?\salt="([^"]*)"/
+    : /<img src="@root\/(assets\/img\/(?:photos|flowsense)\/[^"]+-(\d+)x(\d+)\.jpg)"[^>]*?\salt="([^"]*)"/);
   if (m && m[2] / m[3] >= 1.2 && m[2] / m[3] <= 2) return { url: `${SITE_URL}/${m[1]}`, w: +m[2], h: +m[3], alt: m[4] };
-  return { ...OG_CARD, alt: esc(OG_CARD.alt) };
+  return { ...OG_CARD, alt: esc(OG_CARD.alt), card: true };
 }
 
 function layout({ file, title, description, current, menuTab, body, scripts = [], styles = [], service, app, product, preload = [], unlisted = false }) {
@@ -613,7 +621,7 @@ function layout({ file, title, description, current, menuTab, body, scripts = []
   const html = typeof body === "function" ? body(r) : body;
   const crumbs = heroCrumbs;
   const url = pageUrl(file);
-  const image = shareImage(file, html);
+  const image = shareImage(file, html, product);
   // Preview copies stay out of search. The live pages let Google show a
   // large image beside them in results and in Discover; the not-found page,
   // which the host also serves at /404.html, stays out, and so do the
