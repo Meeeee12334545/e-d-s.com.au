@@ -3660,6 +3660,7 @@ export const productPages = [
     ],
     intro: [
       "EVO AV is a complete area velocity flow meter in one sensor, built solely for sewers. It's the first of its type designed and built in Australia, shaped over thousands of hours of design modelling.",
+      "Its low profile is designed to disturb fast flow as little as possible, for better depth and velocity data.",
       "It sits on the bottom of the pipe (the invert), facing upstream. Two 1 MHz ultrasonic beams measure velocity right through the depth of flow, a vented pressure sensor measures depth, and the sensor works out flow and volume itself.",
       "There's no separate transmitter to buy, power or house. The open RS485 Modbus output connects to any logger, RTU or PLC, so it costs far less to buy and to run.",
       "EVO AV is CE and CSA certified and comes with a two-year warranty.",
@@ -3669,6 +3670,7 @@ export const productPages = [
       rows: [
         ["Velocity", "±10 m/s, 1 % of reading"],
         ["Depth", "0 to 10 m, vented pressure"],
+        ["Shallow flow", "Depth from 7 mm, velocity from 18 mm"],
         ["Output", "RS485 Modbus RTU, up to 200 m"],
         ["Power", "8 to 14 VDC, 17 mA in ECO mode"],
         ["Size", "218 × 79 × 37 mm"],
@@ -3714,6 +3716,28 @@ export const productPages = [
         ["Clean cable exit", "Fixings come up from underneath, and an elbow takes the cable out across the flow in the wake of the body."],
       ],
       note: ["Why it matters.", "Debris on a sensor blocks the signal and disturbs the flow it's measuring. A sensor that stays clear keeps measuring between visits, and saves trips to the manhole to clean it."],
+    },
+    lowProfile: {
+      nav: "Low profile",
+      heading: "Low profile, shaped for fast flow.",
+      lede: "At high velocity, anything that stands in the flow can lift it. The depth then reads high, and broken water carries air that upsets the velocity signal. EVO AV fits the whole meter into a body 37 mm high, shaped over thousands of hours of modelling to disturb the flow as little as possible.",
+      figure: {
+        scene: "hydro", still: img("evo/hydro.webp"), size: [1600, 800],
+        alt: "Close view of EVO AV on the bottom of a sewer, with threads of fast flow running up its sloped front, quickening over the top and closing behind it",
+        vel: "Velocity", scale: ["Slower", "Faster"],
+        head: ["Height in the speed", "v² ÷ 2g: how far water this fast can climb if something stops it."],
+        facts: [["Height", "37 mm", "From the invert to the top of the sensor."], ["Inside", "The whole meter", "Velocity, depth and flow are worked out on board, with no separate monitor."]],
+        about: ["Bernoulli, in brief", "Water can trade speed for height. Stop it and it climbs. Keep it moving and most of that energy stays as speed."],
+        key: [["Eased up.", "The front meets the pipe flush and turns the flow gradually."], ["Kept moving.", "Over the low, rounded top the flow picks up speed."], ["Let go.", "The tapered rear lets the flow close up behind."]],
+        caption: "Flow paths and colours are illustrative. Height in the speed is calculated.",
+      },
+      items: [
+        ["Designed for minimal lift", "A long, shallow ramp and a low, rounded body give fast flow an easy path over and around."],
+        ["Better depth, better flow", "The less a sensor lifts the flow, the truer its depth. Depth sets the wetted area, so the flow figure is better too."],
+        ["Less air in the signal", "Air scatters ultrasound. Flow that passes smoothly draws in less of it."],
+        ["No need to be submerged", "Depth reads from 7 mm and velocity from 18 mm, so EVO AV is working well before the flow covers it."],
+      ],
+      note: ["Designed for a low impact on site hydraulics.", "Velocity is measured up to 10 m/s, forward and reverse."],
     },
     measure: {
       nav: "Measuring",
@@ -3869,15 +3893,17 @@ export const productPages = [
       ["Velocity", [
         ["Method", "Dual 1 MHz Doppler ultrasonic; pulsed cross correlation in up to 32 windows through the full depth of flow"],
         ["Range", "Bidirectional, up to 10 m/s forward and reverse"],
+        ["Minimum depth", "18 mm for velocity"],
         ["Accuracy", "±1 % of reading ±0.005 m/s"],
         ["Resolution", "0.001 m/s"],
         ["Averaging", "A set period of 1 to 60 seconds per reading"],
       ]],
       ["Depth, Temperature and Conductivity", [
         ["Depth", "Vented pressure transducer, temperature compensated, 0 to 10 m"],
+        ["Minimum depth", "7 mm for depth; the sensor doesn't need to be submerged"],
         ["Depth accuracy", "±0.2 % of full scale ±0.001 m"],
         ["Temperature", "0 to 60 °C, ±1 °C; also corrects the speed of sound"],
-        ["Conductivity", "Optional, fitted at the factory: 0 to 10 mS/cm, ±2 % of reading"],
+        ["Conductivity", "Optional, fitted at the factory: 0 to 10 mS/cm, ±2 % of reading, when the flow covers the sensor"],
       ]],
       ["Flow", [
         ["Flow rate", "Calculated in the sensor from average velocity and wetted area, Q = V × A"],
