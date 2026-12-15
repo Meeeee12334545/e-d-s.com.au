@@ -121,6 +121,7 @@ export function evoMaterial(THREE, o = {}) {
   const u = {
     uWin: { value: o.windows ? 1 : 0 }, uPing: { value: 0 }, uPingT: { value: 0 }, uKey: { value: o.key ?? 0 },
     uGrain: { value: o.grain ?? 1 },
+    uWet: { value: o.wet ? 1 : 0 },
   };
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
@@ -130,7 +131,7 @@ export function evoMaterial(THREE, o = {}) {
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvMm = transformed; vWn = normalize(mat3(modelMatrix) * objectNormal);");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
-        uniform float uWin, uPing, uPingT, uKey, uGrain; varying vec3 vMm; varying vec3 vWn;
+        uniform float uWin, uPing, uPingT, uKey, uGrain, uWet; varying vec3 vMm; varying vec3 vWn;
         float evWin = 0.0, evR = 9.0;
         ${GLSL_NOISE}`)
       .replace("#include <map_fragment>", `#include <map_fragment>
@@ -141,7 +142,7 @@ export function evoMaterial(THREE, o = {}) {
           if (vMm.y > 4.0) evWin = 1.0 - smoothstep(1.0 - w, 1.0 + w, evR);
           // the hairline where the two materials meet
           float seam = (1.0 - smoothstep(0.0, max(0.018, w * 1.2), abs(evR - 1.0))) * step(4.0, vMm.y);
-          vec3 yel = vec3(0.85, 0.66, 0.010) * (0.93 + 0.07 * evN(vMm * 0.5));
+          vec3 yel = vec3(0.94, 0.715, 0.012) * (0.93 + 0.07 * evN(vMm * 0.5));
           diffuseColor.rgb = mix(diffuseColor.rgb, yel, evWin);
           diffuseColor.rgb *= 1.0 - 0.45 * seam * (1.0 - smoothstep(0.02, 0.12, w));
         }
@@ -179,6 +180,12 @@ export function evoMaterial(THREE, o = {}) {
           float sp = pow(max(dot(normal, normalize(kd + vd)), 0.0), 42.0);
           outgoingLight += uKey * (diffuseColor.rgb * 0.75 * nl + vec3(0.085, 0.09, 0.092) * sp + vec3(0.035, 0.045, 0.047) * rim);
         }
+        if (evWin > 0.0) {
+          // under strong light the yellow holds its colour rather than bleaching to lemon
+          float hi = max(outgoingLight.r, outgoingLight.g);
+          outgoingLight *= mix(vec3(1.0), vec3(1.08, 0.92, 1.0), uWet * evWin);   // the water takes the red first
+          if (hi > 0.62) outgoingLight = mix(outgoingLight, outgoingLight * (0.62 + (hi - 0.62) * 0.22) / hi * vec3(1.03, 0.985, 0.95), evWin);
+        }
         if (evWin > 0.0 && uPing > 0.0) {
           // a pulse leaving: the window brightens from its middle outwards
           float f = fract(uPingT), ring = exp(-pow((evR - f * 1.25) / 0.16, 2.0)) * (1.0 - f);
@@ -196,7 +203,7 @@ export function evoMaterial(THREE, o = {}) {
 export function buildEvo(THREE, o = {}) {
   const group = new THREE.Group(), parts = {}, solids = [];
   const mats = {
-    skin: evoMaterial(THREE, { windows: true, key: o.key, grain: o.grain }),
+    skin: evoMaterial(THREE, { windows: true, key: o.key, grain: o.grain, wet: o.wet }),
     cover: evoMaterial(THREE, { key: o.key, color: 0x272b2b, roughness: 0.5, grain: o.grain }),
     fitting: evoMaterial(THREE, { key: o.key, color: 0x212424, roughness: 0.42, clearcoat: 0.2, grain: 0.35 }),
     cable: new THREE.MeshPhysicalMaterial({ color: 0x17191a, roughness: 0.56, sheen: 0.5, sheenRoughness: 0.5, sheenColor: 0x4b5153 }),

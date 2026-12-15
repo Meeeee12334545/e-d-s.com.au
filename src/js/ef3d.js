@@ -50,7 +50,7 @@ const core = () => (corePromise ||= makeCore());
 
 async function makeCore() {
   const THREE = await import("./vendor/three.module.min.js");
-  const [{ buildModel, studioScene }, { makePost, makeMirror }, { scenery, sewer, bore }] = await Promise.all([import("./eflow-3d.js"), import("./ef3d-post.js"), import("./ef3d-scenery.js")]);
+  const [{ buildModel, studioScene }, { makePost, makeMirror }, { textures, scenery, sewer, bore }] = await Promise.all([import("./eflow-3d.js"), import("./ef3d-post.js"), import("./ef3d-scenery.js")]);
   const gl = document.createElement("canvas");
   const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: false, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(1);
@@ -81,7 +81,8 @@ async function makeCore() {
   if (figs.every((f) => f.dataset.ef3d.startsWith("evo-"))) {
     const K = kit(THREE, renderer, env, null, {});
     K.sewerEnv = sewerEnv;
-    K.start = loop(THREE, renderer, gl, K);
+    textures(K);
+    K.start = loop(THREE, renderer, gl, K, makePost(THREE, renderer));
     return K;
   }
 

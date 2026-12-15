@@ -3,7 +3,7 @@
 // the sensor. After Figure 8 of EVO AV DS 001 Rev F.
 
 import { buildEvo } from "./evo-model.js";
-import { castConcrete, sawnConcrete, evoLight, tagger, MM } from "./ef3d-evo.js";
+import { LOOK, ripple, castConcrete, sawnConcrete, evoLight, tagger, MM } from "./ef3d-evo.js";
 
 const D = 0.3, R = D / 2, T = 0.03, LEVEL = 0.118, SIZE = 1.9;   // SIZE: the sensor drawn larger than life, to be seen at this scale
 export default async function site(K, fig) {
@@ -42,7 +42,7 @@ export default async function site(K, fig) {
   // the time they reach the sensor
   const w = Math.sqrt(R * R - (R - LEVEL) ** 2), across = Array.from({ length: 25 }, (_, i) => -w + 2 * w * i / 24);
   const wm = new THREE.ShaderMaterial({
-    transparent: true, uniforms: { uT: { value: 0 }, uB: { value: sUp }, uE: { value: sSensor + dn }, uN: { value: K.waterNormal }, uS: { value: sSensor } },
+    transparent: true, uniforms: { uT: { value: 0 }, uB: { value: sUp }, uE: { value: sSensor + dn }, uN: { value: ripple(K) }, uS: { value: sSensor } },
     vertexShader: "varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: `uniform float uT, uB, uE, uS; uniform sampler2D uN; varying vec2 vUv; varying vec3 vW;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -83,10 +83,10 @@ export default async function site(K, fig) {
   const sw = [-1, 1].map((s) => s * 0.34), gs = sweep(Array.from({ length: 13 }, (_, i) => [sw[0] + (sw[1] - sw[0]) * i / 12, -T - 0.002]), Array.from({ length: 13 }, () => [0, 1]));
   const sm = new THREE.Mesh(gs, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: `varying vec2 vUv; void main(){ float a = exp(-pow(vUv.y / 0.16, 2.0)) * smoothstep(0.0, 0.3, vUv.x) * smoothstep(${run[n - 1].toFixed(3)}, ${(run[n - 1] - 0.3).toFixed(3)}, vUv.x); gl_FragColor = vec4(0.09, 0.13, 0.12, a * 0.34); }` })); sm.renderOrder = -1; scene.add(sm);
 
-  const small = () => stage.clientWidth < 620, HOME = () => (small() ? { target: [-0.72, 0.02, -0.12], yaw: -0.42, pitch: 0.72, frame: 4.9 } : { target: [-0.62, 0.0, -0.12], yaw: -0.14, pitch: 0.6, frame: 5.3 });
-  const v = K.view(fig, stage, { scene, ...HOME(), fov: 22, limits: { yaw: [-1.1, 0.9], pitch: [0.2, 1.35], zoom: [1, 4] }, update: (dt, t) => { wm.uniforms.uT.value = t; } });
+  const small = () => stage.clientWidth < 620, HOME = () => (small() ? { target: [-0.75, 0, -0.1], yaw: -0.92, pitch: 0.5, frame: 3.3 } : { target: [-0.6, 0.02, -0.22], yaw: -0.06, pitch: 0.74, frame: 6.05 });
+  const v = K.view(fig, stage, { look: LOOK, scene, ...HOME(), fov: 22, limits: { yaw: [-1.1, 0.9], pitch: [0.2, 1.35], zoom: [1, 4] }, update: (dt, t) => { wm.uniforms.uT.value = t; } });
   const tag = tagger(v);
   tag("10 × D or more, straight", V(up / 2, y0, z0), "c", { offset: [0, 18] }); tag("5 × D", V(0.218 * SIZE + 2.5 * D, y0, z0), "c", { offset: [0, 18] });
-  tag("EVO AV", V(0.2, 0.2, -0.1), "up", { offset: [0, -16] }); tag("Bend upstream", V(up - 0.2, R, -0.12), "up", { offset: [0, -24], when: () => !small() }); tag("Flow →", V(-1.3, R, -R - T), "up mono", { offset: [0, -8], when: () => !small() });
+  tag("EVO AV", V(0.2, 0.2, -0.1), "up", { offset: [0, -16] }); tag("Bend upstream", V(up - 0.2, R, -0.12), "up", { offset: [0, -24] }); tag("Flow →", V(-1.3, R, -R - T), "up mono", { offset: [0, -8], when: () => !small() });
   await K.reveal(fig, [v]);
 }

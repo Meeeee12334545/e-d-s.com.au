@@ -3641,7 +3641,7 @@ export const productPages = [
     description: "EDS EVO AV: a streamlined, non-fouling area velocity sensor that measures true average velocity, with the whole flow meter on board. Built in Australia.",
     image: img("evo-av.png"),
     hero: {
-      scene: "evo-hero", poster: img("evo/hero.webp"), size: [1200, 1200],
+      scene: "evo-hero", poster: img("evo/hero.webp"), size: [1200, 1000],
       alt: "A sewer pipe cut open along its length with EVO AV fixed to the bottom on a stainless steel ring, under moving water",
       caption: "EVO AV on a pipe ring in a 450 mm sewer, drawn to scale in 3D. Designed and built by EDS in Australia.",
     },
@@ -3681,18 +3681,18 @@ export const productPages = [
       nav: "In 3D",
       heading: "Built to stay clear",
       lede: "Turn it round to see how it sheds rag and fat, and where it measures. Pick a part to look closer.",
-      size: [2000, 875],
+      size: [2000, 958],
       alt: "EVO AV from the front and side: a black streamlined body with two yellow acoustic windows in its sloped front, side panels over the lugs and the cable elbow at the rear",
       caption: "EVO AV as it sits on the invert, nose upstream.",
       pairs: [
         ["us", "Measuring", [
-          [1, "Dual 1 MHz transducers", "Behind the flush yellow windows, aimed upstream through the flow", 78, 52],
-          [2, "Pressure and temperature", "Vented port under the front, for depth and water temperature", 86, 84],
+          [1, "Dual 1 MHz transducers", "Behind the flush yellow windows, aimed upstream through the flow", 22, 59],
+          [2, "Pressure and temperature", "Vented port under the front, for depth and water temperature", 33, 77],
         ]],
         ["body", "Staying clear", [
-          [3, "Sloped, rounded front", "A long, shallow ramp lifts debris over the sensor or turns it aside", 90, 70],
-          [4, "Side panels over the lugs", "Fixings come up from underneath, so no bolt head faces the flow", 40, 62],
-          [5, "Cable elbow", "Takes the cable out across the flow, in the wake of the body", 12, 24],
+          [3, "Sloped, rounded front", "A long, shallow ramp lifts debris over the sensor or turns it aside", 11, 75],
+          [4, "Side panels over the lugs", "Fixings come up from underneath, so no bolt head faces the flow", 54, 63],
+          [5, "Cable elbow", "Takes the cable out across the flow, in the wake of the body", 84, 33],
         ]],
       ],
     },
@@ -3705,7 +3705,7 @@ export const productPages = [
         alt: "EVO AV on the bottom of a sewer, with threads of dye and pieces of rag carried up its sloped front, over the top and away behind it",
         control: "Choose a view", views: [["side", "From the side"], ["above", "From above"], ["front", "From upstream"]],
         key: [["Lifted at the front.", "The slope raises debris over the sensor or turns it aside."], ["Carried over the top.", "The flow stays close to the body, with no step or edge to snag on."], ["Released at the rear.", "The body tapers and the flow closes behind it."]],
-        caption: "Coloured threads follow the water, as dye would. The flow paths are illustrative.",
+        caption: "The pale threads follow the water, as dye would. The flow paths are illustrative.",
       },
       items: [
         ["Sloped front", "A long, shallow ramp rises from the invert, rounded in plan, so debris is lifted over it or turned aside."],

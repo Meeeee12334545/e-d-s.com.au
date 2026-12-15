@@ -2,7 +2,7 @@
 // with its overall dimensions, in 3D and square on from three sides.
 
 import { EVO, buildEvo } from "./evo-model.js";
-import { evoLight, groundShadow, tagger } from "./ef3d-evo.js";
+import { LOOK, evoLight, groundShadow, tagger } from "./ef3d-evo.js";
 
 const VIEWS = {
   iso: { target: [0.125, 0.012, 0], yaw: -0.62, pitch: 0.42, frame: 0.36 },
@@ -31,15 +31,15 @@ export default async function dims(K, fig) {
   };
   dim("iso", [0, 0, 40], [218, 0, 40], [0, 0, 16], "218"); dim("iso", [0, 0, -39.75], [0, 0, 39.75], [-20, 0, 0], "79"); dim("iso", [218, 0, 40], [218, 37, 40], [40, 0, 0], "37");
   dim("side", [0, 0, 0], [218, 0, 0], [0, -20, 0], "218"); dim("side", [84, 0, 0], [84, 37, 0], [196, 0, 0], "37"); dim("side", [95, 3, 0], [180, 3, 0], [0, -9, 0], "85");
-  dim("front", [120, 0, -39.75], [120, 0, 39.75], [0, -12, 0], "79"); dim("front", [84, 0, 39.75], [84, 37, 39.75], [0, 0, 12], "37");
+  dim("front", [82, 0, -39.75], [82, 0, 39.75], [0, -12, 0], "79"); dim("front", [50, 0, 39.75], [50, 37, 39.75], [0, 0, 12], "37");
   dim("plan", [95, 8, 29.75], [180, 8, 29.75], [0, 0, 26], "85"); dim("plan", [95, 8, -29.75], [95, 8, 29.75], [-118, 0, 0], "59.5"); dim("plan", [180, 8, -39.75], [180, 8, 39.75], [104, 0, 0], "79");
   // the four fixings, marked through the covers in plan
   const fix = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, toneMapped: false, depthTest: false }); sets.plan.push(fix); fix.userData.ms = [];
   for (const x of EVO.lugs) for (const z of [-1, 1]) { const g = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.2, 40), fix); g.rotation.x = -Math.PI / 2; g.position.set(x, 15.5, z * EVO.lugZ); g.renderOrder = 21; root.add(g); fix.userData.ms.push(g, rod(V(x - 5, 15.5, z * EVO.lugZ), V(x + 5, 15.5, z * EVO.lugZ), 0.18, fix), rod(V(x, 15.5, z * EVO.lugZ - 5), V(x, 15.5, z * EVO.lugZ + 5), 0.18, fix)); }
 
   const small = () => stage.clientWidth < 620;
-  const v = K.view(fig, stage, {
-    scene, ...VIEWS.iso, fov: 9, limits: { yaw: [-3.2, 3.2], pitch: [-1.2, 1.5695], zoom: [1, 2.6] }, sway: false,
+  const v = K.view(fig, stage, { look: LOOK,
+    scene, ...VIEWS.iso, fov: 4, limits: { yaw: [-3.2, 3.2], pitch: [-1.2, 1.5695], zoom: [1, 2.6] }, sway: false,
     update: (dt) => {
       for (const k in w) { w[k] += ((k === name && !(turned && k !== "iso") ? 1 : 0) - w[k]) * (1 - Math.exp(-dt * 7)); for (const m of sets[k]) { m.opacity = w[k]; m.userData.ms.forEach((o) => { o.visible = w[k] > 0.02; }); } }
       sh.material.opacity = 0.62 * (name === "plan" || name === "side" || name === "front" ? 0.35 : 1);
@@ -48,7 +48,7 @@ export default async function dims(K, fig) {
   });
   let turned = false, settle = 0;
   const tag = tagger(v); for (const [set, text, at, cls] of tags) tag(text, at, `mono ${cls}`, { when: () => w[set] > 0.6 });
-  tag("4 × Ø6, from underneath", V(0.18, 0.046, 0.02975), "", { offset: [12, 34], when: () => w.plan > 0.6 && !small() });
+  tag("4 × Ø6, from underneath", V(0.18, 0.046, 0.02975), "", { offset: [10, 62], when: () => w.plan > 0.6 && !small() });
   tag("Optional EC electrodes", V(0.2036, 0.03, 0.0135), "", { offset: [34, 40], when: () => w.plan > 0.6 && !small() });
   const btns = [...fig.querySelectorAll("[data-view]")];
   const go = (n) => { name = n; settle = 1.4; v.home(VIEWS[n]); v.zoom = 1; v.goTo(VIEWS[n], 1.2); btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === n))); };

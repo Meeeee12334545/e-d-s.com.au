@@ -23,10 +23,10 @@ const WAVE = `
   vec2 wg(vec2 p){ float x = p.x - uT * uFlow * 0.8; float a = 10.5 * cos(x * 21.0 + p.y * 6.0), b = 10.36 * cos(x * 37.0 - p.y * 17.0 + 1.7), c = 8.82 * cos(x * 63.0 + p.y * 31.0 + uT * 1.3), d = 4.8 * cos(p.y * 24.0 + uT * 2.1 + x * 9.0);
     return uAmp * vec2(a + b + c + d * 0.375, a * 0.286 - b * 0.459 + c * 0.492 + d); }`;
 
-export function scenery(K) {
-  const { THREE, V, COLOURS } = K;
-
-  /* textures */
+// The textures, each fetched once, and the moving water's relief: all that
+// EVO AV's scenes take from here
+export function textures(K) {
+  const { THREE } = K;
   const cache = new Map(), waiting = [];
   K.tex = (name, srgb = true) => {
     if (cache.has(name)) return cache.get(name);
@@ -38,8 +38,13 @@ export function scenery(K) {
     return t;
   };
   K.texturesReady = () => Promise.all(waiting);
-  const rnd = K.rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
   K.waterNormal = K.tex("ef-ripple-n", false);
+}
+
+export function scenery(K) {
+  const { THREE, V, COLOURS } = K;
+  textures(K);
+  const rnd = K.rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
 
   // A material laid by position, not by its geometry's own coordinates: the
   // texture and its relief projected along the three axes and blended, so a

@@ -2,11 +2,11 @@
 // on one length of sewer. They play in turn while the figure is on screen,
 // until someone picks a step or turns the view.
 
-import { EVO, MM, R, BASE, evoSewer, evoLight, groundShadow, beams, bed, tagger } from "./ef3d-evo.js";
+import { LOOK, EVO, MM, R, BASE, evoSewer, evoLight, groundShadow, beams, bed, tagger } from "./ef3d-evo.js";
 
 const DUR = [7, 6, 6.5, 6.5, 6.5, 6.5];
 export default async function install(K, fig) {
-  const { THREE, V, M, ease } = K, stage = fig.querySelector(".ef3d-stage"), scene = new THREE.Scene();
+  const { THREE, V, ease } = K, stage = fig.querySelector(".ef3d-stage"), scene = new THREE.Scene();
   const c01 = (x) => Math.min(1, Math.max(0, x)), span = (t, a, b) => c01((t - a) / (b - a)), sm = (x) => x * x * (3 - 2 * x);
   const X1 = 0.5, S = evoSewer(K, { x0: -0.3, x1: X1, level: 0.02, top: 0.3, solids: 170, zc: 0.06, key: 1, cable: false, dry: 0.13 });
   scene.add(S.group); evoLight(K, scene, { span: 0.62, target: [0.15, 0.05, 0] }); groundShadow(K, scene, 0.8, 0.3, 0.1, -0.08);
@@ -32,7 +32,7 @@ export default async function install(K, fig) {
 
   /* 3: the terminals, on their own small plate beside the pipe */
   const desk = new THREE.Group(); desk.position.copy(term); scene.add(desk);
-  const std = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.5, ...o });
+  const std = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.5, ...o }), M = { steel: std({ color: 0xc9cfd1, metalness: 0.75, roughness: 0.34 }), cable: std({ color: 0x17181a, roughness: 0.45 }) };
   K.mesh(new THREE.BoxGeometry(0.15, 0.12, 0.006), std({ color: 0xdfe4e3, roughness: 0.6 }), desk).position.z = -0.016;
   { const r = K.mesh(new THREE.BoxGeometry(0.146, 0.0275, 0.004), std({ color: 0xc9cfd1, metalness: 0.5, roughness: 0.4 }), desk); r.position.set(0, 0.012, -0.011); }
   const COL = [["+", 0xc22a20], ["−", 0x1b1d1f], ["A", 0x1f5fb4], ["B", 0x2a8c4b]], entry = V(-0.079, -0.034, 0.004), cores = [];
@@ -74,7 +74,7 @@ export default async function install(K, fig) {
   const btns = [...fig.querySelectorAll("[data-step]")];
   let step = 0, at = 0, auto = true, level = 0.02; const a = { sensor: 0, cable: 0, desk: 0, cores: 0, lap: 0, beam: 0, gauge: 0 };
   const draw = (m, n, k) => m.geometry.setDrawRange(0, Math.floor(n * k / 3) * 3);
-  const v = K.view(fig, stage, {
+  const v = K.view(fig, stage, { look: LOOK,
     scene, ...cam(0), fov: 24, limits: { yaw: [-1.2, 1.2], pitch: [0.03, 0.95], zoom: [1, 3] },
     update: (dt, t) => {
       const playing = auto && !v.touched(); at += dt;

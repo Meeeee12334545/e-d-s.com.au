@@ -1,7 +1,7 @@
 // "Depth" on products/evo-av.html: the three corrections that turn a pressure
 // into a depth above the invert. After Figure 8 of EVO AV WP 001.
 
-import { evoSewer, evoLight, groundShadow, R, MM, BASE, EVO, tagger } from "./ef3d-evo.js";
+import { LOOK, evoSewer, evoLight, groundShadow, R, MM, BASE, EVO, tagger } from "./ef3d-evo.js";
 
 export default async function depth(K, fig) {
   const { THREE, V } = K, stage = fig.querySelector(".ef3d-stage"), scene = new THREE.Scene();
@@ -65,7 +65,7 @@ export default async function depth(K, fig) {
   let step = 0, w = [1, 0, 0], auto = true, at = 0, siltH = 0, lvl = 0.17, baro = 0;
   const btns = [...fig.querySelectorAll("[data-step]")];
   const DUR = 8;
-  const v = K.view(fig, stage, {
+  const v = K.view(fig, stage, { look: LOOK,
     scene, ...shot(0), fov: 24, limits: { yaw: [-1.1, 1.15], pitch: [0.04, 0.85], zoom: [1, 3] },
     update: (dt, t) => {
       S.update(dt, t);
@@ -96,7 +96,7 @@ export default async function depth(K, fig) {
   const tag = tagger(v), on = (i) => ({ when: () => w[i] > 0.5 });
   tag("Vent tube, open to the air", () => V(X + 0.062, cy, cz), "up", { offset: [0, -14], when: () => w[0] > 0.5 });
   tag("Air pressure on the water", () => V(-0.06, S.level + 0.058, -0.04), "up", on(0));
-  const bar = tag("", () => V(0.04, 0.262, -0.2), "mono c", on(0));
+  const bar = tag("", () => V(0.04, small() ? 0.37 : 0.262, -0.2), "mono c", on(0));
   const tmp = tag("", () => V(-0.1, 0.12, S.zc), "mono c", on(1));
   tag("Head above the sensor", () => V(EVO.port.x * MM, (S.level + BASE) * 0.64, S.zc), "", { offset: [10, 0], when: () => w[1] > 0.5 || (w[2] > 0.5 && !small()) });
   tag("<i style='background:#ffc400'></i>True depth", () => V(-0.13, S.level * 0.5, S.zc), "r", { offset: [-8, 0], when: () => w[2] > 0.5 });

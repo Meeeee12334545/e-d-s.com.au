@@ -2,7 +2,7 @@
 // flow, a velocity from each of 32 windows, and what becomes of the mean when
 // the shape of the profile changes. Profiles after Figure 6 of EVO AV WP 001.
 
-import { evoSewer, evoLight, groundShadow, beams, beamX, BEAM, bed } from "./ef3d-evo.js";
+import { LOOK, evoSewer, evoLight, groundShadow, beams, beamX, BEAM, bed } from "./ef3d-evo.js";
 
 const N = 32;
 // velocity at a fraction of the depth, in m/s; a fixed factor is set once, in free flow
@@ -51,7 +51,7 @@ export default async function measure(K, fig) {
     K.start();
   };
   btns.forEach((b) => b.addEventListener("click", () => set(b.dataset.cond)));
-  range?.addEventListener("input", () => { sel = +range.value - 1; range.style.setProperty("--p", `${(sel / (N - 1)) * 100}%`); K.start(); });
+  range?.addEventListener("input", () => { sel = +range.value - 1; range.style.setProperty("--p", `${(sel / (N - 1)) * 100}%`); range.setAttribute("aria-valuetext", `Window ${sel + 1} of ${N}`); K.start(); });
 
   // the two echo patterns of the chosen window, drawn live, and the shift that lines them up
   const cv = fig.querySelector("canvas.evo-echo"), cx = cv?.getContext("2d");
@@ -71,7 +71,7 @@ export default async function measure(K, fig) {
   const yOf = (i) => { const y0 = BEAM.from[1], y1 = cur.level - 0.0015; return y0 + (y1 - y0) * (i + 0.5) / N; };
   const narrow = () => stage.clientWidth < 620;
   let cam = null;
-  const v = K.view(fig, stage, {
+  const v = K.view(fig, stage, { look: LOOK,
     scene, target: [-0.06, 0.112, 0], yaw: -0.16, pitch: 0.13, frame: 0.9, fov: 22,
     limits: { yaw: [-1.0, 0.8], pitch: [0.03, 0.7], zoom: [1, 2.4] },
     update: (dt, t) => {

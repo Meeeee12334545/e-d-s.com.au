@@ -1,7 +1,7 @@
 // "Stays clear" on products/evo-av.html: threads of dye show the path of the
 // flow over and round the body, and wipes ride along it without a hold.
 
-import { evoSewer, evoLight, groundShadow, dye, rag, lift, MM, BASE, pinner, tagger } from "./ef3d-evo.js";
+import { LOOK, evoSewer, evoLight, groundShadow, dye, rag, lift, MM, BASE, pinner, tagger } from "./ef3d-evo.js";
 
 const VIEWS = {
   side: { target: [0.1, 0.085, 0], yaw: -0.16, pitch: 0.14, frame: 0.64 },
@@ -27,7 +27,7 @@ export default async function clear(K, fig) {
   const s = [0.3, 0.66, 0.97], sp = [0.8, 0.86, 1];
   const small = () => stage.clientWidth < 620, at = (n) => ({ ...VIEWS[n], ...(small() ? SMALL[n] : {}) });
   let name = "side";
-  const v = K.view(fig, stage, {
+  const v = K.view(fig, stage, { look: LOOK,
     scene, ...at("side"), fov: 22, limits: { yaw: [-1.5, 1.2], pitch: [0.04, 1.35], zoom: [1, 2.6] },
     update: (dt, t) => {
       S.update(dt, t);

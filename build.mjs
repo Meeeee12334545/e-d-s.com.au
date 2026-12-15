@@ -65,7 +65,7 @@ const asset = (r, file) => {
 // the hash: a browser could run yesterday's copy beside today's, or the same
 // file twice. An import map sends each plain name to its hashed address. It
 // has to come before the page's first module script.
-const SCENE_FILES = readdirSync(path.join(ROOT, "src/js")).filter((f) => /^(ef3d|eflow-3d).*\.js$/.test(f));
+const SCENE_FILES = readdirSync(path.join(ROOT, "src/js")).filter((f) => /^(ef3d|eflow-3d|evo-model).*\.js$/.test(f));
 const sceneMap = (r) => `<script type="importmap">${JSON.stringify({ imports: Object.fromEntries(SCENE_FILES.map((f) => [`${r || "./"}assets/js/${f}`, asset(r || "./", `js/${f}`)])) })}</script>\n`;
 
 const slugify = (s) => String(s).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -2598,7 +2598,7 @@ const evoRange = (name, label, min, max, value, out) => `<label class="ef3d-rang
 const EVO3D = {
   clear: (f) => `${evoStage(f)}<div class="ef3d-bar">${evoSeg(f, f.views, "view")}${EF3D_HINT}</div>${evoKey(f.key)}`,
   measure: (f) => `${evoStage(f)}
-  <div class="ef3d-bar">${evoSeg(f, f.conds, "cond")}<label class="ef3d-range"><span>${esc(f.window)}</span><input type="range" min="1" max="32" value="1" aria-label="Measurement window"><output data-win>Sweeping</output></label></div>
+  <div class="ef3d-bar">${evoSeg(f, f.conds, "cond")}<label class="ef3d-range"><span>${esc(f.window)}</span><input type="range" min="1" max="32" value="1" style="--p:0%" aria-label="Measurement window"><output data-win>Sweeping</output></label></div>
   <div class="evo-read">
     <div class="evo-cond" aria-live="polite">${f.conds.map(([k, label, d], i) => `<p data-note="${k}"${i ? " hidden" : ""}><b>${esc(label)}</b>${esc(d)}</p>`).join("")}</div>
     <div class="evo-echo-box"><p><b>${esc(f.echo[0])} <span data-out="win">16</span></b><span data-out="winv"></span></p><canvas class="evo-echo" aria-hidden="true"></canvas><small>${esc(f.echo[1])}</small></div>

@@ -2,7 +2,7 @@
 // shapes, and the velocity across it standing out of the section, so the
 // answer (area times mean velocity) is a volume that can be seen to grow.
 
-import { makeWater, castConcrete, sawnConcrete, evoLight, groundShadow, tagger } from "./ef3d-evo.js";
+import { LOOK, makeWater, castConcrete, sawnConcrete, evoLight, groundShadow, tagger } from "./ef3d-evo.js";
 
 // each shape: its height, half its width at a height, and its inner outline
 const arc = (cy, cz, r, a0, a1, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cz + r * Math.sin(a), cy - r * Math.cos(a)]; });   // from the invert (0) up the +z side
@@ -107,12 +107,12 @@ export default async function flow(K, fig) {
   const say = (k, t) => { const el = fig.querySelector(`[data-out="${k}"]`); if (el && el.textContent !== t) el.textContent = t; };
   const rD = fig.querySelector('input[name="evo-depth"]'), rV = fig.querySelector('input[name="evo-vel"]'), btns = [...fig.querySelectorAll("[data-shape]")];
   const fill = (r) => r?.style.setProperty("--p", `${(r.value - r.min) / (r.max - r.min) * 100}%`);
-  const read = () => { const s = SHAPES[name]; hT = s.H * (rD ? +rD.value : 45) / 100; vT = rV ? +rV.value / 100 : 0.6; fill(rD); fill(rV); K.start(); };
+  const read = () => { const s = SHAPES[name]; hT = s.H * (rD ? +rD.value : 45) / 100; vT = rV ? +rV.value / 100 : 0.6; fill(rD); fill(rV); rD?.setAttribute("aria-valuetext", `${Math.round(hT * 1000)} millimetres`); rV?.setAttribute("aria-valuetext", `${vT.toFixed(2)} metres a second`); K.start(); };
   const pick = (n) => { name = n; for (const [k, g] of Object.entries(blocks)) g.visible = k === n; btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.shape === n))); const s = SHAPES[n], w = Math.max(...s.pts.map((p) => p[0])); shadow.scale.set(1, (w * 2 + 0.1) / 0.5, 1); dirty = true; read(); h = Math.min(h, s.H * 0.98); };
   btns.forEach((b) => b.addEventListener("click", () => pick(b.dataset.shape)));
   [rD, rV].forEach((r) => r?.addEventListener("input", read));
   pick("circular");
-  const v = K.view(fig, stage, {
+  const v = K.view(fig, stage, { look: LOOK,
     scene, target: [-0.03, 0.2, 0], yaw: 0.86, pitch: 0.28, frame: 1.08, fov: 24, limits: { yaw: [0.15, 1.5], pitch: [0.04, 0.9], zoom: [1, 2.2] },
     update: (dt, t) => {
       const k = 1 - Math.exp(-dt * 4.5), a = h, b = vel; h += (hT - h) * k; vel += (vT - vel) * k;

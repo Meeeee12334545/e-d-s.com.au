@@ -3,7 +3,7 @@
 // EVO AV DS 001 Rev F, which is indicative, as this is.
 
 import { EVO, buildEvo, evoTop, windowBeams } from "./evo-model.js";
-import { evoLight, groundShadow } from "./ef3d-evo.js";
+import { LOOK, evoLight, groundShadow } from "./ef3d-evo.js";
 
 const GLASS_V = `#include <clipping_planes_pars_vertex>
   varying vec3 vN, vW, vM; void main(){ vM = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition; #include <clipping_planes_vertex>
@@ -25,7 +25,7 @@ export default async function inside(K, fig) {
   const { THREE, V } = K, stage = fig.querySelector(".ef3d-stage"), scene = new THREE.Scene();
   K.renderer.localClippingEnabled = true;
   evoLight(K, scene, { target: [0.12, 0.02, 0], at: [-0.5, 1.1, 1.1], span: 0.26, env: 0.85 });
-  groundShadow(K, scene, 0.28, 0.1, 0.12, -0.005, -0.001);
+  groundShadow(K, scene, 0.26, 0.085, 0.12, -0.005, -0.001).material.opacity = 0.42;
   const root = new THREE.Group(); root.scale.setScalar(0.001); scene.add(root);
   const evo = buildEvo(THREE, { ec: true, cable: true, key: 0.45 }); root.add(evo.group);
   // the clip: everything upstream of it is glass. World units, so in metres.
@@ -118,7 +118,7 @@ export default async function inside(K, fig) {
   let sel = 0, open = 0, openT = 0, auto = true, seen = 0; const w = {};
   const btns = [...fig.querySelectorAll("[data-part]")], modes = [...fig.querySelectorAll("[data-mode]")];
   const base = new Map(); for (const g of Object.values(groups)) g.traverse((o) => { for (const m of [].concat(o.material || [])) base.set(m, true); });
-  const v = K.view(fig, stage, {
+  const v = K.view(fig, stage, { look: LOOK,
     scene, ...home(), fov: 24, limits: { yaw: [-3.2, 3.2], pitch: [-0.5, 1.35], zoom: [1, 3] },
     update: (dt, t) => {
       seen += dt; if (auto && seen > 1.1) { auto = false; mode(true); }

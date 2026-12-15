@@ -84,7 +84,7 @@ export function makeWater(K, { level = 0.15, zc = 0.07, x0 = -1, x1 = 1, murk = 
 
   // The surface: thin when looked down through, a mirror of the pipe at a
   // glancing angle, rippled by two layers moving downstream
-  const top = new THREE.MeshPhysicalMaterial({ color: 0x2f5a52, roughness: 0.1, metalness: 0, normalMap: K.waterNormal, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true, opacity: 1, envMap: K.sewerEnv, envMapIntensity: 1.25, depthWrite: false });
+  const top = new THREE.MeshPhysicalMaterial({ color: 0x2f5a52, roughness: 0.1, metalness: 0, normalMap: ripple(K), normalScale: new THREE.Vector2(0.3, 0.3), transparent: true, opacity: 1, envMap: K.sewerEnv, envMapIntensity: 1.25, depthWrite: false });
   top.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSb;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSb = (modelMatrix * vec4(transformed, 1.0)).xyz;");
@@ -226,12 +226,47 @@ function concreteTex(THREE) {
   });
   return (texes = { cast, sawn });
 }
+// A material laid by position along the three axes, so every face takes the
+// concrete at one true scale. `extra` is GLSL that may stain or wet it.
+function triplanar(mat, scale, extra = "", extraUniforms = {}) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.tpScale = { value: scale };
+    Object.assign(sh.uniforms, extraUniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vP; varying vec3 vN;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = (modelMatrix * vec4(transformed, 1.0)).xyz; vN = normalize(mat3(modelMatrix) * objectNormal);");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", `#include <common>\nuniform float tpScale; varying vec3 vP; varying vec3 vN;\n${Object.keys(extraUniforms).map((k) => `uniform ${typeof extraUniforms[k].value === "number" ? "float" : "vec3"} ${k};`).join("\n")}`)
+      .replace("#include <map_fragment>", `
+        vec3 bw = pow(abs(vN), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
+        vec4 tx = texture2D(map, vP.zy * tpScale), ty = texture2D(map, vP.xz * tpScale), tz = texture2D(map, vP.xy * tpScale);
+        diffuseColor *= tx * bw.x + ty * bw.y + tz * bw.z;
+        float wetK = 0.0;
+        ${extra}`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - 0.55 * wetK;");
+  };
+  mat.customProgramCacheKey = () => `tp${scale}${extra.length}`;
+  return mat;
+}
+// The surface's relief: long smooth waves that tile, gentler than a storm's
+let waves = null;
+export function ripple(K) {
+  if (waves) return waves;
+  const { THREE } = K, n = 256, H = new Float32Array(n * n), data = new Uint8Array(n * n * 4);
+  let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const w = Array.from({ length: 14 }, () => [1 + (rnd() * 6 | 0), (rnd() * 7 | 0) - 3, rnd() * 6.28, 0.3 + rnd()]);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let h = 0; for (const [a, b, p, k] of w) h += k * Math.sin(((a * i + b * j) / n) * 6.2832 + p) / (a + Math.abs(b)); H[j * n + i] = h; }
+  const at = (i, j) => H[((j + n) % n) * n + ((i + n) % n)];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const dx = (at(i + 1, j) - at(i - 1, j)) * 3, dy = (at(i, j + 1) - at(i, j - 1)) * 3, l = Math.hypot(dx, dy, 1), o = (j * n + i) * 4; data[o] = (-dx / l * 0.5 + 0.5) * 255; data[o + 1] = (-dy / l * 0.5 + 0.5) * 255; data[o + 2] = (1 / l * 0.5 + 0.5) * 255; data[o + 3] = 255; }
+  waves = new THREE.DataTexture(data, n, n); waves.wrapS = waves.wrapT = THREE.RepeatWrapping; waves.magFilter = THREE.LinearFilter; waves.minFilter = THREE.LinearMipmapLinearFilter; waves.generateMipmaps = true; waves.anisotropy = 8; waves.needsUpdate = true;
+  return waves;
+}
 export function sawnConcrete(K) {
-  return K.triplanar(new K.THREE.MeshStandardMaterial({ map: concreteTex(K.THREE).sawn, roughness: 0.86, color: 0xffffff }), 5.5);
+  return triplanar(new K.THREE.MeshStandardMaterial({ map: concreteTex(K.THREE).sawn, roughness: 0.86, color: 0xffffff }), 5.5);
 }
 export function castConcrete(K, dry) {
   const { THREE } = K, u = { uDry: { value: dry }, uLevel: { value: 0 } };
-  const m = K.triplanar(new THREE.MeshStandardMaterial({ map: concreteTex(THREE).cast, roughness: 0.92, color: 0xf4f2ee }), 3.1, `
+  const m = triplanar(new THREE.MeshStandardMaterial({ map: concreteTex(THREE).cast, roughness: 0.92, color: 0xf4f2ee }), 3.1, `
     float yy = vP.y, mott = texture2D(map, vP.xz * 0.9 + vP.y * 0.7).r;
     float ln = uDry + (mott - 0.7) * 0.03;
     float below = smoothstep(ln + 0.012, ln - 0.016, yy);
@@ -325,7 +360,7 @@ export function evoSewer(K, o = {}) {
   if (ring) ring.castShadow = false;
 
   // the sensor
-  const evo = buildEvo(THREE, { ec: o.ec, key: o.key ?? 0.8 });
+  const evo = buildEvo(THREE, { ec: o.ec, key: o.key ?? 0.8, wet: true });
   evo.group.scale.setScalar(MM); evo.group.position.y = BASE;
   for (const m of Object.values(evo.mats)) { if (m.isMeshStandardMaterial) { m.envMap = K.env; m.envMapIntensity = o.env ?? 1.05; } water.submerge(m, { light: 0.6 }); }
   group.add(evo.group);
@@ -421,11 +456,18 @@ export function evoLight(K, scene, o = {}) {
 
 // The block's own soft shadow on the page: neutral, close under it
 export function groundShadow(K, scene, w, d, x = 0, z = -0.06, y = -WALL - 0.002) {
-  const { THREE } = K, c = document.createElement("canvas"); c.width = 256; c.height = 128;
-  const x2 = c.getContext("2d"); x2.filter = "blur(13px)"; x2.fillStyle = "rgba(22,32,31,.5)"; x2.fillRect(36, 34, 184, 60);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.4, d * 2.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.62 }));
+  const { THREE } = K, W = 160, H = 96, data = new Uint8Array(W * H * 4), sm = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const u = Math.abs((i + 0.5) / W * 2 - 1), v = Math.abs((j + 0.5) / H * 2 - 1), a = sm((1 - u) / 0.62) * sm((1 - v) / 0.78), o = (j * W + i) * 4;
+    data[o] = 22; data[o + 1] = 32; data[o + 2] = 31; data[o + 3] = 255 * 0.5 * a;
+  }
+  const map = new THREE.DataTexture(data, W, H); map.colorSpace = THREE.SRGBColorSpace; map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.5, d * 2.2), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.62 }));
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = -1; scene.add(m); return m;
 }
+// How every scene here is finished (ef3d-post.js): shade at the scale of a
+// sensor rather than a manhole, and no glow
+export const LOOK = { ao: 0.9, aoRadius: 0.032, glow: 0 };
 export const tagger = (v) => (html, at, cls = "", opt) => { const s = document.createElement("span"); s.className = `ef3d-tag ${cls}`; s.innerHTML = html; v.label(s, at, opt); return s; };
 export const pinner = (v) => (n, at, opt) => { const s = document.createElement("span"); s.className = "ef3d-pin body"; s.textContent = n; v.label(s, at, opt); return s; };
 
