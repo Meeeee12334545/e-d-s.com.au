@@ -3707,7 +3707,7 @@ export const productPages = [
         alt: "EVO AV on the bottom of a sewer, with threads of dye and pieces of rag carried up its sloped front, over the top and away behind it",
         control: "Choose a view", views: [["side", "From the side"], ["above", "From above"], ["front", "From upstream"]],
         key: [["Lifted at the front.", "The slope raises debris over the sensor or turns it aside."], ["Carried over the top.", "The flow stays close to the body, with no step or edge to snag on."], ["Released at the rear.", "The body tapers and the flow closes behind it."]],
-        caption: "The pale threads follow the water, as dye would. The flow paths are illustrative.",
+        caption: "The pale threads follow the water, as dye would.",
       },
       items: [
         ["Sloped front", "A long, shallow ramp rises from the invert, rounded in plan, so debris is lifted over it or turned aside."],
@@ -3729,7 +3729,6 @@ export const productPages = [
         facts: [["Height", "37 mm", "From the invert to the top of the sensor."], ["Inside", "The whole meter", "Velocity, depth and flow are worked out on board, with no separate monitor."]],
         about: ["Bernoulli, in brief", "Water can trade speed for height. Stop it and it climbs. Keep it moving and most of that energy stays as speed."],
         key: [["Eased up.", "The front meets the pipe flush and turns the flow gradually."], ["Kept moving.", "Over the low, rounded top the flow picks up speed."], ["Let go.", "The tapered rear lets the flow close up behind."]],
-        caption: "Flow paths and colours are illustrative. Height in the speed is calculated.",
       },
       items: [
         ["Designed for minimal lift", "A long, shallow ramp and a low, rounded body give fast flow an easy path over and around."],
@@ -3755,7 +3754,6 @@ export const productPages = [
         ],
         window: "Window", echo: ["Echoes in window", "Two pulses, one just after the other. The shift that lines them up is how far the water moved."],
         mean: ["Measured mean", "The average of every window"], fixed: ["Peak × fixed factor", "How some sensors estimate it"],
-        caption: "Illustrative velocity profiles, not measured data.",
       },
       items: [
         ["Sample", "The onboard signal processor groups the echoes of successive pulses into up to 32 windows, each at a different depth."],
@@ -3773,7 +3771,7 @@ export const productPages = [
         control: "Channel shape", shapes: [["circular", "Circular"], ["egg", "Egg"], ["u", "U-shaped"], ["rectangular", "Rectangular"], ["trapezoidal", "Trapezoidal"]],
         depth: "Depth of flow", vel: "Mean velocity",
         sum: [["v̄", "Mean velocity", "vel", "Area weighted, from the measured profile"], ["A", "Wetted area", "area", "From depth and the channel shape"], ["Q", "Flow", "q", "Worked out in the sensor, at every reading"]],
-        caption: "The solid is the water that passes the section in a moment: fastest near the middle, slowest at the walls. Calculated from the sizes shown; the profile is illustrative.",
+        caption: "The solid is the water that passes the section in a moment: fastest near the middle, slowest at the walls.",
       },
     },
     vented: {
@@ -3785,7 +3783,6 @@ export const productPages = [
         alt: "EVO AV in a sewer with air pressure pressing on the water and the vent tube in its cable carrying the same pressure to the back of the depth sensor",
         stepsLabel: "Three corrections",
         steps: [["Vented to the air", "A tube in the cable carries air pressure to the back of the sensor, so the weather cancels out. Without it, 1 hPa reads as about 10 mm of water."], ["Corrected for temperature", "The sensor measures water temperature and corrects itself, so warm trade waste or a cold inflow doesn't shift the depth."], ["Measured from the invert", "The installation height is set in software, with a silt offset in EMS-Flow, so depth is from the true bottom of the pipe."]],
-        caption: "The tube and the pressures are drawn larger than life. Readings are illustrative.",
       },
       note: ["Every millimetre counts.", "In a 350 mm pipe flowing 110 mm deep, 1 mm of depth is about 1.3 % of the wetted area. At 50 mm deep it's about 2.9 %. Foam, floating debris and surface turbulence don't affect the reading, and it keeps working when the pipe surcharges."],
     },
@@ -3806,7 +3803,6 @@ export const productPages = [
           ["Streamlined front.", "Sloped, rounded and formed as one with the body."],
           ["Conductivity (EC), optional.", "Two flush electrodes on top at the rear."],
         ],
-        caption: "The layout inside is indicative.",
       },
       note: ["Add conductivity if you need it.", "EC is fitted at the factory and comes out on the same Modbus output, with no second probe or extra cable. Use it to pick up saline groundwater infiltration, tidal ingress and trade waste."],
     },
@@ -3861,7 +3857,7 @@ export const productPages = [
       figure: {
         scene: "site", still: img("evo/site.webp"), size: [1600, 800],
         alt: "A length of sewer seen from above with its top removed: the flow swirls after a bend, then runs straight and even by the time it reaches EVO AV",
-        caption: "The flow is unsettled after a bend and even again ten diameters on. The sensor is drawn larger than life so you can see it; the flow is illustrative.",
+        caption: "The flow is unsettled after a bend and even again ten diameters on.",
       },
       lists: [
         ["check", "Look for", ["A straight reach of uniform diameter, grade and lining", "Smooth, even flow, with no swirl or standing waves", "Enough depth at the lowest flow to cover the windows", "Safe access, and a cable run of 200 m or less"]],
