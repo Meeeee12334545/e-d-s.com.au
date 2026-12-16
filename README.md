@@ -92,6 +92,8 @@ The rest is outside the code, and it does more for EDS's place in search than an
 | `server/collect.mjs` | Checks each visit, filters bots, works out source, device and location. |
 | `server/admin.mjs`, `server/admin/` | The sign-in and the dashboard page, styles and charts. |
 | `server/watch.mjs`, `server/watch/` | The private video pages at `/watch/<code>`, their links and the uploads. |
+| `server/software.mjs` | The EMS-Flow installer: its upload, its download and its version for the page. |
+| `server/files.mjs` | Taking big uploads in pieces and sending files in byte ranges, for the two above. |
 
 ## Analytics dashboard
 
@@ -163,6 +165,22 @@ https://analytics.e-d-s.com.au/watch/<code>, where the code is 32 random charact
   them to contact EDS. Other clients' links are not touched.
 - **Recorded:** only how many times each video was played through each link, and when
   the link was last played.
+
+## EMS-Flow download
+
+www.e-d-s.com.au/ems-flow/ is an unlisted page for sending to clients (`emsFlow` in
+`content.mjs`): no menu, search, sitemap, llms.txt or IndexNow entry, and `noindex`. Its
+button downloads the installer from the analytics server (`server/software.mjs`), since
+the file is too big for this repository.
+
+- **A new version** is uploaded in the dashboard's "EMS-Flow download" card (the
+  "EMS-Flow" button at the top of `/admin`). The file keeps the name electron-builder
+  gives it, `EMS-Flow-Setup-<version>.exe`, which is where the version comes from. The
+  page offers it straight away, at the same address. It is kept in `DATA_DIR/software`.
+- **With nothing uploaded**, the page asks people to call EDS for a copy.
+- **Recorded:** only how many times each version was downloaded in full, and when last.
+- The app's own update check looks at www.e-d-s.com.au/ems-flow/updates/latest.yml, which
+  is not published, so installed copies do not update themselves from here.
 
 ## Links that carry context
 

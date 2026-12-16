@@ -8,17 +8,16 @@
 // new address for a link, or deleting it, stops the old one working. The only
 // thing recorded is how many times each video was played through each link.
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { createReadStream, createWriteStream, mkdirSync, readFileSync } from "node:fs";
-import { open, rename, rm, stat, statfs, truncate, writeFile } from "node:fs/promises";
+import { mkdirSync, readFileSync } from "node:fs";
+import { open, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { site } from "../src/data/content.mjs";
+import { clean, receive, refuse, roomIn, sendFile } from "./files.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(HERE, "..", "dist");
 const MAX_BYTES = 500e6; // the disk is shared with the analytics database
-const CHUNK_MAX = 16 * 2 ** 20; // the dashboard sends 8 MiB at a time
 
 const ASSETS = {
   "watch.css": [path.join(HERE, "watch", "watch.css"), "text/css; charset=utf-8"],
@@ -149,7 +148,6 @@ async function describe(file) {
   }
 }
 
-const clean = (s, max) => String(s || "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
 const titleFrom = (name) => clean(String(name || "").replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " "), 100) || "FlowSense video";
 
 export function openVideo(dataDir) {
@@ -198,28 +196,7 @@ export function openVideo(dataDir) {
   const send = (res, code, type, body, extra = {}) => { res.writeHead(code, { ...HEADERS, "Content-Type": type, ...extra }); res.end(body); };
   const gone = (req, res) => send(res, 404, "text/html; charset=utf-8", req.method === "HEAD" ? undefined : goneHtml, { "Cache-Control": "no-store" });
 
-  // A film, in whatever byte range the player asks for, so it can seek.
-  async function sendFilm(req, res, file) {
-    let info;
-    try { info = await stat(file); } catch { return gone(req, res); }
-    const size = info.size;
-    const modified = info.mtime.toUTCString();
-    const headers = { ...HEADERS, "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600", "Last-Modified": modified };
-    let start = 0, end = size - 1, status = 200;
-    const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || "").trim());
-    const ifRange = req.headers["if-range"];
-    if (m && (m[1] || m[2]) && (!ifRange || ifRange === modified)) {
-      if (m[1]) { start = Number(m[1]); if (m[2]) end = Math.min(Number(m[2]), size - 1); }
-      else start = Math.max(0, size - Number(m[2]));
-      if (start > end) { res.writeHead(416, { ...headers, "Content-Range": `bytes */${size}` }); return res.end(); }
-      status = 206;
-      headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
-    }
-    headers["Content-Length"] = end - start + 1;
-    res.writeHead(status, headers);
-    if (req.method === "HEAD") return res.end();
-    await pipeline(createReadStream(file, { start, end }), res).catch(() => {}); // the viewer seeked or left
-  }
+  const filmHeaders = { ...HEADERS, "Content-Type": "video/mp4", "Cache-Control": "private, max-age=3600" };
 
   // Public: /watch/assets/<file>, /watch/<code>, /watch/<code>/<id>.mp4 and
   // /watch/<code>/played?v=<id> (the page posts it once, when a film first plays).
@@ -235,7 +212,7 @@ export function openVideo(dataDir) {
     const read = req.method === "GET" || req.method === "HEAD";
     if (!second && read) return send(res, 200, "text/html; charset=utf-8", req.method === "HEAD" ? undefined : filmPage(link, films), { "Cache-Control": "no-store" });
     const film = second.endsWith(".mp4") && films.find((v) => `${v.id}.mp4` === second);
-    if (film && read) return sendFilm(req, res, fileOf(film.id));
+    if (film && read) return sendFile(req, res, fileOf(film.id), filmHeaders, () => gone(req, res));
     if (second === "played" && req.method === "POST") {
       req.resume();
       const played = films.find((v) => v.id === url.searchParams.get("v")) || films[0];
@@ -249,7 +226,7 @@ export function openVideo(dataDir) {
   }
 
   const view = async (origin) => {
-    const disk = await statfs(DIR).catch(() => null);
+    const room = await roomIn(DIR);
     return {
       videos: state.videos.map(({ id, title, name, size, seconds, uploaded }) => ({ id, title, name, size, seconds, uploaded })),
       links: state.links.map((link) => {
@@ -260,47 +237,22 @@ export function openVideo(dataDir) {
           plays: films.map((v) => ({ id: v.id, count: link.plays[v.id] || 0 })),
         };
       }),
-      room: disk ? disk.bavail * disk.bsize : null,
+      room,
       max: MAX_BYTES,
     };
   };
-  const refuse = (req, status, error) => { req.resume(); return [status, { error }]; };
   const idsFrom = (q) => [...new Set(String(q.videos || "").split(",").filter(videoOf))];
 
   // One piece of an upload, sent in order: ?offset=<bytes so far>&total=<file size>&name=<file name>,
   // with &replace=<id> to put the file in place of a film already here (its
   // links then play the new one). The last piece checks the file is an MP4.
   async function upload(req, q, origin) {
-    const offset = Number(q.offset), total = Number(q.total);
     const old = q.replace ? videoOf(q.replace) : null;
-    if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(total) || offset < 0 || offset >= total) return refuse(req, 400, "That upload request wasn't complete.");
     if (q.replace && !old) return refuse(req, 404, "That video is no longer here.");
-    if (total > MAX_BYTES) return refuse(req, 413, `That file is over ${MAX_BYTES / 1e6} MB.`);
-    if (offset === 0) {
-      const disk = await statfs(DIR).catch(() => null);
-      if (disk && disk.bavail * disk.bsize < total + 50e6) return refuse(req, 507, "There isn't room for that file on the server's disk. Delete a video you no longer need first.");
-    } else {
-      // A piece sent again (its answer was lost) replaces what came of it before.
-      const have = await stat(PART).then((s) => s.size, () => -1);
-      if (have < offset) return refuse(req, 409, "The upload was interrupted. Please start it again.");
-      if (have > offset) await truncate(PART, offset);
-    }
-    const limit = Math.min(CHUNK_MAX, total - offset);
-    let received = 0;
-    try {
-      await pipeline(req, async function* (chunks) {
-        for await (const chunk of chunks) {
-          received += chunk.length;
-          if (received > limit) throw new Error("piece too big");
-          yield chunk;
-        }
-      }, createWriteStream(PART, { flags: offset === 0 ? "w" : "a" }));
-    } catch {
-      if (offset > 0) await truncate(PART, offset).catch(() => {}); // so the piece can be sent again
-      return [400, { error: "The upload was interrupted. Please start it again." }];
-    }
-    if (offset + received < total) return [200, { received: offset + received }];
+    const more = await receive(req, q, { part: PART, max: MAX_BYTES, full: "There isn't room for that file on the server's disk. Delete a video you no longer need first." });
+    if (more) return more;
 
+    const total = Number(q.total);
     const head = Buffer.alloc(8);
     const fh = await open(PART);
     await fh.read(head, 0, 8, 0).finally(() => fh.close());

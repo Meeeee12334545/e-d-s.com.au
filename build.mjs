@@ -3755,6 +3755,34 @@ ${pj.sites.map((s, i) => `
   });
 }
 
+/* ---- EMS-Flow download ---- */
+// The page EDS sends to clients (C.emsFlow). Unlisted, like the project
+// pages. The installer comes from the analytics server, or from this one when
+// the site is run whole (npm start). ems-flow.js fills in the version, or puts
+// a phone number in the button's place when no installer has been uploaded.
+{
+  const E = C.emsFlow;
+  const server = process.env.STATIC_HOST || process.env.PREVIEW ? E.server : "";
+  const get = (cls) => `<a class="btn ${cls}" href="${server}/ems-flow/download" data-ems-get data-track-label="Download EMS-Flow">${icon("download")} <span>Download for Windows</span></a>`;
+  add({
+    file: "ems-flow/index.html",
+    unlisted: true,
+    title: E.title,
+    description: E.description,
+    current: "",
+    scripts: ["ems-flow.js"],
+    body: (r) => `
+${pageHero(r, { crumbs: [["EMS-Flow"]], title: E.heading, lede: E.lede, actions: get("btn-primary btn-lg"), after: `<p class="ems-file" data-ems-file="${server}/ems-flow/release.json" aria-live="polite"></p>`, visual: heroPanel("What you need", `<dl class="pj-facts">${E.needs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`, "ems-needs") })}
+${band("", `${bandHead(E.install)}<ol class="deliv n3">${E.install.steps.map(([t, d], i) => `<li data-reveal style="--i:${i}"><b>${i + 1}. ${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ol>
+  <p class="ems-drivers">${esc(E.install.drivers.text)} ${E.install.drivers.links.map(([t, h]) => `<a href="${h}" target="_blank" rel="noopener">${esc(t)}</a>`).join(", ")}.</p>`, { id: "install" })}
+${band("alt", figBand(E.setup), { id: "setup", cls: "band-fig" })}
+${band("", figBand(E.report), { id: "report", cls: "band-fig" })}
+${band("alt", `${bandHead({ heading: "Live readings on one screen", lede: "Flow, depth and velocity in large figures, with plain prompts if something needs a look." })}${screenFigure(E.dashboard, { sizes: "(max-width: 1240px) calc(100vw - 40px), 1200px" })}`, { id: "dashboard" })}
+${band("", `<div class="band-head"><h2 class="h-lg">Need a hand?</h2><p class="lede">Call <a href="${site.phoneHref}">${site.phone}</a> or email <a href="mailto:${site.email}">${site.email}</a>. Ask us too if you need EMS-Flow for a Mac.</p></div>
+  <details class="ems-sum" hidden data-ems-sum><summary>For your IT team</summary><p>SHA-256 checksum of <span></span></p><code></code></details>`, { id: "help" })}`,
+  });
+}
+
 /* ---- privacy ---- */
 // content/privacy.txt, one paragraph a line: the first line is the page title
 // and the second its lede. A line that starts "1. " (and so on) is a section
