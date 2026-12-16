@@ -11,7 +11,7 @@ import { clientIp } from "./collect.mjs";
 import { TZ, resolveRange } from "./store.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ASSETS = { "admin.css": "text/css; charset=utf-8", "admin.js": "text/javascript; charset=utf-8", "video.js": "text/javascript; charset=utf-8" };
+const ASSETS = { "admin.css": "text/css; charset=utf-8", "admin.js": "text/javascript; charset=utf-8", "files.js": "text/javascript; charset=utf-8", "software.js": "text/javascript; charset=utf-8", "video.js": "text/javascript; charset=utf-8" };
 const COOKIE = "eds_admin";
 const MAX_AGE = 14 * 24 * 3600;
 
@@ -51,7 +51,7 @@ const redirect = (res, to, extra = {}) => { res.writeHead(303, { ...HEADERS, Loc
 /* ---- icons: Lucide, read from the same package the site build uses ---- */
 const ICONS = ["log-out", "download", "monitor", "smartphone", "tablet", "file-down", "mail", "phone", "external-link", "send", "triangle-alert", "file-text", "info", "users", "chevron-right",
   "mouse-pointer-click", "link", "search", "list-checks", "panels-top-left", "chevrons-up-down", "hash", "clock", "route", "building-2",
-  "circle-play", "upload", "copy", "refresh-cw", "pencil", "trash-2", "plus", "sparkles", "phone-call", "trending-up", "trending-down", "eye", "compass"];
+  "circle-play", "hard-drive-download", "upload", "copy", "refresh-cw", "pencil", "trash-2", "plus", "sparkles", "phone-call", "trending-up", "trending-down", "eye", "compass"];
 const sprite = `<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">${ICONS.map((name) => {
   const file = path.join(HERE, "../node_modules/lucide-static/icons", `${name}.svg`);
   const inner = existsSync(file) ? readFileSync(file, "utf8").replace(/^[\s\S]*?<svg[\s\S]*?>/, "").replace(/<\/svg>\s*$/, "").replace(/\s*\n\s*/g, "") : "";
@@ -109,6 +109,7 @@ const dashboard = () => page("Site analytics | EDS admin", `
     <p class="live" id="live" aria-live="polite"><span class="pulse" aria-hidden="true"></span><span id="live-text">Checking who is on the site…</span></p>
     <div class="top-actions">
       <a class="btn btn-quiet" href="#video">${icon("circle-play")}<span>Video links</span></a>
+      <a class="btn btn-quiet" href="#software">${icon("hard-drive-download")}<span>EMS-Flow</span></a>
       <a class="btn btn-quiet" href="/" target="_blank" rel="noopener">${icon("external-link")}<span>View site</span></a>
       <form method="post" action="/admin/logout"><button class="btn btn-quiet" type="submit">${icon("log-out")}<span>Sign out</span></button></form>
     </div>
@@ -174,6 +175,13 @@ const dashboard = () => page("Site analytics | EDS admin", `
     <div id="video-body" aria-live="polite"><p class="sub">Loading…</p></div>
   </section>
 
+  <section class="card video-card" id="software" aria-labelledby="software-title">
+    <div class="card-head">
+      <div><h2 id="software-title">EMS-Flow download</h2><p class="sub">The installer behind the download page you send to clients. Upload a new version here and the page offers it straight away, at the same address. Nothing links to the page and search engines are told to skip it, so only people you send it to can find it.</p></div>
+    </div>
+    <div id="software-body" aria-live="polite"><p class="sub">Loading…</p></div>
+  </section>
+
   <section class="about">
     <h2>${icon("info")}How these numbers are counted</h2>
     <ul>
@@ -189,7 +197,9 @@ const dashboard = () => page("Site analytics | EDS admin", `
   </section>
 </main>
 <script src="/admin/assets/admin.js" defer></script>
-<script src="/admin/assets/video.js" defer></script>`, "dash-page");
+<script src="/admin/assets/files.js" defer></script>
+<script src="/admin/assets/video.js" defer></script>
+<script src="/admin/assets/software.js" defer></script>`, "dash-page");
 
 /* ---- routes ---- */
 function readForm(req) {
@@ -227,7 +237,7 @@ function csv(rows) {
   return `﻿${cols.join(",")}\n${lines.join("\n")}\n`;
 }
 
-export async function admin(req, res, url, store, video) {
+export async function admin(req, res, url, store, video, software) {
   const route = url.pathname.replace(/\/+$/, "") || "/admin";
   const asset = route.startsWith("/admin/assets/") && route.slice(14);
   if (asset && ASSETS[asset]) return send(res, 200, ASSETS[asset], await readFile(path.join(HERE, "admin", asset)), { "Cache-Control": "no-cache" });
@@ -253,6 +263,10 @@ export async function admin(req, res, url, store, video) {
   if (route === "/admin/api/video" || route.startsWith("/admin/api/video/")) {
     const proto = req.socket.encrypted || String(req.headers["x-forwarded-proto"] || "").startsWith("https") ? "https" : "http";
     const [code, data] = await video.api(req, route, q, `${proto}://${req.headers.host}`);
+    return send(res, code, "application/json; charset=utf-8", JSON.stringify(data));
+  }
+  if (route === "/admin/api/software" || route.startsWith("/admin/api/software/")) {
+    const [code, data] = await software.api(req, route, q);
     return send(res, code, "application/json; charset=utf-8", JSON.stringify(data));
   }
   if (route === "/admin/api/stats") return json(res, store.stats(q));

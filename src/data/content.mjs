@@ -5410,6 +5410,54 @@ export const oldFiles = {
   "DNS-51-MSFM-S2-5T-Installation-and-Maintenance-Iss-3-07-06-21-xjce.pdf": "detectronic-msfm-s2-5t-manual.pdf",
 };
 
+// The EMS-Flow download page (ems-flow/index.html), for sending to clients.
+// Unlisted, like the project pages. The installer is not in this repository:
+// it is uploaded in /admin and sent by the server at `server`
+// (server/software.mjs), which also gives the page its version and size.
+export const emsFlow = {
+  server: "https://analytics.e-d-s.com.au",
+  title: "Download EMS-Flow for Windows | EDS",
+  description: "Download EMS-Flow, the EDS software that sets up and commissions the EVO AV area velocity flow sensor.",
+  heading: "Download EMS-Flow",
+  lede: "Set up your EVO AV, check it against a manual dip and leave site with a finished commissioning report.",
+  needs: [
+    ["Computer", "Windows 10 or 11, 64-bit"],
+    ["Sensor", "EVO AV or EVO AV-EC"],
+    ["Adapter", "USB to RS485"],
+    ["Internet", "Only to download. It runs offline on site."],
+  ],
+  install: {
+    heading: "Install it in three steps",
+    lede: "Already have EMS-Flow? Close it and install over the top. There's no need to uninstall first.",
+    steps: [
+      ["Open the file", "Download EMS-Flow, then open the installer from your Downloads folder."],
+      ["Let Windows run it", "Windows may say it doesn't recognise the app. Check the file name starts with EMS-Flow-Setup, then choose More info and Run anyway."],
+      ["Follow the prompts", "EMS-Flow adds a shortcut to your desktop. Plug in the adapter and it connects to the sensor by itself."],
+    ],
+    drivers: { text: "Adapter not showing up? It may need a driver. Choose the one for its chip:", links: [["CH340 or CH341", "https://www.wch-ic.com/downloads/CH341SER_EXE.html"], ["CP210x", "https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers"], ["FTDI", "https://ftdichip.com/drivers/vcp-drivers/"]] },
+  },
+  setup: {
+    heading: "Set up an EVO AV in six steps",
+    lede: "EMS-Flow follows the order you work in on site.",
+    items: [
+      ["Prepare", "Enter the site and technician, then zero the depth with the sensor dry and in hand."],
+      ["Pipe or channel", "Choose the shape and pick a common sewer size, or enter your own measurements."],
+      ["Readings", "Set the averaging time and logging mode to suit mains, solar or battery power."],
+      ["Save to sensor", "One press writes every setting and reads each one back."],
+      ["Install and check", "Watch live depth, velocity and flow, and check them against a manual dip."],
+      ["Record and finish", "One press stops the recording and saves the report."],
+    ],
+    screen: { name: "ems-flow-check", alt: "The Install and check step in EMS-Flow: live depth, velocity and flow, with the depth checked against a manual dip and the velocity against a handheld meter, both within tolerance.", caption: "Each check passes or fails on the spot." },
+  },
+  report: {
+    heading: "The report is done when you are",
+    lede: "One press exports a PDF with the result, site details, sensor settings and every check.",
+    list: ["Charts of depth, velocity and flow during the install", "Notes, captioned photos and sign off", "A CSV file of every reading", "Saved as you go, so a flat battery won't cost you a site visit"],
+    screen: { name: "ems-flow-report", alt: "Page one of an EVO commissioning report, marked Commissioned, with mean depth, velocity and flow, site and installation details and the sensor configuration.", caption: "Page one of the commissioning report." },
+  },
+  dashboard: { name: "ems-flow-dashboard", alt: "The EMS-Flow dashboard, with flow, depth and velocity in large figures, trend lines under each, install checks and the last five readings." },
+};
+
 // Client project pages: photos and clips from a job, for sending to the
 // client. They sit at an address with a random part, are left out of the
 // menus, search, the sitemap, llms.txt and IndexNow, and tell search engines

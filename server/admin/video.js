@@ -6,47 +6,13 @@
 (() => {
   const body = document.getElementById("video-body");
   if (!body) return;
-  const PIECE = 8 * 2 ** 20;
-  const NS = "http://www.w3.org/2000/svg";
-  const h = (tag, cls, text) => {
-    const el = document.createElement(tag);
-    if (cls) el.className = cls;
-    if (text != null) el.textContent = text;
-    return el;
-  };
-  const icon = (name) => {
-    const svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", "icon");
-    svg.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS(NS, "use");
-    use.setAttribute("href", `#i-${name}`);
-    svg.append(use);
-    return svg;
-  };
-  const button = (cls, name, label, act) => {
-    const b = h("button", `btn ${cls}`);
-    b.type = "button";
-    b.append(icon(name), h("span", null, label));
-    if (act) b.addEventListener("click", act);
-    return b;
-  };
-  const mb = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`);
-  const time = new Intl.DateTimeFormat("en-AU", { timeZone: document.getElementById("dash")?.dataset.tz, day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
-  const when = (ms) => time.format(ms);
+  const { h, icon, button, mb, when, times, caller, send } = window.EDS_FILES;
   const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-  const times = (n) => `${n} ${n === 1 ? "time" : "times"}`;
-  const hold = (e) => { e.preventDefault(); e.returnValue = ""; };
 
   let v = { videos: [], links: [] };
   let draft = { label: "", videos: null }; // the "new link" form, kept while the card redraws
 
-  async function call(path, opts = {}) {
-    const res = await fetch(`/admin/api/video${path}`, { ...opts, headers: { "X-EDS-Admin": "1" } });
-    if (res.status === 401) { location.reload(); throw new Error("You've been signed out."); }
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error || "That didn't work. Please try again."), { status: res.status });
-    return data;
-  }
+  const call = caller("/admin/api/video");
   // A change: ask the server, then draw what it sends back.
   async function change(path, params, done) {
     try {
@@ -217,32 +183,11 @@
 
   // Files go up one after another. `old` is the video a single file replaces.
   async function upload(files, old) {
-    window.addEventListener("beforeunload", hold);
-    const bar = h("progress", "video-progress");
-    bar.setAttribute("aria-label", "Upload progress");
-    const label = h("p", "video-note");
-    body.replaceChildren(bar, label);
     let done = 0;
     try {
       for (const file of files) {
         const count = files.length > 1 ? ` (${done + 1} of ${files.length})` : "";
-        bar.max = file.size;
-        bar.value = 0;
-        label.textContent = `Uploading ${file.name}${count}. Keep this tab open.`;
-        let sent = 0, data;
-        while (sent < file.size) {
-          const q = new URLSearchParams({ offset: sent, total: file.size, name: file.name, ...(old ? { replace: old.id } : {}) });
-          const piece = file.slice(sent, sent + PIECE);
-          for (let tries = 1; ; tries++) {
-            try { data = await call(`/upload?${q}`, { method: "PUT", body: piece }); break; } catch (err) {
-              if (tries === 3 || (err.status && err.status !== 400 && err.status < 500)) throw err;
-              await new Promise((r) => setTimeout(r, 1500 * tries));
-            }
-          }
-          sent = data.received;
-          bar.value = sent;
-          label.textContent = `Uploading ${file.name}${count}: ${mb(sent)} of ${mb(file.size)}. Keep this tab open.`;
-        }
+        const data = await send(call, body, file, old ? { replace: old.id } : {}, count);
         v = data;
         if (!old && draft.videos) draft.videos.push(data.id);
         done += 1;
@@ -251,8 +196,6 @@
     } catch (err) {
       if (done) v = await call("").catch(() => v);
       render(err.message, true);
-    } finally {
-      window.removeEventListener("beforeunload", hold);
     }
   }
 
