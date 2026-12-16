@@ -2634,8 +2634,8 @@ const EVO3D = {
 const evoFigure = (f) => `
 <figure class="ef3d evo evo-${f.scene}" data-ef3d="evo-${f.scene}" data-reveal>
   ${EVO3D[f.scene](f)}
-  <div class="ef3d-static"><img src="${f.still}" alt="${esc(f.alt)}" width="${f.size[0]}" height="${f.size[1]}" loading="lazy" decoding="async">${f.key || f.steps ? evoKey((f.key || f.steps).map(([b, d]) => [/[.!?]$/.test(b) ? b : `${b}.`, d])) : ""}${f.conds ? `<ul class="evo-still-list">${f.conds.map(([, b, d]) => `<li><b>${esc(b)}.</b> ${esc(d)}</li>`).join("")}</ul>` : ""}<p class="ef3d-note">${esc(f.caption)}</p></div>
-  <figcaption>${esc(f.caption)}</figcaption>
+  <div class="ef3d-static"><img src="${f.still}" alt="${esc(f.alt)}" width="${f.size[0]}" height="${f.size[1]}" loading="lazy" decoding="async">${f.key || f.steps ? evoKey((f.key || f.steps).map(([b, d]) => [/[.!?]$/.test(b) ? b : `${b}.`, d])) : ""}${f.conds ? `<ul class="evo-still-list">${f.conds.map(([, b, d]) => `<li><b>${esc(b)}.</b> ${esc(d)}</li>`).join("")}</ul>` : ""}${f.caption ? `<p class="ef3d-note">${esc(f.caption)}</p>` : ""}</div>
+  ${f.caption ? `<figcaption>${esc(f.caption)}</figcaption>` : ""}
 </figure>`;
 // What has been measured so far (`evidence`), and where to put one (`site`).
 const evidenceBand = (e, href) => `${bandHead(e)}
