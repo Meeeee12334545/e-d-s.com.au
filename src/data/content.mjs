@@ -2058,27 +2058,27 @@ export const productTypes = [
 export const diagrams = {
   wqstation: {
     alt: "Illustration of a water quality station on a riverbank, in section. A multi-parameter sonde sits under the surface in a slotted guard pipe fixed down the bank, measuring pH, EC, turbidity and dissolved oxygen. Its cable runs up the bank to a cabinet on a post with a solar panel and an antenna, which sends the readings to EDS FlowSense or your own SCADA.",
-    caption: "Illustration: one sonde in a river measures several parameters at once, and its readings go straight to EDS FlowSense or your own SCADA.",
+    caption: "One sonde in a river measures several parameters at once, and its readings go straight to EDS FlowSense or your own SCADA.",
     labels: { data: "To EDS FlowSense or your SCADA", sensors: ["pH", "EC", "Turbidity", "Dissolved oxygen"], more: "Up to seven at once" },
   },
   connect: {
     alt: "Illustration of data flowing out of EDS FlowSense. Flow meters and loggers at a manhole and a pump station send their readings over 4G to EDS FlowSense. From there, four one-way links carry the data out to your SCADA, historian and reporting tools: scheduled files, MQTT, the read API and webhooks. There's no control path back into your systems.",
-    caption: "Illustration: readings arrive over 4G, and validated data flows one way out of EDS FlowSense to the tools your teams already use.",
+    caption: "Readings arrive over 4G, and validated data flows one way out of EDS FlowSense to the tools your teams already use.",
     labels: { platform: "EDS FlowSense", g4: "4G", links: ["Scheduled files", "MQTT", "Read API", "Webhooks"], none: ["No control", "path back"], yours: ["Your SCADA, historian", "and reporting tools"], sites: "Flow meters and loggers" },
   },
   thermal: {
     alt: "Illustration of a sewer in section between two manholes. A thermistor string runs along the invert from a logger, and a flow meter sits at the downstream manhole. Groundwater seeps in through a cracked joint, and a chart beneath shows the temperature along the pipe changing at the sensors nearest the crack.",
-    caption: "Illustration: a thermistor string along the pipe and a flow meter downstream. The temperature changes at the sensors nearest the defect.",
+    caption: "A thermistor string along the pipe and a flow meter downstream. The temperature changes at the sensors nearest the defect.",
     labels: { groundwater: "Groundwater", defect: "Defect", string: "Thermistor string", logger: "Logger", meter: "Flow meter", chart: "Temperature along the pipe", change: ["The sensors nearest", "the defect change"] },
   },
   wetwell: {
     alt: "Illustration of a sewage pump station in section. Sewage arrives from the network into the wet well, two pumps at the bottom lift it into the rising main, and the level rises and falls between the start and stop levels, below the surcharge and overflow levels. A LIDoTT R at the top of the well reads the level, the pump run signals go to the Pump Station Manager in a cabinet at the surface, and its readings go on to SCADA and EDS FlowSense.",
-    caption: "Illustration: level from a LIDoTT R and pump runs from the Pump Station Manager, sent in real time to SCADA and EDS FlowSense.",
+    caption: "Level from a LIDoTT R and pump runs from the Pump Station Manager, sent in real time to SCADA and EDS FlowSense.",
     labels: { overflow: "Overflow", surcharge: "Surcharge", start: "Start", stop: "Stop", main: "Rising main", radar: ["LIDoTT R", "Radar and pressure"], inlet: "From the network", pumps: "Pump run signals", manager: "Pump Station Manager", data: "To SCADA and EDS FlowSense" },
   },
   hawk: {
     alt: "Illustration of a Hawk logger in a sewer manhole, in section. The Hawk hangs from its stainless wall bracket inside the shaft, below the lid. Its RS485 cable runs down the shaft wall to an E-Flow 3 at the crown of the pipe, whose radar beams reach the flow below. The Hawk reports over 4G LTE through the lid, and keeps logging if the chamber surcharges. There is nothing at the surface.",
-    caption: "Illustration: the Hawk in the manhole, reading an E-Flow 3 over RS485 and reporting over 4G. Not to scale.",
+    caption: "The Hawk in the manhole, reading an E-Flow 3 over RS485 and reporting over 4G.",
     labels: {
       hawk: ["Hawk", "On its wall bracket"],
       cable: "RS485",
@@ -2091,7 +2091,7 @@ export const diagrams = {
   },
   alarm2: {
     alt: "Illustration of an Alarm2 in a chamber, in section. The unit is fixed under the cover, looking straight down, and its radar beam reaches the water surface below. A high alarm level is dashed across the chamber above the water and a low alarm level below it. A cable runs from the unit to its external antenna under the cover, which sends levels and alarms over LoRaWAN or 4G.",
-    caption: "Illustration: Alarm2 reads the level by radar from above and alarms on high and low set-points. Not to scale.",
+    caption: "Alarm2 reads the level by radar from above and alarms on high and low set-points.",
     labels: {
       unit: ["Alarm2", "All in one"],
       radar: ["Radar, up to 20 m", "No deadband"],
@@ -2102,7 +2102,7 @@ export const diagrams = {
   },
   msfm: {
     alt: "Illustration of an MSFM S2.5T flow meter in a sewer manhole, in section. The meter, in its yellow protection frame, is fixed to the step irons high in the shaft. Its two sensor cables run down the shaft wall and along the bottom of the incoming pipe to an area velocity sensor on a stainless ring, facing upstream, whose ultrasonic beam reaches up into the flow. The meter sends its readings over the mobile network through the lid, and is sealed to IP68 if the manhole surcharges.",
-    caption: "Illustration: the MSFM S2.5T high in the manhole, its sensor on a ring at the bottom of the pipe. Not to scale.",
+    caption: "The MSFM S2.5T high in the manhole, its sensor on a ring at the bottom of the pipe.",
     labels: {
       unit: ["MSFM S2.5T", "On the step irons"],
       cables: "Sensor cables",
@@ -2114,7 +2114,7 @@ export const diagrams = {
   },
   uls: {
     alt: "Illustration of a wet well in section, with sewage falling in from the network. The ULS-B probe hangs from a stainless bracket on the well wall, looking straight down, and its ultrasonic beam reaches the water below. A shaded band under the probe face is the blind zone, and the highest level is marked at its foot. The level is marked from the floor of the well to the surface. The probe cable runs under the slab and through a conduit to the transmitter on a post at the surface, whose 4 to 20 mA, RS485 and relay outputs go on to a PLC, SCADA or logger.",
-    caption: "Illustration: the probe reads the level from above, and the transmitter shows it and sends it on. Not to scale.",
+    caption: "The probe reads the level from above, and the transmitter shows it and sends it on.",
     labels: {
       probe: ["ULS-B probe", "IP68"],
       blind: "Blind zone",
@@ -2127,7 +2127,7 @@ export const diagrams = {
   },
   rugged: {
     alt: "Illustration of a narrow well in section, with sewage falling in from the network. The Rugged Ultrasonic Level Sensor is clamped to a stainless bracket plate in the middle of the well, looking straight down, and its narrow ultrasonic beam reaches the water clear of the walls. A thin shaded band under the sensor face is the blind zone, and the highest level is marked at its foot. The level is marked from the floor of the well to the surface. The sensor cable runs under the slab and through a conduit to a logger kiosk with an antenna, beside a solar panel on a pole.",
-    caption: "Illustration: the narrow beam reaches the water clear of the walls. Not to scale.",
+    caption: "The narrow beam reaches the water clear of the walls.",
     labels: {
       probe: ["Rugged Ultrasonic", "M60 body"],
       blind: "Blind zone",
@@ -2140,29 +2140,29 @@ export const diagrams = {
   },
   tradewaste: {
     alt: "Illustration of a trade waste discharge point. A drain runs from an industrial site to a sampling pit on its way to the sewer. In the pit a flow sensor sits on the invert and a quality probe hangs in the flow; beside it a sampler draws through a hose, and a logger with an antenna sends the readings on for reporting.",
-    caption: "Illustration: flow, sampling and quality at one discharge point, with a logger sending the readings on for reporting.",
+    caption: "Flow, sampling and quality at one discharge point, with a logger sending the readings on for reporting.",
     labels: { site: "Your site", sewer: "To the sewer", data: "Data and reporting", sampling: "Sampling", quality: "Quality", flow: "Flow" },
   },
   scatter: {
     alt: "Illustration of a scattergraph of depth against velocity. Most readings follow one curve, the site's usual relationship, while a group of later readings sits well above it, deeper for the same velocity.",
-    caption: "Illustration: a site's depth against its velocity. Readings that leave the usual relationship can point to a blockage, sediment or a structural defect, before anything fails outright.",
+    caption: "A site's depth against its velocity. Readings that leave the usual relationship can point to a blockage, sediment or a structural defect, before anything fails outright.",
     labels: { velocity: "Velocity", depth: "Depth", usual: "The usual relationship", shift: ["A shift away from it", "can point to a blockage"] },
   },
   beforeafter: {
     alt: "Illustration of two hydrographs with comparable storms. Before the works, measured flow rises far above the dry weather flow pattern during and after the rain. After the works, it rises only a little above it.",
-    caption: "Illustration: comparable storms before and after the works. After them, measured flow rises far less above dry weather flow.",
+    caption: "What to look for: comparable storms before and after the works. If the works did their job, measured flow rises far less above dry weather flow.",
     panels: [["Before the works", ""], ["After the works", ""]],
     legend: [["rain", "Rainfall"], ["meas", "Measured flow"], ["dwf", "Dry weather flow"], ["band", "Inflow and infiltration"]],
   },
   sampling: {
     alt: "Illustration of one day's flow, with a storm in the afternoon, sampled two ways. Time-proportional sampling takes twelve samples evenly through the day. Flow-proportional sampling takes the same twelve, bunched where the flow is highest.",
-    caption: "Illustration: one day's flow, sampled two ways. Sampling in proportion to flow puts more samples where more water passed. Detectronic MSFM flow meters can pulse a sampler to do it.",
+    caption: "One day's flow, sampled two ways. Sampling in proportion to flow puts more samples where more water passed. Detectronic MSFM flow meters can pulse a sampler to do it.",
     panels: [["Time-proportional", "A sample at set intervals"], ["Flow-proportional", "A sample for every set volume of flow"]],
     legend: [["meas", "Flow"], ["sample", "A sample taken"]],
   },
   eflowModes: {
     alt: "Illustration of E-Flow 3 at the top of a sewer pipe beside a manhole, in two conditions. In normal flow the pipe is partly full. One radar beam reaches the surface upstream for velocity, another reaches straight down for depth, and arrows show the velocity through the depth and its mean. In surcharge the pipe is full and water has risen up the manhole. An ultrasonic beam reaches into the water for velocity, the pressure transducer reads depth, and the radar stands by.",
-    caption: "Illustration of E-Flow 3 at the top of the pipe, not to scale.",
+    caption: "E-Flow 3 at the top of the pipe, in normal flow and in surcharge.",
     panels: [
       ["Normal flow: non-contact radar", "Nothing touches the water", [[1, "radar", "24 GHz Doppler radar reads surface velocity, corrected to mean velocity through the depth"], [2, "radar", "120 GHz radar reads depth from above the flow"]]],
       ["Surcharge: Doppler ultrasonic and pressure", "Measuring through the full water column", [[3, "us", "Dual 1 MHz Doppler ultrasonic reads velocity from particles carried in the flow"], [4, "us", "Sealed 316 stainless pressure transducer reads depth, to 10 m of surcharge"]]],
@@ -2175,12 +2175,12 @@ export const diagrams = {
         "Under the water in the same sewer, surcharged: the pipe runs full and E-Flow 3 is submerged. Two blue ultrasonic beams reach upstream into the water from the nose of E-Flow 3, and rings spread from the pressure port beneath it. The radar stands by.",
       ],
       tags: { surface: "Surface velocity", depth: "Depth", flow: "Flow", standby: "Radar standing by", head: "Pressure head", manhole: "Manhole", logger: "Logger" },
-      caption: "Illustration: inside a 600 mm sewer, above the water and then beneath it.",
+      caption: "Inside a 600 mm sewer, above the water and then beneath it.",
     },
   },
   eflowObvert: {
     alt: "Illustration of two sewer pipes in section. In the first, a conventional flow sensor sits on the invert, with rag, grease and silt carried past it by the flow. In the second, E-Flow 3 sits at the obvert above the water, reading the surface by radar, while the same solids pass beneath it.",
-    caption: "Illustration: where the sensor sits decides how often someone has to visit it.",
+    caption: "Where the sensor sits decides how often someone has to visit it.",
     panels: [
       ["A conventional sensor on the invert", "In the path of everything the sewer carries"],
       ["E-Flow 3 at the obvert", "Above the flow, and in the water only when the pipe runs full"],
@@ -2195,12 +2195,12 @@ export const diagrams = {
       tags: { invert: "Sensor on the invert", fouled: ["Rag, grease and silt", "pass over it"], obvert: "E-Flow 3 at the obvert", clear: ["Solids pass beneath,", "with nothing to foul"], flow: "Flow" },
       control: "How much the sewer carries",
       states: ["Everyday flow", "After rain"],
-      caption: "Illustration: the same solids pass both sensors. Where the sensor sits decides how often someone has to visit it. The two views turn together.",
+      caption: "The same solids pass both sensors. Where the sensor sits decides how often someone has to visit it. The two views turn together.",
     },
   },
   eflowProfile: {
     alt: "Illustration in two parts. Along the pipe, E-Flow 3's velocity radar reads the water surface, and arrows beneath the beam show velocity through the depth, fastest near the surface and slowing to nothing at the bed. A dashed line marks the mean, and the depth radar measures the depth. Across the pipe, the wetted area below the surface is shaded by velocity, lighter where the water moves faster, with the depth marked.",
-    caption: "Illustration: mean velocity times wetted area is flow, worked out in the sensor itself.",
+    caption: "Mean velocity times wetted area is flow, worked out in the sensor itself.",
     panels: [
       ["Velocity: from the surface through the depth", "What the radar reads, and the mean it gives"],
       ["Area: from depth and the pipe profile", "The wetted cross-section, shaded by velocity"],
@@ -2214,13 +2214,13 @@ export const diagrams = {
       tags: { surface: "Surface velocity, 24 GHz radar", profile: "Velocity through the depth", mean: "Mean velocity", depth: "Depth, 120 GHz radar", area: "Wetted area", flow: "Flow", short: { surface: "Surface velocity", depth: "Depth" } },
       key: ["Slower", "Faster"],
       units: { v: "m/s", a: "m²", q: "L/s" },
-      note: "Values are illustrative, for a 600 mm sewer.",
-      caption: "Illustration: mean velocity times wetted area is flow, worked out in the sensor itself. Change the depth to see the area and the velocity follow.",
+      note: "Worked out for a 600 mm sewer.",
+      caption: "Mean velocity times wetted area is flow, worked out in the sensor itself. Change the depth to see the area and the velocity follow.",
     },
   },
   eflowXray: {
     alt: "Illustration of E-Flow 3 seen through its housing as it hangs from the top of the pipe. It shows the stainless mounting bracket, the composite housing, the potted electronics, the radar windows with their beams reaching the water, the ultrasonic windows and pressure port on the nose, and the cable leaving towards the manhole. Numbered markers match the list beneath.",
-    caption: "Illustration: how E-Flow 3 is built, seen through its housing. Not an engineering drawing.",
+    caption: "How E-Flow 3 is built, seen through its housing.",
     items: [
       ["Obvert mounting sheds debris.", "Fixed to the pipe crown on an EDS bracket, out of the flow path, so material can't build up on the sensor face."],
       ["Tough composite housing.", "Alloy and engineering plastic composite that resists corrosion, impact and water."],
@@ -2231,14 +2231,14 @@ export const diagrams = {
     ],
     three: {
       alt: "E-Flow 3 in 3D, hanging from a length of concrete pipe crown on its stainless bracket, with its cable leaving towards the manhole. Its housing can turn to clear glass to show the potted electronics, the radar modules behind the sloping face and in the dome, the two ultrasonic transducers behind the round windows, the stainless pressure transducer at the port and the cable cores. Numbered markers match the list beneath.",
-      caption: "Illustration: how E-Flow 3 is built, seen through its housing. Not an engineering drawing.",
+      caption: "How E-Flow 3 is built, seen through its housing.",
       control: "Housing",
       modes: [["outside", "Outside"], ["inside", "Inside"]],
     },
   },
   eflowInstall: {
     alt: "Four illustrations of one manhole, each adding the next part. First, E-Flow 3 is fitted at the top of the pipe from the manhole opening. Second, its cable is clipped up the shaft wall. Third, the logger hangs near the top of the shaft and reports over 4G. Fourth, a tablet at the surface commissions it through the logger.",
-    caption: "Illustration: an E-Flow 3 installation, step by step, all from the surface.",
+    caption: "An E-Flow 3 installation, step by step, all from the surface.",
     steps: [
       ["Fit the sensor at the crown", "On an EDS bracket sized to the pipe, sensor face towards the incoming flow, from the manhole opening."],
       ["Run the cable up the shaft", "The integral cable is clipped to the shaft wall, its length specified to suit the manhole."],
@@ -2252,12 +2252,12 @@ export const diagrams = {
         bracket: "Bracket at the crown", sensor: "E-Flow 3 slid into its bracket", pole: "Install pole", cable: "Cable clipped to the wall", logger: "EDS logger, 4G", tablet: "EMS-Flow", measuring: "Measuring",
         screen: { title: "EMS-Flow", device: "E-Flow 3", status: "Sensor OK", depth: "Depth", velocity: "Velocity", flow: "Flow" },
       },
-      caption: "Illustration: an E-Flow 3 installation, step by step, all from the surface. Pick a step, or let it play.",
+      caption: "An E-Flow 3 installation, step by step, all from the surface. Pick a step, or let it play.",
     },
   },
   eflowCompare: {
     alt: "Illustration of one storm recorded by three kinds of flow meter. Each row shows the flow that actually passed as a dashed line, with the time the pipe ran full shaded. A non-contact radar alone records the flow until the pipe surcharges, then has a gap until the surface returns. A sensor on the invert records through the surcharge, though its reading can drift low if rag and grease build up on it. E-Flow 3 records the whole storm, by radar before and after the surcharge and by ultrasonic and pressure through it, with no gap.",
-    caption: "Illustration: the same storm, recorded three ways. A record with a gap, or one that drifts, has to be corrected or discarded.",
+    caption: "How three kinds of flow meter can record the same storm. A record with a gap, or one that drifts, has to be corrected or discarded.",
     rows: [
       ["radar", "Non-contact radar alone", "A gap when the pipe runs full"],
       ["wetted", "Sensor on the invert", "Can drift if rag and grease build up"],
@@ -2268,12 +2268,12 @@ export const diagrams = {
   },
   rainfall: {
     alt: "Illustration of a catchment in section during a storm. A tipping bucket rain gauge on a post records the rain, with a logger strapped to the post. Below ground, rain reaches the sewer two ways: quickly, straight in at a manhole, and slowly, through the groundwater and a cracked joint. A flow meter sits on the invert. A chart beneath shows the storm's rainfall above the flow: inflow arrives quickly, in a sharp peak soon after the rain, then infiltration builds slowly and lingers above dry weather flow.",
-    caption: "Illustration: a wet weather response read against the rain that caused it. Inflow arrives quickly. Infiltration builds slowly and lingers.",
+    caption: "A wet weather response read against the rain that caused it. Inflow arrives quickly. Infiltration builds slowly and lingers.",
     labels: { gauge: ["RIMCO 7499", "rain gauge"], groundwater: "Groundwater", inflow: "Inflow", infiltration: "Infiltration", meter: "Flow meter", flow: "Flow", rain: "Rainfall", fast: ["Inflow", "arrives quickly"], slow: ["Infiltration builds", "slowly and lingers"], measured: "Flow", dry: "Dry weather flow" },
   },
   fullpipe: {
     alt: "Illustration of three full pipes in long section, flow left to right. Magnetic: coils above and below the pipe set up a magnetic field across it, and seen end on, two electrodes in the pipe wall pick up the voltage a conductive liquid creates as it moves through the field. Ultrasonic transit time: two transducers strapped to the outside of the pipe time sound pulses across it, with the flow and against it. Ultrasonic Doppler: one transducer on the outside of the pipe sends sound into the liquid, and it bounces back off particles and bubbles.",
-    caption: "Illustration: three ways to measure flow in a full pipe. Not to scale.",
+    caption: "Three ways to measure flow in a full pipe.",
     labels: { magnetic: "Magnetic", field: "Magnetic field", voltage: "Voltage", transit: "Ultrasonic transit time", with: "With the flow", against: "Against the flow", doppler: "Ultrasonic Doppler", bounce: ["Bounces sound off", "particles and bubbles"], flow: "Flow" },
   },
 };
@@ -2289,7 +2289,7 @@ export const lidott = {
   // Detectronic's drawing of the alarm in place. Not shown since 25 November
   // 2026: its own lettering says "2G fallback" (the alarm is 4G LTE) and the
   // demo above it shows the same thing in the site's own drawing style.
-  figure: { photo: "lidott-alarm-site", alt: "Cutaway illustration of a LIDoTT Alarm mounted at the top of a manhole beneath a street, measuring the sewer level below by radar and sending level alarms to the cloud over the mobile network", caption: "Illustration: where it sits. Mounted in the manhole, measuring the level by radar and reporting alarms over the mobile network.", plain: true },
+  figure: { photo: "lidott-alarm-site", alt: "Cutaway illustration of a LIDoTT Alarm mounted at the top of a manhole beneath a street, measuring the sewer level below by radar and sending level alarms to the cloud over the mobile network", caption: "Where it sits: in the manhole, measuring the level by radar and reporting alarms over the mobile network.", plain: true },
   photo: { photo: "lidott-alarm-culvert", alt: "A red LIDoTT Alarm bolted to the stone headwall of a culvert, above floodwater held back by a floating barrier", caption: "A LIDoTT Alarm on a culvert headwall, above the water it watches. Photo: Detectronic.", pos: "50% 45%" },
   highlights: [
     ["radar", "Radar sensor", "5° beam angle"],
@@ -2402,7 +2402,7 @@ export const productPages = [
     description: "EDS E-Flow 3 sewer flow meter: non-contact radar in normal flow, Doppler ultrasonic and pressure in surcharge, with seamless changeover and minimal upkeep.",
     image: img("e-flow-3.png"),
     three: true,   // the drawings below the model band are 3D scenes (ef3d.js)
-    hero: { caption: "Illustration: radar while there's a free surface, ultrasonic and pressure when the pipe runs full.", alt: "A round block of parkland lifted out and cut down the middle in 3D, with a tree and grass on top and a sewer and manhole beneath, through a storm. E-Flow 3 sits at the top of the pipe: green radar beams read the water surface in normal flow, then, as the pipe fills and the water rises up the manhole, blue ultrasonic beams and the pressure port take over.", normal: "Normal flow: radar", surcharge: "Surcharge: ultrasonic and pressure" },
+    hero: { caption: "Radar while there's a free surface, ultrasonic and pressure when the pipe runs full.", alt: "A round block of parkland lifted out and cut down the middle in 3D, with a tree and grass on top and a sewer and manhole beneath, through a storm. E-Flow 3 sits at the top of the pipe: green radar beams read the water surface in normal flow, then, as the pipe fills and the water rises up the manhole, blue ultrasonic beams and the pressure port take over.", normal: "Normal flow: radar", surcharge: "Surcharge: ultrasonic and pressure" },
     figure: { src: img("e-flow-3-installation.jpg"), alt: "Cutaway of a sewer with E-Flow 3 mounted at the top of the pipe and cabled to a data logger near the top of the manhole", caption: "E-Flow 3 at the top of the pipe, cabled to a logger in the shaft",
       three: { alt: "The view from inside a manhole in 3D, looking up the incoming sewer: E-Flow 3 on its bracket at the top of the pipe, its two radar beams reaching down to the water, and its cable running up the wall to a data logger. Drag to look around.", tags: { sensor: "E-Flow 3", where: "sensor at the pipe obvert", radar: "Dual radar", logger: "Data logger" } } },
     docs: [
@@ -3226,7 +3226,7 @@ export const productPages = [
         figure: {
           alt: "Sensor Fort in section in the chase of a manhole, with the water moving from left to right. The water runs up a thin flexible edge at the nose, through the smooth channel of the mount and out past the sensor tips at its stern, into the outlet pipe. Strands of rag ride through with the water and catch on nothing. The stern blocks rest on the manhole wall above the outlet, and the cable and tether run up that wall, clear of the water.",
           key: ["Flexible feather edge, pressed onto the chase", "One smooth U, with nothing facing the flow", "Flexible lips seal the top edges", "Stern blocks rest on the wall above the outlet", "Cable and tether leave above the water", "Sensor tips at the stern, in the wake"],
-          caption: "The SF 150 in the chase, in section along the centre line with the near wall cut away, drawn from the datasheet. The depth and the moving water are an illustration: the brown strands are rag, riding through with the flow.",
+          caption: "The SF 150 in the chase, in section along the centre line with the near wall cut away, drawn from the datasheet. The brown strands are rag, riding through with the flow.",
         },
         eyebrow: "The answer",
         heading: "So EDS built Sensor Fort.",
@@ -3298,7 +3298,7 @@ export const productPages = [
       heading: "Installed from the lid.",
       lede: "One person. No pole. No confined space entry. Nothing drilled or fixed in the chase.",
       alt: "An animation of Sensor Fort being installed. The mount is lowered on its tether down the manhole wall above the outlet, hanging nose low. Its nose lands in the chase, it lies down pointing upstream, and the flow pushes its stern blocks back against the wall. The tether is then left slack, hung on a step iron.",
-      caption: "Going in, from the side. An illustration, drawn from the SF 150 datasheet.",
+      caption: "Going in, from the side. Drawn from the SF 150 datasheet.",
       steps: [
         ["Clip on and lower", "Clip the snap hook to the anchor under the lid, then lower the mount down the wall above the outgoing pipe."],
         ["Nose lands first", "It hangs nose low, so the nose lands in the chase first. Keep lowering and it lies down pointing upstream."],
@@ -4204,7 +4204,7 @@ export const flowsense = {
     ],
     trace: {
       title: "Two slopes and a well volume are enough.",
-      text: "One slope gives the inflow, the other gives what each pump is actually delivering today. Five hours of wet well level, one station: a schematic, not measured data.",
+      text: "One slope gives the inflow, the other gives what each pump is actually delivering today. Here is how the wet well level at one station can run over five hours.",
       rise: "Filling as sewage arrives", fall: "Emptying as the pumps run",
     },
     points: [
