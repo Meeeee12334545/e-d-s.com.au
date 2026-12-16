@@ -1840,8 +1840,6 @@ input[type="range"]:active::-moz-range-thumb { cursor: grabbing; box-shadow: 0 0
 .fs-rail .icon { width: 16px; height: 16px; stroke-width: 1.8; }
 .fs-screen[data-view="0"] .fs-rail [data-v="0"], .fs-screen[data-view="1"] .fs-rail [data-v="1"], .fs-screen[data-view="2"] .fs-rail [data-v="2"], .fs-screen[data-view="3"] .fs-rail [data-v="3"] { background: #fff; color: var(--chrome); }
 .fs-status { position: absolute; left: var(--rail); right: 0; bottom: 0; height: var(--foot); display: flex; align-items: center; gap: 12px; padding: 0 14px; border-top: 1px solid var(--border); background: #fff; font-size: var(--text-1); color: var(--muted); white-space: nowrap; }
-.fs-caption { flex: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink-2); }
-.fs-caption::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--eds); }
 .fs-status [data-v] { display: none; margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .fs-screen[data-view="0"] .fs-status [data-v="0"], .fs-screen[data-view="1"] .fs-status [data-v="1"], .fs-screen[data-view="2"] .fs-status [data-v="2"], .fs-screen[data-view="3"] .fs-status [data-v="3"] { display: block; }
 /* The screen that leaves fades quickly and the next comes in just behind it,
@@ -1906,8 +1904,8 @@ input[type="range"]:active::-moz-range-thumb { cursor: grabbing; box-shadow: 0 0
    while the few labels that carry each screen's story grow a step (by
    --lg where the label has less room). */
 @media (max-width: 600px) {
-  .fs-screen { --rail: 0px; --foot: 24px; }
-  .fs-rail, .fs-status [data-v] { display: none !important; }
+  .fs-screen { --rail: 0px; --foot: 0px; }
+  .fs-rail, .fs-status { display: none; }
   .fs-view svg .fine { display: none; }
   .fs-view svg .fs-lbl { font-size: var(--lg, 15px); }
 }

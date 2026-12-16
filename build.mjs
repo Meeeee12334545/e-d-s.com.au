@@ -904,7 +904,7 @@ const labSection = ({ eyebrow = "", title = "See what a storm does to a sewer.",
         <div class="state" style="margin-top:10px">${icon("droplets", false)}<div><b><span id="lab-extra">0</span> kL above dry weather flow</b><small>Extra volume in the last 30 hours: the cost of I&amp;I.</small></div></div>
       </div>
     </div>
-    <p class="note" style="margin-top:16px">An illustrative model of a 600 mm sewer, not live data. Flow is wetted area multiplied by velocity, the way an area velocity flow meter measures it.</p>
+    <p class="note" style="margin-top:16px">Modelled on a 600 mm sewer. Flow is wetted area multiplied by velocity, the way an area velocity flow meter measures it.</p>
   </div>
 </section>`;
 
@@ -987,7 +987,7 @@ const lidottDemo = ({ link = "" } = {}) => `
     </div>
     <div class="state" id="lid-state" data-level="0" aria-live="polite"><i></i><div><b>Normal</b><small>Three configurable states: normal, high, high-high.</small></div></div>
     <div class="sms" id="lidott-log" aria-live="polite"></div>
-    <p class="note">An illustration of how a LIDoTT Alarm behaves. Thresholds are set on site during installation.</p>
+    <p class="note">How a LIDoTT Alarm behaves. Thresholds are set on site during installation.</p>
     ${link ? `<a class="link-arrow" href="${link}" style="margin-top:12px">LIDoTT Alarm specifications and datasheet ${icon("arrow-right")}</a>` : ""}
   </div>
 </div>`;
@@ -1063,7 +1063,7 @@ function easDemo() {
 // streets, Blockage Watch's verdict and evidence, the Pump Station
 // Manager's wet well in section, and an alarm finding the person on call.
 // They sit in the platform's own frame (top bar, side rail, status bar)
-// in its light theme, labelled as illustrations in the status bar. The
+// in its light theme, marked Demo in the bar at the top. The
 // `fine` text gives way at phone widths and the `fs-lbl` text grows there
 // (site.css), by `--lg` where a label has less room.
 function fsScreen() {
@@ -1426,7 +1426,7 @@ function fsScreen() {
     <div class="fs-chrome" aria-hidden="true"><img src="${site.logoWhite}" alt=""><span>FlowSense</span><span class="dot">Demo</span><span class="fs-bell">${icon("bell", false)}<b>3</b></span></div>
     <div class="fs-rail" aria-hidden="true">${rail.map((ic, k) => `<i${k >= 1 && k <= 4 ? ` data-v="${k - 1}"` : ""}>${icon(ic, false)}</i>`).join("")}</div>
     ${views.map(([t, s, , svg], i) => `<div class="fs-view${i === 0 ? " active" : ""}"><p class="fs-view-title">${t}<small>${s}</small></p>${svg}</div>`).join("")}
-    <div class="fs-status"><span class="fs-caption">Illustration</span>${views.map(([, , note], i) => `<span data-v="${i}">${note}</span>`).join("")}</div>
+    <div class="fs-status">${views.map(([, , note], i) => `<span data-v="${i}">${note}</span>`).join("")}</div>
   </div>`;
 }
 
@@ -2768,7 +2768,7 @@ function eflowDemo(light = false) {
       <div class="readout"><b><span id="ef-v">0.80</span><small>m/s</small></b><span>Velocity</span></div>
       <div class="readout"><b><span id="ef-q">0</span><small>L/s</small></b><span>Flow</span></div>
     </div>
-    <p class="note">An illustration of how E-Flow 3 changes over, in a 600 mm sewer. Not to scale, and not live data.</p>
+    <p class="note">How E-Flow 3 changes over, in a 600 mm sewer.</p>
   </div>
 </div>`;
 }
