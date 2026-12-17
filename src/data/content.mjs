@@ -2427,7 +2427,7 @@ export const productPages = [
       flood: {
         handle: ["Drag the water", "Depth of flow"],
         control: "Choose a flow",
-        reads: [["depth", "Depth of flow", "mm"], ["vnow", "Instant velocity", "m/s"], ["vel", "Average velocity", "m/s"], ["vmax", "Instant peak", "m/s"], ["flow", "Flow", "L/s"]],
+        reads: [["depth", "Depth of flow", "mm"], ["vnow", "Instant velocity", "m/s"], ["vmax", "Peak velocity", "m/s"], ["vel", "Average velocity", "m/s"], ["flow", "Flow", "L/s"]],
         states: [["night", "Overnight"], ["morning", "Morning peak"], ["storm", "Storm"], ["reverse", "Reverse flow"]],
       },
     },
@@ -2445,7 +2445,7 @@ export const productPages = [
       ["shield-check", "Stays clear", "A smooth body 37 mm high, with nothing for debris to catch on"],
       ["cable", "Open RS485 Modbus", "Connects to any logger or controller, with nothing proprietary"],
       ["battery-full", "Very low power", "Draws just 38 mA at 12 VDC while reading, under half a watt"],
-      ["activity", "Three velocity readings", "Instant, average and instant peak velocity, as standard"],
+      ["activity", "Three velocity readings", "Instant, peak and average velocity, as standard"],
       ["droplets", "Reads shallow flow", "Depth of flow from 7 mm and velocity from 18 mm"],
     ],
     intro: [
@@ -2575,7 +2575,7 @@ export const productPages = [
         ["Convert", "That distance over the time between pulses gives the local velocity and its direction."],
         ["Reject", "Windows without a clear match are left out, so only confident readings count."],
       ],
-      note: ["More than an average, as standard.", "EVO AV gives you instant velocity, average velocity and the instant peak within each averaged reading. You can see how steady the flow was behind every average, and trust the data more for it."],
+      note: ["More than an average, as standard.", "EVO AV gives you instant, peak and average velocity. The peak is captured within each averaged reading, so you can see how steady the flow was and have more confidence in the data."],
     },
     flowRate: {
       nav: "Smarts",
@@ -2718,7 +2718,7 @@ export const productPages = [
         ["Minimum depth of flow", "18 mm"],
         ["Accuracy", "±1 % of reading ±0.005 m/s"],
         ["Resolution", "0.001 m/s"],
-        ["Readings", "Instant, average and instant peak velocity, as standard"],
+        ["Readings", "Instant, peak and average velocity, as standard"],
         ["Averaging", "Set from 1 to 60 seconds per reading"],
       ]],
       ["Depth of Flow, Temperature and Conductivity", [
