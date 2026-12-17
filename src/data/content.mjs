@@ -3797,8 +3797,8 @@ export const productPages = [
       ["General", [
         ["Product", "Sensor Fort SF 150, the version for 150 mm sewers"],
         ["Range", "A version for every sewer size from 150 mm to 350 mm in diameter"],
-        ["Function", "Holds two analytical sensors in the chase of a maintenance hole, with only their tips in the flow"],
-        ["Sewer", "DN150, straight-through maintenance hole"],
+        ["Function", "Holds two analytical sensors in the chase of a sewer manhole, with only their tips in the flow"],
+        ["Sewer", "DN150, straight-through sewer manhole"],
         ["Operation", "Passive: no power, moving or electrical parts"],
         ["Origin", "Designed and built by EDS in Brisbane, Queensland"],
         ["Patent", "Pending. The design is owned by EDS"],
@@ -5530,7 +5530,7 @@ export const projectPages = [
     title: "Bridge Street Sewer Monitoring for SLR | EDS",
     description: "Photos and clips from the two Bridge Street sewer flow monitoring sites in Fortitude Valley, for SLR Consulting.",
     heading: "Bridge Street sewer flow monitoring",
-    lede: "Photos and clips from the two maintenance holes we monitor on the relocated Bridge Street sewer in Fortitude Valley.",
+    lede: "Photos and clips from the two sewer manholes we monitor on the relocated Bridge Street sewer in Fortitude Valley.",
     facts: [
       ["Client", "SLR Consulting"],
       ["Sites", "Bridge Street and Wickham Street, Fortitude Valley"],
@@ -5545,7 +5545,7 @@ export const projectPages = [
         note: "The upstream site, in Bridge Street.",
         clips: [["bridge-1", "Clip 1", "0:30"], ["bridge-2", "Clip 2", "0:32"]],
         photos: [
-          ["bridge-down", "Looking down the maintenance hole"],
+          ["bridge-down", "Looking down the sewer manhole"],
           ["bridge-sensor", "The sensor in the channel"],
           ["bridge-debris-removed", "Debris removed"],
           ["bridge-bolt-repairs", "Bolt repairs"],
