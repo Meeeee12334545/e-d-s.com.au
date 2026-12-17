@@ -2417,7 +2417,7 @@ export const productPages = [
     icon: "waves",
     tag: "Area velocity sewer flow sensor",
     title: "EVO AV Area Velocity Sewer Flow Sensor | EDS",
-    lede: "The new era of sewer flow monitoring. One smart, streamlined sensor measures the whole flow profile and calculates flow on board, at a cost that lets you monitor right across the network.",
+    lede: "The new era of sewer flow monitoring. EVO AV measures the whole flow profile and calculates the flow itself, all in one smart sensor. It costs far less, so you can monitor more of your network.",
     description: "EDS EVO AV: a smart, non-fouling sewer sensor that measures the whole flow profile and calculates flow on board. Built in Australia.",
     image: img("evo-av.png"),
     hero: {
