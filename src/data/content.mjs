@@ -113,7 +113,7 @@ export const launch = {
   // EVO AV, across the top of the products band (17 December 2026).
   eyebrow: "New from EDS",
   heading: "EVO AV: the new era of sewer flow monitoring.",
-  text: "A complete sewer flow meter in one sensor, with no transmitter to power or house. It makes monitoring practical at far more sites, right across the network.",
+  text: "A complete sewer flow meter in one sensor, with no transmitter to power or house. It makes flow monitoring possible at more sites than ever before.",
   proof: "Field-tested on the network of Australia's largest water authority.",
   link: "Meet EVO AV",
   href: "products/evo-av.html",
@@ -2417,7 +2417,7 @@ export const productPages = [
     icon: "waves",
     tag: "Area velocity sewer flow sensor",
     title: "EVO AV Area Velocity Sewer Flow Sensor | EDS",
-    lede: "The new era of sewer flow monitoring. EVO AV measures the whole flow profile and calculates the flow itself, all in one smart sensor. It makes monitoring practical at far more sites.",
+    lede: "The new era of sewer flow monitoring. EVO AV measures the whole flow profile and calculates the flow itself, all in one smart sensor. It makes flow monitoring possible at more sites than ever before.",
     description: "EDS EVO AV: a smart, non-fouling sewer sensor that measures the whole flow profile and calculates flow on board. Built in Australia.",
     image: img("evo-av.png"),
     hero: {
