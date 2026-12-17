@@ -1,8 +1,9 @@
 """Photograph the 3D scenes on products/evo-av.html for visitors without WebGL.
 
 Each scene on the page carries a still of itself (.ef3d-static), shown where
-there is no script or no WebGL, and the hero's is also its poster while the
-scene loads. Run this after changing a scene, then build again.
+there is no script or no WebGL. The hero's (hero.webp, also on the home page)
+is a picture of the cut pipe that the page's hero no longer draws, so this
+leaves it alone. Run this after changing a scene, then build again.
 
 usage: node build.mjs && python3 tools/evo_stills.py [scene ...]
        (needs Playwright with Chromium, and Pillow)
@@ -22,7 +23,6 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src/assets/img/evo"
 # scene: (width of the picture, seconds to let it run, a button to press first)
 SCENES = {
-    "hero": (1200, 4, None),
     "clear": (1600, 5, None),
     "hydro": (1600, 4, None),
     "measure": (1600, 4, None),

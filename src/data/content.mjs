@@ -2421,9 +2421,15 @@ export const productPages = [
     description: "EDS EVO AV: a smart, non-fouling sewer sensor that measures the full velocity profile and works out flow on board. Built in Australia.",
     image: img("evo-av.png"),
     hero: {
-      scene: "evo-hero", poster: img("evo/hero.webp"), size: [1200, 1200],
       alt: "A sewer pipe cut open along its length with EVO AV fixed to the bottom on a stainless steel ring, under moving water",
       caption: "EVO AV on a pipe ring in a 450 mm sewer. Designed and built by EDS in Australia.",
+      // the hero the width of the page: the visitor sets the flow
+      flood: {
+        handle: ["Drag the water", "Depth of flow"],
+        control: "Choose a flow",
+        reads: [["depth", "Depth", "mm"], ["vel", "Velocity", "m/s"], ["flow", "Flow", "L/s"]],
+        states: [["night", "Overnight"], ["morning", "Morning peak"], ["storm", "Storm"], ["reverse", "Reverse flow"]],
+      },
     },
     docs: [
       { label: "Datasheet", note: "Rev F: how it measures, full specifications, installation, wiring and Modbus.", href: localDoc("eds-evo-av-datasheet.pdf") },
@@ -2530,6 +2536,17 @@ export const productPages = [
         ["No need to be submerged", "Depth reads from 7 mm and velocity from 18 mm, so EVO AV starts measuring long before the flow covers it."],
       ],
       note: ["Made for fast flow.", "EVO AV measures velocity up to 10 m/s, forward and reverse."],
+    },
+    sound: {
+      nav: "With sound",
+      alt: "A dark sewer drawn in points of light: EVO AV's beams find the flow, 32 windows give a velocity profile, and the profile spreads across the pipe to give the flow",
+      beats: [
+        ["It sees with sound.", "There's no light down here. EVO AV sends ultrasound up through the flow and listens to what comes back."],
+        ["32 windows, sensor to surface.", "Echoes are sorted by depth. Each window gives its own velocity and direction.", ["pair", ["win", "Window", "of 32"], ["winv", "Velocity", "m/s"]]],
+        ["The full velocity profile.", "Slow near the pipe, faster above. It's measured, so you don't have to assume its shape."],
+        ["The whole flow area.", "The model on board carries that profile out to the walls."],
+        ["One answer: flow.", "Worked out in the sensor and sent straight to your logger.", ["sum", ["q", "Flow", "L/s"], ["mean", "Mean velocity", "m/s"], ["area", "Wetted area", "m²"]]],
+      ],
     },
     measure: {
       nav: "Measuring",
