@@ -2431,6 +2431,7 @@ const applicationsBand = (a) => `<div class="section-head"><h2 class="h-lg" data
 // Its picture can be a 3D scene instead (`figure`, EVO AV's).
 const shotsBand = (b) => `${bandHead(b)}${b.figure ? evoFigure(b.figure) : (b.figures || []).map((f) => sfShot(f, { wide: true })).join("")}
   ${b.items?.length ? `<ul class="deliv n${b.items.length}${b.figure || b.figures ? " sf-gap" : ""}">${b.items.map(([t, d], n) => `<li data-reveal style="--i:${n % 3}"><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ul>` : ""}
+  ${b.lists ? evoLists(b.lists) : ""}
   ${b.note ? `<p class="sf-note" data-reveal><b>${esc(b.note[0])}</b> ${esc(b.note[1])}</p>` : ""}`;
 
 /* ---- Sensor Fort: the case for the mount, in its own pictures ---- */
@@ -2688,8 +2689,9 @@ const evidenceBand = (e, href) => `${bandHead(e)}
   <div class="evo-ev"><div data-reveal><h3>${esc(e.bench.heading)}</h3><p>${esc(e.bench.text)}</p><table class="evo-bench"><thead><tr>${e.bench.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${e.bench.rows.map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="ef3d-note">${esc(e.bench.note)}</p></div>
   <div data-reveal style="--i:1"><h3>${esc(e.field.heading)}</h3><p>${esc(e.field.text)}</p><ul class="evo-field">${e.field.points.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ul></div></div>
   <p class="sf-note" data-reveal><b>${esc(e.note[0])}</b> ${esc(e.note[1])}${href ? ` <a class="link-arrow" href="${href}" rel="noopener">${esc(e.link)} ${icon("download")}</a>` : ""}</p>`;
+const evoLists = (lists) => `<div class="evo-lists">${lists.map(([ic, h, items], i) => `<div class="evo-${ic === "x" ? "no" : "yes"}" data-reveal style="--i:${i}"><h3>${esc(h)}</h3><ul>${items.map((t) => `<li>${icon(ic, false)}<span>${esc(t)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
 const siteBand = (b) => `${bandHead(b)}${evoFigure(b.figure)}
-  <div class="evo-lists">${b.lists.map(([ic, h, items], i) => `<div class="evo-${ic === "x" ? "no" : "yes"}" data-reveal style="--i:${i}"><h3>${esc(h)}</h3><ul>${items.map((t) => `<li>${icon(ic, false)}<span>${esc(t)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
+  ${evoLists(b.lists)}`;
 // An illustration across the page under its heading (`modes`).
 const diagramBand = (b) => `${bandHead(b)}${illustration(b.diagram)}`;
 // Why it beats the alternatives (`why`): the storm drawn three ways, then

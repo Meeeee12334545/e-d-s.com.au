@@ -5,7 +5,7 @@
 // white below it, and both are cut along the surface every frame.
 //
 // Depth is the level on screen, velocity follows Manning's equation for this
-// pipe, and flow is the wetted area times that, so the three always agree.
+// pipe, and flow is the wetted area times the average, so they always agree.
 
 import { LOOK, R, evoSewer, evoLight, sawnConcrete, rag, beams, swell } from "./ef3d-evo.js";
 
@@ -67,21 +67,36 @@ export default async function flood(K, fig) {
   for (const n of ["pointerup", "pointercancel"]) handle.addEventListener(n, () => { holding = null; fig.classList.remove("is-held"); });
   handle.addEventListener("keydown", (e) => { const s = { ArrowUp: 0.01, ArrowRight: 0.01, ArrowDown: -0.01, ArrowLeft: -0.01, PageUp: 0.05, PageDown: -0.05 }[e.key]; if (s) setH(goal + s); else if (e.key === "Home") setH(LO); else if (e.key === "End") setH(HI); else return; e.preventDefault(); });
 
-  /* the record: flow over the last while, drawn as it happens */
-  const cv = fig.querySelector(".fl-trace"), cx = cv?.getContext("2d"), rec = []; let recT = 0;
-  const QMAX = area(HI) * speedAt(HI) * 1000;
+  /* velocity the way the sensor gives it: the instant reading, its average over
+     each window of time, and the instant peak inside that window */
+  const SPAN = 2, rec = [], cv = fig.querySelector(".fl-trace"), cx = cv?.getContext("2d");
+  let gust = 0, sum = 0, n = 0, held = 0, avg = null, peak = 0, recT = 0;
+  const num = (x) => x.toFixed(2).replace("-", "−");
+  const read = (dt, vel) => {
+    const k = Math.min(1, dt / 0.22);
+    gust = K.clamp(gust * (1 - k) + Math.sqrt(k) * 0.085 * (Math.random() * 2 - 1), -0.17, 0.17);
+    const now = vel * (1 + gust); sum += now; n++; held += dt; recT += dt;
+    if (recT > 0.1) { recT = 0; rec.push({ v: now, a: null, p: false }); if (rec.length > 151) rec.shift(); say("vnow", num(now)); draw(); }
+    if (avg === null) { avg = peak = now; say("vnow", num(now)); say("vel", num(avg)); say("vmax", num(peak)); }
+    if (held < SPAN) return;
+    const own = rec.filter((r) => r.a === null); avg = sum / n; sum = n = held = 0;
+    if (!own.length) return;
+    const top = own.reduce((a, b) => (b.v * Math.sign(avg) > a.v * Math.sign(avg) ? b : a));
+    own.forEach((r) => { r.a = avg; }); top.p = true; peak = Math.abs(top.v) > Math.abs(avg) ? top.v : avg;
+    say("vel", num(avg)); say("vmax", num(peak));
+  };
+  const VMAX = speedAt(HI) * 1.2;
   const draw = () => {
     if (!cx || !cv.clientWidth) return;
     const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, M = 150;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
-    const zero = H * 0.74, y = (q) => zero - q / QMAX * (H * 0.66), x = (i) => W - 7 - (rec.length - 1 - i) * (W - 7) / M;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); cx.lineJoin = "round";
+    const zero = H * 0.72, y = (q) => zero - q / VMAX * (H * 0.66), x = (i) => W - 7 - (rec.length - 1 - i) * (W - 7) / M;
     cx.strokeStyle = "rgba(255,255,255,.22)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, Math.round(zero) + 0.5); cx.lineTo(W, Math.round(zero) + 0.5); cx.stroke();
     if (rec.length < 2) return;
-    cx.beginPath(); rec.forEach((q, i) => (i ? cx.lineTo(x(i), y(q)) : cx.moveTo(x(i), y(q))));
-    cx.strokeStyle = "#7fd1c4"; cx.lineWidth = 2; cx.lineJoin = "round"; cx.stroke();
-    cx.lineTo(x(rec.length - 1), zero); cx.lineTo(x(0), zero); cx.closePath(); cx.fillStyle = "rgba(127,209,196,.16)"; cx.fill();
-    cx.beginPath(); cx.arc(x(rec.length - 1), y(rec[rec.length - 1]), 4, 0, 7); cx.fillStyle = "#ffd23a"; cx.fill();
+    cx.beginPath(); rec.forEach((r, i) => (i ? cx.lineTo(x(i), y(r.v)) : cx.moveTo(x(i), y(r.v)))); cx.strokeStyle = "#7fd1c4"; cx.lineWidth = 1.2; cx.stroke();
+    cx.beginPath(); rec.forEach((r, i) => { if (r.a === null) return; if (i && rec[i - 1].a === r.a) cx.lineTo(x(i), y(r.a)); else cx.moveTo(x(i), y(r.a)); }); cx.strokeStyle = "#fff"; cx.lineWidth = 2.2; cx.stroke();
+    cx.fillStyle = "#ffd23a"; rec.forEach((r, i) => { if (r.p) { cx.beginPath(); cx.arc(x(i), y(r.v), 3, 0, 7); cx.fill(); } });
   };
 
   let shape = "";
@@ -100,9 +115,9 @@ export default async function flood(K, fig) {
       S.speed = vel * 0.34; S.update(dt, t);
       const wetK = K.clamp((h - 0.036) / 0.03, 0, 1); B.set(t, wetK * 0.95);
       rags.forEach((g) => { g.s = (g.s + dt * vel * 0.34 / 3.1 + 1) % 1; g.r.mesh.visible = h > g.y0 + 0.05; if (g.r.mesh.visible) g.r.set(g.s, t); });
-      const q = area(h) * vel * 1000;
-      say("depth", `${Math.round(h * 1000)}`); say("vel", vel.toFixed(2).replace("-", "−")); say("flow", (Math.abs(q) < 9.95 ? q.toFixed(1) : q.toFixed(0)).replace("-", "−"));
-      recT += dt; if (recT > 0.1) { recT = 0; rec.push(q); if (rec.length > 151) rec.shift(); draw(); }
+      read(dt, vel);
+      const q = area(h) * avg * 1000;
+      say("depth", `${Math.round(h * 1000)}`); say("flow", (Math.abs(q) < 9.95 ? q.toFixed(1) : q.toFixed(0)).replace("-", "−"));
       handle.setAttribute("aria-valuenow", Math.round(h * 1000)); handle.setAttribute("aria-valuetext", `${Math.round(h * 1000)} millimetres deep`);
       // framed by its height, so the pipe fills the stage from invert to crown on any screen
       const W = stage.clientWidth, H = stage.clientHeight, key = `${W}x${H}`;

@@ -99,13 +99,13 @@ export default async function depth(K, fig) {
   const bar = tag("", () => V(0.04, small() ? 0.37 : 0.262, -0.2), "mono c", on(0));
   const tmp = tag("", () => V(-0.1, 0.12, S.zc), "mono c", on(1));
   tag("Head above the sensor", () => V(EVO.port.x * MM, (S.level + BASE) * 0.64, S.zc), "", { offset: [10, 0], when: () => w[1] > 0.5 || (w[2] > 0.5 && !small()) });
-  tag("<i style='background:#ffc400'></i>True depth", () => V(-0.13, S.level * 0.5, S.zc), "r", { offset: [-8, 0], when: () => w[2] > 0.5 });
+  tag("<i style='background:#ffc400'></i>True depth of flow", () => V(-0.13, S.level * 0.5, S.zc), "r", { offset: [-8, 0], when: () => w[2] > 0.5 });
   tag("Silt", () => V(0.32, siltH + 0.004, S.zc), "up", { offset: [0, -10], when: () => w[2] > 0.5 });
   tag("Invert: the datum", () => V(-0.13, -0.004, S.zc), "c", { offset: [0, 18], when: () => w[2] > 0.5 });
   v.onFrame = () => {
     const t = performance.now() / 1000;
-    const a = `Air ${baro.toFixed(0)} hPa, depth 170 mm`; if (bar.textContent !== a) bar.textContent = a;
-    const c = (18 + 9 * Math.sin(t * 0.55)).toFixed(0), b = `Water ${c} °C, depth 170 mm`; if (tmp.textContent !== b) tmp.textContent = b;
+    const a = `Air ${baro.toFixed(0)} hPa, depth of flow 170 mm`; if (bar.textContent !== a) bar.textContent = a;
+    const c = (18 + 9 * Math.sin(t * 0.55)).toFixed(0), b = `Water ${c} °C, depth of flow 170 mm`; if (tmp.textContent !== b) tmp.textContent = b;
   };
   go(0, false);
   await K.reveal(fig, [v]);
