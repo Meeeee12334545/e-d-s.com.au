@@ -16,7 +16,7 @@ const speedAt = (h) => 0.92 * Math.pow(radius(h) / (D / 4), 2 / 3);
 const STATES = {
   night: { h: 0.048, dir: 1 },
   morning: { h: 0.15, dir: 1 },
-  storm: { h: 0.334, dir: 1 },
+  storm: { h: 0.327, dir: 1 },
   reverse: { h: 0.25, dir: -0.45 },
 };
 
@@ -71,18 +71,18 @@ export default async function flood(K, fig) {
      each window of time, and the instant peak inside that window */
   const SPAN = 2, rec = [], cv = fig.querySelector(".fl-trace"), cx = cv?.getContext("2d");
   let gust = 0, sum = 0, n = 0, held = 0, avg = null, peak = 0, recT = 0;
-  const num = (x) => x.toFixed(2).replace("-", "−");
+  const num = (x) => x.toFixed(3).replace("-", "−");
   const read = (dt, vel) => {
     const k = Math.min(1, dt / 0.22);
     gust = K.clamp(gust * (1 - k) + Math.sqrt(k) * 0.085 * (Math.random() * 2 - 1), -0.17, 0.17);
     const now = vel * (1 + gust); sum += now; n++; held += dt; recT += dt;
-    if (recT > 0.1) { recT = 0; rec.push({ v: now, a: null, p: false }); if (rec.length > 151) rec.shift(); say("vnow", num(now)); draw(); }
+    if (recT > 0.1) { recT = 0; rec.push({ v: now, a: null, end: false }); if (rec.length > 151) rec.shift(); say("vnow", num(now)); draw(); }
     if (avg === null) { avg = peak = now; say("vnow", num(now)); say("vel", num(avg)); say("vmax", num(peak)); }
     if (held < SPAN) return;
     const own = rec.filter((r) => r.a === null); avg = sum / n; sum = n = held = 0;
     if (!own.length) return;
     const top = own.reduce((a, b) => (b.v * Math.sign(avg) > a.v * Math.sign(avg) ? b : a));
-    own.forEach((r) => { r.a = avg; }); top.p = true; peak = Math.abs(top.v) > Math.abs(avg) ? top.v : avg;
+    own.forEach((r) => { r.a = avg; }); own[own.length - 1].end = true; peak = Math.abs(top.v) > Math.abs(avg) ? top.v : avg;
     say("vel", num(avg)); say("vmax", num(peak));
   };
   const VMAX = speedAt(HI) * 1.2;
@@ -95,8 +95,8 @@ export default async function flood(K, fig) {
     cx.strokeStyle = "rgba(255,255,255,.22)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, Math.round(zero) + 0.5); cx.lineTo(W, Math.round(zero) + 0.5); cx.stroke();
     if (rec.length < 2) return;
     cx.beginPath(); rec.forEach((r, i) => (i ? cx.lineTo(x(i), y(r.v)) : cx.moveTo(x(i), y(r.v)))); cx.strokeStyle = "#7fd1c4"; cx.lineWidth = 1.2; cx.stroke();
-    cx.beginPath(); rec.forEach((r, i) => { if (r.a === null) return; if (i && rec[i - 1].a === r.a) cx.lineTo(x(i), y(r.a)); else cx.moveTo(x(i), y(r.a)); }); cx.strokeStyle = "#fff"; cx.lineWidth = 2.2; cx.stroke();
-    cx.fillStyle = "#ffd23a"; rec.forEach((r, i) => { if (r.p) { cx.beginPath(); cx.arc(x(i), y(r.v), 3, 0, 7); cx.fill(); } });
+    cx.beginPath(); rec.forEach((r, i) => { if (r.a === null) return; if (i && rec[i - 1].a === r.a) cx.lineTo(x(i), y(r.a)); else cx.moveTo(x(i), y(r.a)); }); cx.strokeStyle = "#ffd23a"; cx.lineWidth = 2; cx.stroke();
+    cx.fillStyle = "#ffd23a"; rec.forEach((r, i) => { if (r.end) { cx.beginPath(); cx.arc(x(i), y(r.a), 3.5, 0, 7); cx.fill(); } });
   };
 
   let shape = "";
@@ -117,7 +117,7 @@ export default async function flood(K, fig) {
       rags.forEach((g) => { g.s = (g.s + dt * vel * 0.34 / 3.1 + 1) % 1; g.r.mesh.visible = h > g.y0 + 0.05; if (g.r.mesh.visible) g.r.set(g.s, t); });
       read(dt, vel);
       const q = area(h) * avg * 1000;
-      say("depth", `${Math.round(h * 1000)}`); say("flow", (Math.abs(q) < 9.95 ? q.toFixed(1) : q.toFixed(0)).replace("-", "−"));
+      say("depth", `${Math.round(h * 1000)}`); say("flow", num(q));
       handle.setAttribute("aria-valuenow", Math.round(h * 1000)); handle.setAttribute("aria-valuetext", `${Math.round(h * 1000)} millimetres deep`);
       // framed by its height, so the pipe fills the stage from invert to crown on any screen
       const W = stage.clientWidth, H = stage.clientHeight, key = `${W}x${H}`;
