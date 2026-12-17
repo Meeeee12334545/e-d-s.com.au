@@ -2597,6 +2597,42 @@ const illustration = (id) => {
 </figure>`;
 };
 /* ---- EVO AV in 3D ---- */
+// EVO AV's hero the width of the page (ef3d-evo-flood.js): the words are set
+// twice, one copy for above the waterline and one, hidden from assistive
+// technology, for below it.
+const evoFlood = (r, pg, actions) => {
+  const f = pg.hero.flood;
+  heroCrumbs = [["Products", "products/index.html"], ["EDS", "products/eds.html"], [pg.name]];
+  const words = (t) => `<nav class="crumbs"${t ? "" : ' aria-label="Breadcrumb"'}><a href="${r || "./"}"${t}>Home</a>${heroCrumbs.map(([label, href]) => `${icon("chevron-down", false)}${href ? `<a href="${r}${href}"${t}>${esc(label)}</a>` : `<span${t ? "" : ' aria-current="page"'}>${esc(label)}</span>`}`).join("")}</nav>
+      <p class="eyebrow">${esc(pg.tag)}</p>
+      <${t ? "p" : "h1"} class="h-lg fl-title">${esc(pg.name)}</${t ? "p" : "h1"}>
+      <p class="lede">${esc(pg.lede)}</p>`;
+  return `
+<section class="evo-flood" data-ef3d="evo-flood">
+  <div class="fl-view">
+    <div class="ef3d-stage" role="img" aria-label="${esc(pg.hero.alt)}"></div>
+    <div class="fl-wash" aria-hidden="true"></div><div class="fl-deep" aria-hidden="true"></div>
+    <img class="fl-still" src="${pg.image}" alt="" loading="lazy">
+    <div class="wrap fl-copy">
+      <div class="fl-words"><div class="fl-dry">${words("")}</div><div class="fl-wet" aria-hidden="true" inert>${words(' tabindex="-1"')}</div></div>
+      <div class="hero-actions">${actions}</div>
+    </div>
+    <button class="fl-handle" type="button" role="slider" aria-label="${esc(f.handle[1])}" aria-orientation="vertical" aria-valuemin="30" aria-valuemax="350" aria-valuenow="150"><span>${esc(f.handle[0])}</span>${icon("chevrons-up-down", false)}</button>
+  </div>
+  <div class="fl-bar"><div class="wrap">
+    <dl class="fl-reads">${f.reads.map(([k, label, unit]) => `<div><dt>${esc(label)}</dt><dd><span data-out="${k}">0</span><small>${esc(unit)}</small></dd></div>`).join("")}</dl>
+    <canvas class="fl-trace" aria-hidden="true"></canvas>
+    <div class="fl-pick" role="group" aria-label="${esc(f.control)}">${f.states.map(([k, label], i) => `<button type="button" data-flow="${k}" aria-pressed="${i === 1}">${esc(label)}</button>`).join("")}</div>
+  </div></div>
+</section>`;
+};
+// The pinned band where the page's scroll carries one shot (ef3d-evo-sound.js)
+const evoSound = (b) => `
+<section class="evo-sound" id="sees-with-sound" style="--beats:${b.beats.length}"><div class="es-pin" data-ef3d="evo-sound">
+  <div class="ef3d-stage" role="img" aria-label="${esc(b.alt)}"></div>
+  <div class="wrap es-copy">${b.beats.map(([h, t, read], i) => `<div class="es-beat${i ? "" : " is-on"}"><${i ? "h3" : "h2"} class="h-lg">${esc(h)}</${i ? "h3" : "h2"}><p>${esc(t)}</p>${read ? `<dl class="es-read ${read[0]}">${read.slice(1).map(([k, label, unit]) => `<div><dt>${esc(label)}</dt><dd><span data-out="${k}">0</span><small>${esc(unit)}</small></dd></div>`).join("")}</dl>` : ""}</div>`).join("")}</div>
+  <div class="es-rail" aria-hidden="true">${b.beats.map((_, i) => `<i${i ? "" : ' class="is-on"'}></i>`).join("")}</div>
+</div></section>`;
 // Each scene's layout and controls (ef3d-evo-<scene>.js finds them by their
 // data attributes), and beside it a still of the same scene with its words,
 // for visitors without script or WebGL (tools/evo_stills.py takes them).
@@ -2715,7 +2751,7 @@ function eflowHero(pg) {
 // through a looped storm. The product photograph holds the place until the
 // scene is ready, and stays wherever WebGL is missing.
 const eflowHero3d = (pg) => `
-<figure class="hero-product ef3d-hero${pg.hero.scene ? " evo-hero" : ""}" data-ef3d="${pg.hero.scene || "hero"}" data-reveal="scale" style="--i:2">
+<figure class="hero-product ef3d-hero" data-ef3d="hero" data-reveal="scale" style="--i:2">
   <div class="ef3d-stage" role="img" aria-label="${esc(pg.hero.alt || pg.name)}"><img class="ef3d-poster" src="${pg.hero.poster || pg.image}" alt="" width="${(pg.hero.size || [963])[0]}" height="${(pg.hero.size || [, 471])[1]}" fetchpriority="high"></div>
   ${pg.hero.normal ? `<p class="ef3d-state" aria-hidden="true"><span class="n"><i></i>${esc(pg.hero.normal)}</span><span class="s"><i></i>${esc(pg.hero.surcharge)}</span></p>` : ""}
   <figcaption>${esc(pg.hero.caption)}</figcaption>
@@ -2847,7 +2883,7 @@ for (const pg of C.productPages) {
   const tones = extra.map(([, , , dark]) => (dark ? " dark" : light++ % 2 ? "" : " alt"));
   const specTone = light % 2 ? "" : " alt";
   // A page with several bands gets the section bar the service pages have.
-  const nav = [...(pg.anatomy?.model ? [["model", pg.anatomy.nav || "In 3D"]] : []), ["overview", "Overview"], ...extra.filter(([, label]) => label).map(([id, label]) => [id, label]), ["specifications", pg.specNav || "Specifications"]];
+  const nav = [...(pg.anatomy?.model ? [["model", pg.anatomy.nav || "In 3D"]] : []), ["overview", "Overview"], ...extra.filter(([, label]) => label).flatMap(([id, label]) => (id === "how-it-measures" && pg.sound ? [["sees-with-sound", pg.sound.nav], [id, label]] : [[id, label]])), ["specifications", pg.specNav || "Specifications"]];
   const bar = (r) => nav.length > 4 ? `
 <nav class="secbar" aria-label="On this page"><div class="wrap secbar-in">
   <ol>${nav.map(([id, label]) => `<li><a href="#${id}">${esc(label)}</a></li>`).join("")}</ol>
@@ -2864,7 +2900,7 @@ for (const pg of C.productPages) {
     scripts: [...(pg.demo ? ["widgets.js"] : pg.problem?.answer.figure ? ["sensor-fort.js"] : []), ...(pg.anatomy?.model ? ["module:eflow-3d.js"] : []), ...(pg.three ? ["module:ef3d.js"] : [])],
     styles: pg.three ? ["ef3d.css"] : [],
     body: (r) => `
-${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products/${b.slug}.html`], [pg.name]], iconName: pg.icon, eyebrow: pg.tag, title: pg.name, lede: pg.lede, patent: pg.patent, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${listed ? quoteBtn(quoteItem(listed), "btn-lg") : ""}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`, visual: pg.hero ? (pg.three ? eflowHero3d(pg) : eflowHero(pg)) : heroProduct(pg.image, pg.name, pg.heroCaption || (pg.built ? b.tag : ""), pg.heroShape || (pg.heroCaption ? "wide" : "")) })}
+${pg.hero?.flood ? evoFlood(r, pg, `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${listed ? quoteBtn(quoteItem(listed), "btn-lg") : ""}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`) : pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products/${b.slug}.html`], [pg.name]], iconName: pg.icon, eyebrow: pg.tag, title: pg.name, lede: pg.lede, patent: pg.patent, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${listed ? quoteBtn(quoteItem(listed), "btn-lg") : ""}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`, visual: pg.hero ? (pg.three ? eflowHero3d(pg) : eflowHero(pg)) : heroProduct(pg.image, pg.name, pg.heroCaption || (pg.built ? b.tag : ""), pg.heroShape || (pg.heroCaption ? "wide" : "")) })}
 <div class="secbar-scope">${bar(r)}${pg.anatomy?.model ? `
 <section class="section anat-band" id="model"><div class="wrap">${anatomyFigure(pg.anatomy, pg.image)}</div></section>` : ""}
 <section class="section hl-band"><div class="wrap">
@@ -2886,7 +2922,7 @@ ${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products
     <div class="aside-card" data-reveal="right"><h2>Works With</h2><ul class="aside-links docs">${pg.worksWith.map(([href, t, d]) => `<li><a href="${r}${href}"><span>${esc(t)}<small>${esc(d)}</small></span>${icon("arrow-right")}</a></li>`).join("")}</ul></div>
   </aside>
 </div></section>
-${extra.map(([id, , html, , cls], i) => `<section class="section band${tones[i]}${cls ? ` ${cls}` : ""}" id="${id}"><div class="wrap">
+${extra.map(([id, , html, , cls], i) => `${id === "how-it-measures" && pg.sound ? evoSound(pg.sound) : ""}<section class="section band${tones[i]}${cls ? ` ${cls}` : ""}" id="${id}"><div class="wrap">
   ${html}
 </div></section>`).join("\n")}
 <section class="section band${specTone}" id="specifications"><div class="wrap">

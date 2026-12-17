@@ -22,6 +22,11 @@ const NOISE = `
 
 /* ---- water ------------------------------------------------------------------ */
 
+// The surface's swell, in metres: still water unless a scene raises sbW. The
+// same sum in GLSL and here, so a page can lay things along the waterline.
+const WAVE = "float sbWv(float x, float z){ return sbW * (0.55 * sin(x * 15.0 - sbT * 2.4) + 0.3 * sin(x * 33.0 - sbT * 3.7 + z * 11.0) + 0.15 * sin(x * 61.0 - sbT * 5.1 - z * 17.0)); }";
+export const swell = (amp, x, z, t) => amp * (0.55 * Math.sin(x * 15 - t * 2.4) + 0.3 * Math.sin(x * 33 - t * 3.7 + z * 11) + 0.15 * Math.sin(x * 61 - t * 5.1 - z * 17));
+
 // One body of water, shared by everything in it. Whatever lies below the
 // surface is seen through the water between it and the eye: light is lost
 // along that path (red first) and the murk's own colour takes its place, so
@@ -31,9 +36,10 @@ export function makeWater(K, { level = 0.15, zc = 0.07, x0 = -1, x1 = 1, murk = 
   const { THREE } = K;
   const u = {
     sbY: { value: level }, sbZ: { value: zc }, sbX: { value: new THREE.Vector2(x0, x1) }, sbT: { value: 0 }, sbF: { value: 0.16 },
-    sbMurk: { value: new THREE.Vector3(...murk) }, sbAbs: { value: new THREE.Vector3(...absorb) }, sbC: { value: caustic },
+    sbMurk: { value: new THREE.Vector3(...murk) }, sbAbs: { value: new THREE.Vector3(...absorb) }, sbC: { value: caustic }, sbW: { value: 0 },
   };
-  const DECL = `uniform float sbY, sbZ, sbT, sbF, sbC; uniform vec2 sbX; uniform vec3 sbMurk, sbAbs; varying vec3 vSb;${NOISE}
+  const DECL = `uniform float sbY, sbZ, sbT, sbF, sbC, sbW; uniform vec2 sbX; uniform vec3 sbMurk, sbAbs; varying vec3 vSb;${NOISE}
+    ${WAVE}
     float sbCaus(vec2 p, float t){ p = mod(p, 6.28318) - 250.0; vec2 i = p; float c = 1.0; for (int n = 1; n < 4; n++){ float tt = t * (1.0 - 2.6 / float(n)); i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x)); c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / 0.02), p.y / (cos(i.y + tt) / 0.02))); } c /= 3.0; c = 1.17 - pow(c, 1.4); return min(1.6, pow(abs(c), 8.0)); }
     vec3 sbMurkAt(vec3 p, float far){
       float d = clamp((sbY - p.y) / max(sbY, 0.02), 0.0, 1.0);
@@ -41,7 +47,7 @@ export function makeWater(K, { level = 0.15, zc = 0.07, x0 = -1, x1 = 1, murk = 
       return sbMurk * mix(1.5, 0.62, smoothstep(0.0, 1.0, d)) * (0.84 + 0.32 * n);
     }
     vec3 sbThrough(vec3 col, vec3 p){
-      if (p.y > sbY) return col;
+      if (p.y > sbY + sbWv(p.x, p.z)) return col;
       vec3 rd = p - cameraPosition;
       float tz = cameraPosition.z > sbZ ? (sbZ - cameraPosition.z) / min(rd.z, -1e-5) : 0.0;
       float ty = cameraPosition.y > sbY ? (sbY - cameraPosition.y) / min(rd.y, -1e-5) : 0.0;
@@ -69,7 +75,7 @@ export function makeWater(K, { level = 0.15, zc = 0.07, x0 = -1, x1 = 1, murk = 
       const lit = mat.isMeshStandardMaterial;
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\n${DECL}`)
         .replace("#include <opaque_fragment>", `
-          if (vSb.y < sbY) {
+          if (vSb.y < sbY + sbWv(vSb.x, vSb.z)) {
             ${lit ? `vec3 sbNw = inverseTransformDirection(normal, viewMatrix);
             float sbUp = smoothstep(0.1, 0.9, sbNw.y) * smoothstep(sbY, sbY - 0.02, vSb.y);
             float sbCz = sbC * ${light.toFixed(2)} * sbUp * sbCaus(vSb.xz * 46.0 - vec2(sbT * 0.35, 0.0), sbT * 0.6);
@@ -87,7 +93,7 @@ export function makeWater(K, { level = 0.15, zc = 0.07, x0 = -1, x1 = 1, murk = 
   const top = new THREE.MeshPhysicalMaterial({ color: 0x2f5a52, roughness: 0.1, metalness: 0, normalMap: ripple(K), normalScale: new THREE.Vector2(0.3, 0.3), transparent: true, opacity: 1, envMap: K.sewerEnv, envMapIntensity: 1.25, depthWrite: false });
   top.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSb;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSb = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vSb; uniform float sbW, sbT;\n${WAVE}`).replace("#include <begin_vertex>", "#include <begin_vertex>\nvSb = (modelMatrix * vec4(transformed, 1.0)).xyz; { float wv = sbWv(vSb.x, vSb.z); transformed.y += wv; vSb.y += wv; }");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>\n${DECL}`)
       .replace("#include <normal_fragment_maps>", `
@@ -111,7 +117,7 @@ export function makeWater(K, { level = 0.15, zc = 0.07, x0 = -1, x1 = 1, murk = 
     vertexShader: "varying vec3 vSb; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vSb = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: `${DECL}
       void main(){
-        float d = sbY - vSb.y; if (d < 0.0) discard;
+        float d = sbY + sbWv(vSb.x, vSb.z) - vSb.y; if (d < 0.0) discard;
         float px = fwidth(vSb.y);
         float line = exp(-pow(d / max(0.0011, px * 1.1), 2.0));
         float under = exp(-d / 0.011) * 0.24;
@@ -389,12 +395,18 @@ export function evoSewer(K, o = {}) {
   });
   water.end.side = THREE.DoubleSide;
   group.add(face, top);
+  if (o.waves) {   // a surface with enough points in it to rise and fall, laid out once and moved with the level
+    const g = new THREE.PlaneGeometry(x1 - x0, 1, Math.round((x1 - x0) * 90), 14); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, -0.5);
+    top.geometry.dispose(); top.geometry = g; top.frustumCulled = false;
+  }
   const setLevel = (h) => {
     water.level = h; concrete.userData.uniforms.uLevel.value = h;
     const yb = bed(zc), w = W(h);
     const quad = (m, p, n) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p.flat(), 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute([...n, ...n, ...n, ...n], 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(p.flatMap((q) => [q[0], -q[2]]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); m.geometry.dispose(); m.geometry = g; };
-    quad(face, [[x0, yb, zc + 0.0004], [x1, yb, zc + 0.0004], [x1, h, zc + 0.0004], [x0, h, zc + 0.0004]], [0, 0, 1]);
-    quad(top, [[x0, h, Math.min(zc, w)], [x1, h, Math.min(zc, w)], [x1, h, -w], [x0, h, -w]], [0, 1, 0]);
+    const hf = h + (o.waves ? 0.016 : 0);
+    quad(face, [[x0, yb, zc + 0.0004], [x1, yb, zc + 0.0004], [x1, hf, zc + 0.0004], [x0, hf, zc + 0.0004]], [0, 0, 1]);
+    if (o.waves) { const zn = Math.min(zc, w); top.position.set(0, h, zn); top.scale.z = w + zn; }
+    else quad(top, [[x0, h, Math.min(zc, w)], [x1, h, Math.min(zc, w)], [x1, h, -w], [x0, h, -w]], [0, 1, 0]);
     // looking in at an open end, its water is the same murk: seen from outside it fades in at once
     ends.forEach((m) => { m.visible = true; });
   };
