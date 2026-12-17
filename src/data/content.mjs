@@ -113,7 +113,7 @@ export const launch = {
   // EVO AV, across the top of the products band (17 December 2026).
   eyebrow: "New from EDS",
   heading: "EVO AV: the new era of sewer flow monitoring.",
-  text: "A complete sewer flow meter in one sensor, with no transmitter to buy, power or house. It costs far less to buy and run, so you can measure flow right across the network.",
+  text: "A complete sewer flow meter in one sensor, with no transmitter to power or house. It makes monitoring practical at far more sites, right across the network.",
   proof: "Field-tested on the network of Australia's largest water authority.",
   link: "Meet EVO AV",
   href: "products/evo-av.html",
@@ -2417,7 +2417,7 @@ export const productPages = [
     icon: "waves",
     tag: "Area velocity sewer flow sensor",
     title: "EVO AV Area Velocity Sewer Flow Sensor | EDS",
-    lede: "The new era of sewer flow monitoring. EVO AV measures the whole flow profile and calculates the flow itself, all in one smart sensor. It costs far less, so you can monitor more of your network.",
+    lede: "The new era of sewer flow monitoring. EVO AV measures the whole flow profile and calculates the flow itself, all in one smart sensor. It makes monitoring practical at far more sites.",
     description: "EDS EVO AV: a smart, non-fouling sewer sensor that measures the whole flow profile and calculates flow on board. Built in Australia.",
     image: img("evo-av.png"),
     hero: {
@@ -2443,13 +2443,13 @@ export const productPages = [
       ["arrow-left-right", "Both directions", "Forward and reverse flow up to 10 m/s, ±1 % of reading"],
       ["ruler", "Independent depth of flow", "Vented pressure sensor, 0 to 10 m at ±0.2 % of full scale"],
       ["shield-check", "Stays clear", "A smooth body 37 mm high, with nothing for debris to catch on"],
-      ["cable", "Open RS485 Modbus", "Any logger or controller, with no licence fees"],
+      ["cable", "Open RS485 Modbus", "Connects to any logger or controller, with nothing proprietary"],
     ],
     intro: [
       "EVO AV is a complete area velocity flow meter in one sensor, built solely for sewers. It's the first of its type designed and built in Australia.",
       "Its low profile comes from thousands of hours of modelling. It's designed to disturb fast flow as little as possible, for better depth of flow and velocity data.",
       "It sits at the invert (the bottom of the pipe), facing upstream. Two 1 MHz ultrasonic beams profile the velocity from the sensor to the water surface, and a vented pressure sensor measures depth of flow. From that profile, the processor inside calculates velocity right across the sewer, then flow rate and volume.",
-      "There's no transmitter to buy, power or house, and the open RS485 Modbus output connects to any logger, RTU or PLC. That means it costs far less to buy and run.",
+      "There's no transmitter to power or house, and the open RS485 Modbus output connects to any logger, RTU or PLC. That makes it practical to monitor far more sites than before.",
       "EVO AV is CE and CSA certified and comes with a two-year warranty.",
     ],
     glance: {
@@ -2469,10 +2469,10 @@ export const productPages = [
     era: {
       nav: "New era",
       heading: "The new era of sewer flow monitoring.",
-      lede: "Cost and upkeep have kept sewer flow meters to a few key sites. EVO AV changes that.",
+      lede: "Sewer flow meters have typically been kept to a few key sites. EVO AV makes it practical to monitor far more.",
       items: [
         ["cpu", "Smarts in the Sensor", "It measures the whole flow profile and calculates flow in the sensor itself. You don't need a proprietary logger to make it work."],
-        ["network", "Measure Across the Network", "With no transmitter to buy, power or house, each site costs far less. You can monitor catchment by catchment and see where the flow comes from."],
+        ["network", "Measure Across the Network", "There's no transmitter to power or house, so each site is simpler to set up. You can work catchment by catchment and see where the flow comes from."],
         ["shield-check", "Less Time in the Sewer", "One smooth body gives debris nothing to hold on to, so there's less cleaning to send a crew for."],
         ["droplets", "Field-Tested", "Trialled on the sewer network of Australia's largest water authority, where it has recorded dry and wet weather flow alike."],
       ],
@@ -2592,8 +2592,8 @@ export const productPages = [
         ["Sends finished answers", "Velocity, depth of flow, flow rate, and forward, reverse and net volumes go straight to your logger."],
       ],
       lists: [
-        ["x", "How it's typically been", ["Little or no processing in the sensor", "Flow calculated in a proprietary logger", "A logger often three to four times the price of the sensor", "Without that logger, the sensor can't be used"]],
-        ["check", "With EVO AV", ["The processing power is in the sensor", "Flow calculated in the sensor, at every reading", "No proprietary logger to buy", "Works with any RS485 Modbus logger, RTU or PLC"]],
+        ["x", "How it's typically been", ["Little or no processing in the sensor", "Flow calculated in a proprietary logger", "Tied to one maker's logger", "Without that logger, the sensor can't be used"]],
+        ["check", "With EVO AV", ["The processing power is in the sensor", "Flow calculated in the sensor, at every reading", "No proprietary logger needed", "Works with any RS485 Modbus logger, RTU or PLC"]],
       ],
     },
     vented: {
@@ -2651,7 +2651,7 @@ export const productPages = [
       links: ["RS485 Modbus", "4G", "Web and API"],
       alt: "The FlowSense network overview screen, with alarms, a site list and a map of the network",
       ems: ["EMS-Flow", "on Windows or Mac connects directly to the sensor for setup, datum, velocity profiling of the site and live readings."],
-      caption: "Open by design: EVO AV connects to any instrument with an RS485 Modbus input, with no proprietary link and no licence fees.",
+      caption: "Open by design: EVO AV connects to any instrument with an RS485 Modbus input, with no proprietary link.",
     },
     evidence: {
       nav: "Tested",
@@ -2740,7 +2740,7 @@ export const productPages = [
         ["Settings", "9600 baud, 8N1; address 1 by default, 0 to 254; function codes 03 read, 16 write"],
         ["Data format", "32-bit IEEE 754 float, big endian, two registers per value"],
         ["Cable run", "Up to 200 m on shielded twisted pair"],
-        ["Open access", "No proprietary link and no licence fees"],
+        ["Open access", "No proprietary link; any RS485 Modbus logger can read it once set up"],
         ["Setup", "EMS-Flow on Windows or Mac, connected directly to the sensor"],
         ["Loggers", "Hawk 4G, or any RS485 logger or RTU once set up in EMS-Flow"],
       ]],

@@ -133,7 +133,7 @@ export default async function sound(K, fig) {
       u.uT.value = t; u.uPx.value = v.ph / (2 * Math.tan(THREE.MathUtils.degToRad(v.camera.fov / 2)));
       const P = at; u.uP.value = P;
       const win = ss(0.55, 1.45, P) * N; u.uWin.value = win; say("win", `${Math.max(1, Math.round(win))}`);
-      const i = Math.max(0, Math.min(N - 1, Math.round(win) - 1)), yi = BEAM.from[1] + (LEVEL - BEAM.from[1]) * (i + 0.5) / N; say("winv", (U(yi, 0) * VMAX).toFixed(2));
+      const i = Math.max(0, Math.min(N - 1, Math.round(win) - 1)), yi = BEAM.from[1] + (LEVEL - BEAM.from[1]) * (i + 0.5) / N; say("winv", (U(yi, 0) * VMAX).toFixed(3));
       // the bars come out of their windows, and give way to the solid
       const out = ss(1.35, 2, P), gone = ss(2.75, 3.1, P); barMat.uniforms.uA.value = ss(1.3, 1.5, P) * (1 - gone); bars.visible = P > 1.3 && gone < 1;
       const hgt = (LEVEL - 0.006) / N;
@@ -141,7 +141,7 @@ export default async function sound(K, fig) {
       main.u.uOpen.value = ss(2.3, 3.1, P) * R * 1.01; main.m.visible = P > 2.3;
       const run = ss(3.35, 3.9, P); slugs.forEach((s, k) => { const f = (t * 0.17 + k / 2) % 1; s.u.uOpen.value = 1; s.u.uX.value = XP + f * 0.75; s.u.uA.value = run * 0.55 * ss(0, 0.2, f) * (1 - ss(0.6, 1, f)); s.m.visible = run > 0.01; });
       main.u.uA.value = 1 - 0.25 * run;
-      const count = ss(3.4, 4.1, P); say("mean", mean.toFixed(2)); say("area", wetted.toFixed(3)); say("q", (mean * wetted * 1000 * count).toFixed(0));
+      const count = ss(3.4, 4.1, P); say("mean", mean.toFixed(3)); say("area", wetted.toFixed(3)); say("q", (mean * wetted * 1000 * count).toFixed(3));
       B.set(t, ss(0.45, 1, P) * (1 - ss(2.5, 3, P)) * 0.62); B.u.uSel.value = P > 0.6 && win < N - 0.5 ? Math.floor(win) : -1;
       const skin = evo.mats.skin.userData.u; skin.uPing.value = 1.5; skin.uPingT.value = t * 0.4;
       const b = Math.min(LAST, Math.round(P)); if (b !== on) { on = b; beats.forEach((el, k) => el.classList.toggle("is-on", k === b)); ticks.forEach((el, k) => el.classList.toggle("is-on", k <= b)); }
