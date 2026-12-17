@@ -1830,6 +1830,16 @@ const homeBody = (r) => {
 <section class="section alt hm-band" id="products">
   ${bandLabel("Products", { href: `${r}products/index.html`, text: `All ${products.length} instruments` })}
   <div class="wrap">
+    <div class="hm-launch" data-reveal>
+      <div class="hm-launch-text">
+        <p class="hm-launch-new">${esc(C.launch.eyebrow)}</p>
+        <h2 class="h-lg">${esc(C.launch.heading)}</h2>
+        <p class="lede">${esc(C.launch.text)}</p>
+        <p class="hm-launch-proof">${icon("check", false)}<span>${esc(C.launch.proof)}</span></p>
+        <a class="btn btn-primary btn-lg" href="${r}${C.launch.href}">${esc(C.launch.link)}</a>
+      </div>
+      <a class="hm-launch-shot" href="${r}${C.launch.href}" tabindex="-1" aria-hidden="true"><img src="${C.launch.image}" alt="" width="1200" height="1200" loading="lazy"></a>
+    </div>
     <div class="section-head split">
       <div><h2 class="h-lg" data-reveal>${esc(C.shelf.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(C.shelf.lede)}</p></div>
     </div>
@@ -2411,8 +2421,8 @@ const measureBand = (m) => `${bandHead(m)}
     ${m.groups.map(([g, rows], k) => `<tbody class="k${k + 1}"><tr class="pm-group"><th scope="rowgroup" colspan="${m.columns.length}">${esc(g)}<small>${rows.length}</small></th></tr>${rows.map(([name, ...cells]) => `<tr><th scope="row">${esc(name)}</th>${cells.map((c, i) => `<td data-l="${esc(m.columns[i + 1])}"><span>${esc(c).replace(/\n/g, "<br>")}</span></td>`).join("")}</tr>`).join("")}</tbody>`).join("")}
   </table></div>
   <ul class="deliv n${m.notes.length} pm-notes">${m.notes.map(([t, d], n) => `<li data-reveal style="--i:${n}"><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ul>`;
-const applicationsBand = (a) => `<div class="section-head"><h2 class="h-lg" data-reveal>${esc(a.heading)}</h2></div>
-  <div class="grid c4">${a.items.map(([ic, t, d], i) => `<div class="card holder" data-reveal style="--i:${i}"><span class="card-icon">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("")}</div>`;
+const applicationsBand = (a) => `<div class="section-head"><h2 class="h-lg" data-reveal>${esc(a.heading)}</h2>${a.lede ? `<p class="lede" data-reveal style="--i:1">${esc(a.lede)}</p>` : ""}</div>
+  <div class="grid c${a.items.length === 3 ? 3 : 4}">${a.items.map(([ic, t, d], i) => `<div class="card holder" data-reveal style="--i:${i}"><span class="card-icon">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("")}</div>`;
 
 // A band of pictures cut from a product's own documents, with the points they
 // make and a note under them (EVO AV's `streamline`, `measure` and `fitting`).
@@ -2641,7 +2651,7 @@ const evoFigure = (f) => `
 const evidenceBand = (e, href) => `${bandHead(e)}
   <div class="evo-ev"><div data-reveal><h3>${esc(e.bench.heading)}</h3><p>${esc(e.bench.text)}</p><table class="evo-bench"><thead><tr>${e.bench.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${e.bench.rows.map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="ef3d-note">${esc(e.bench.note)}</p></div>
   <div data-reveal style="--i:1"><h3>${esc(e.field.heading)}</h3><p>${esc(e.field.text)}</p><ul class="evo-field">${e.field.points.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ul></div></div>
-  <p class="sf-note" data-reveal><b>${esc(e.note[0])}</b> ${esc(e.note[1])} <a class="link-arrow" href="${href}" rel="noopener">${esc(e.link)} ${icon("download")}</a></p>`;
+  <p class="sf-note" data-reveal><b>${esc(e.note[0])}</b> ${esc(e.note[1])}${href ? ` <a class="link-arrow" href="${href}" rel="noopener">${esc(e.link)} ${icon("download")}</a>` : ""}</p>`;
 const siteBand = (b) => `${bandHead(b)}${evoFigure(b.figure)}
   <div class="evo-lists">${b.lists.map(([ic, h, items], i) => `<div class="evo-${ic === "x" ? "no" : "yes"}" data-reveal style="--i:${i}"><h3>${esc(h)}</h3><ul>${items.map((t) => `<li>${icon(ic, false)}<span>${esc(t)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
 // An illustration across the page under its heading (`modes`).
@@ -2799,6 +2809,7 @@ for (const pg of C.productPages) {
   // light ones alternate grey and white, and the demo sits on the deep teal
   // (on a page with 3D scenes it is light, like the rest of the page)
   const extra = [
+    pg.era && ["new-era", pg.era.nav, applicationsBand(pg.era)],
     pg.scene && ["in-place", pg.scene.nav, figBand(pg.scene)],
     pg.field && ["installation", pg.field.nav, figBand(pg.field)],
     pg.problem && ["the-problem", pg.problem.nav, problemBand(pg.problem)],
@@ -2825,7 +2836,7 @@ for (const pg of C.productPages) {
     pg.tough && ["built-for-the-sewer", pg.tough.nav, toughBand(pg.tough)],
     pg.terminals && ["connections", "", terminalBand(pg.terminals)],
     pg.applications && ["applications", pg.applications.nav || "", applicationsBand(pg.applications)],
-    pg.evidence && ["tested", pg.evidence.nav, evidenceBand(pg.evidence, pg.docs.find((d) => d.label === "White paper").href)],
+    pg.evidence && ["tested", pg.evidence.nav, evidenceBand(pg.evidence, pg.docs.find((d) => d.label === "White paper")?.href)],
     pg.system && ["system", pg.system.nav, pg.three ? systemBand(pg.system).replace(" dg-screen ef-dark", " ef-lit") : systemBand(pg.system)],
     pg.site && ["site", pg.site.nav, siteBand(pg.site)],
     pg.fitting && ["installation", pg.fitting.nav, shotsBand(pg.fitting)],
@@ -3379,7 +3390,7 @@ const fcCalculator = () => {
 };
 const fcMeasure = (r) => [
   [`services/sewer-flow-monitoring.html`, svc("sewer-flow-monitoring").title, "Meters installed and looked after by our crews"],
-  ...["e-flow-3"].map((slug) => { const pg = C.productPages.find((p) => p.slug === slug); return [`products/${slug}.html`, pg.name, pg.tag]; }),
+  ...["evo-av", "e-flow-3"].map((slug) => { const pg = C.productPages.find((p) => p.slug === slug); return [`products/${slug}.html`, pg.name, pg.tag]; }),
   ...["detectronic", "hach-flow"].map((slug) => [`products/${slug}.html`, brand(slug).title, brand(slug).tag]),
 ].map(([href, t, d]) => `<li><a href="${r}${href}"><span>${esc(t)}<small>${esc(d)}</small></span>${icon("arrow-right")}</a></li>`).join("");
 
