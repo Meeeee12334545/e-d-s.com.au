@@ -16,7 +16,7 @@ const speedAt = (h) => 0.92 * Math.pow(radius(h) / (D / 4), 2 / 3);
 const STATES = {
   night: { h: 0.048, dir: 1 },
   morning: { h: 0.15, dir: 1 },
-  storm: { h: 0.327, dir: 1 },
+  storm: { h: 0.331, dir: 1 },
   reverse: { h: 0.25, dir: -0.45 },
 };
 
@@ -67,23 +67,22 @@ export default async function flood(K, fig) {
   for (const n of ["pointerup", "pointercancel"]) handle.addEventListener(n, () => { holding = null; fig.classList.remove("is-held"); });
   handle.addEventListener("keydown", (e) => { const s = { ArrowUp: 0.01, ArrowRight: 0.01, ArrowDown: -0.01, ArrowLeft: -0.01, PageUp: 0.05, PageDown: -0.05 }[e.key]; if (s) setH(goal + s); else if (e.key === "Home") setH(LO); else if (e.key === "End") setH(HI); else return; e.preventDefault(); });
 
-  /* velocity the way the sensor gives it: the instant reading, its average over
-     each window of time, and the instant peak inside that window */
+  /* velocity the way the sensor gives it: the instant reading, and its average over
+     each window of time */
   const SPAN = 2, rec = [], cv = fig.querySelector(".fl-trace"), cx = cv?.getContext("2d");
-  let gust = 0, sum = 0, n = 0, held = 0, avg = null, peak = 0, recT = 0;
+  let gust = 0, sum = 0, n = 0, held = 0, avg = null, recT = 0;
   const num = (x) => x.toFixed(3).replace("-", "−");
   const read = (dt, vel) => {
     const k = Math.min(1, dt / 0.22);
     gust = K.clamp(gust * (1 - k) + Math.sqrt(k) * 0.085 * (Math.random() * 2 - 1), -0.17, 0.17);
     const now = vel * (1 + gust); sum += now; n++; held += dt; recT += dt;
     if (recT > 0.1) { recT = 0; rec.push({ v: now, a: null, end: false }); if (rec.length > 151) rec.shift(); say("vnow", num(now)); draw(); }
-    if (avg === null) { avg = peak = now; say("vnow", num(now)); say("vel", num(avg)); say("vmax", num(peak)); }
+    if (avg === null) { avg = now; say("vnow", num(now)); say("vel", num(avg)); }
     if (held < SPAN) return;
     const own = rec.filter((r) => r.a === null); avg = sum / n; sum = n = held = 0;
     if (!own.length) return;
-    const top = own.reduce((a, b) => (b.v * Math.sign(avg) > a.v * Math.sign(avg) ? b : a));
-    own.forEach((r) => { r.a = avg; }); own[own.length - 1].end = true; peak = Math.abs(top.v) > Math.abs(avg) ? top.v : avg;
-    say("vel", num(avg)); say("vmax", num(peak));
+    own.forEach((r) => { r.a = avg; }); own[own.length - 1].end = true;
+    say("vel", num(avg));
   };
   const VMAX = speedAt(HI) * 1.2;
   const draw = () => {

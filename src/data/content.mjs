@@ -2427,7 +2427,7 @@ export const productPages = [
       flood: {
         handle: ["Drag the water", "Depth of flow"],
         control: "Choose a flow",
-        reads: [["depth", "Depth of flow", "mm"], ["vnow", "Instant velocity", "m/s"], ["vmax", "Peak velocity", "m/s"], ["vel", "Average velocity", "m/s"], ["flow", "Flow", "L/s"]],
+        reads: [["depth", "Depth of flow", "mm"], ["vnow", "Instant velocity", "m/s"], ["vel", "Average velocity", "m/s"], ["flow", "Flow", "L/s"]],
         states: [["night", "Overnight"], ["morning", "Morning peak"], ["storm", "Storm"], ["reverse", "Reverse flow"]],
       },
     },
