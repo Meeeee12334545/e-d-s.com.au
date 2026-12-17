@@ -2820,11 +2820,11 @@ for (const pg of C.productPages) {
     pg.sensors && ["sensors", pg.sensors.nav, sensorsBand(pg.sensors)],
     pg.measurements && ["measurements", pg.measurements.nav, measureBand(pg.measurements)],
     pg.modes && ["how-it-measures", pg.modes.nav, diagramBand(pg.modes)],
+    pg.measure && ["how-it-measures", pg.measure.nav, shotsBand(pg.measure)],
+    pg.flowRate && ["flow", pg.flowRate.nav || "", shotsBand(pg.flowRate)],
+    pg.vented && ["depth", pg.vented.nav, shotsBand(pg.vented)],
     pg.streamline && ["stays-clear", pg.streamline.nav, shotsBand(pg.streamline)],
     pg.lowProfile && ["low-profile", pg.lowProfile.nav, shotsBand(pg.lowProfile)],
-    pg.measure && ["how-it-measures", pg.measure.nav, shotsBand(pg.measure)],
-    pg.flowRate && ["flow", "", shotsBand(pg.flowRate)],
-    pg.vented && ["depth", pg.vented.nav, shotsBand(pg.vented)],
     pg.inside && ["inside", pg.inside.nav, shotsBand(pg.inside)],
     pg.demo && ["changeover", pg.demo.nav, `<div class="section-head"><h2 class="h-lg" data-reveal>${esc(pg.demo.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(pg.demo.lede)}</p></div>${eflowDemo(pg.three)}`, pg.three ? "" : "dark"],   // with the 3D sewer the demo sits on a light band, like the rest of the page
     // with the 3D scenes the page is light throughout: the chart and the system

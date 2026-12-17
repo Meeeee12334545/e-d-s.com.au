@@ -2417,8 +2417,8 @@ export const productPages = [
     icon: "waves",
     tag: "Area velocity sewer flow sensor",
     title: "EVO AV Area Velocity Sewer Flow Sensor | EDS",
-    lede: "The new era of sewer flow monitoring. A complete flow meter in one streamlined sensor that stays clear of debris, at a cost that lets you measure right across the network.",
-    description: "EDS EVO AV: a streamlined, non-fouling area velocity sensor that measures true average velocity, with the whole flow meter on board. Built in Australia.",
+    lede: "The new era of sewer flow monitoring. One smart, streamlined sensor measures the full velocity profile and works out flow on board, at a cost that lets you measure right across the network.",
+    description: "EDS EVO AV: a smart, non-fouling sewer sensor that measures the full velocity profile and works out flow on board. Built in Australia.",
     image: img("evo-av.png"),
     hero: {
       scene: "evo-hero", poster: img("evo/hero.webp"), size: [1200, 1200],
@@ -2432,17 +2432,17 @@ export const productPages = [
       // back here and the link returns to the "Tested" band as well.
     ],
     highlights: [
-      ["waves", "True average velocity", "Averaged from up to 32 windows through the depth of flow"],
+      ["waves", "Full velocity profile", "Measured in up to 32 windows, from the sensor to the surface"],
+      ["cpu", "Smarts in the sensor", "Models the whole flow area and works out flow on board"],
       ["arrow-left-right", "Both directions", "Up to 10 m/s forward and reverse, ±1 % of reading"],
       ["ruler", "Independent depth", "Vented pressure, 0 to 10 m at ±0.2 % of full scale"],
       ["shield-check", "Stays clear", "A smooth body 37 mm high, with nothing for rag to catch on"],
-      ["cpu", "All in the sensor", "Works out flow and totals on board, with no transmitter"],
       ["cable", "Open RS485 Modbus", "Any logger or controller, with no licence fees"],
     ],
     intro: [
       "EVO AV is a complete area velocity flow meter in one sensor, built solely for sewers. It's the first of its type designed and built in Australia.",
       "Its low profile comes from thousands of hours of modelling. It's designed to disturb fast flow as little as possible, for better depth and velocity data.",
-      "It sits on the bottom of the pipe (the invert), facing upstream. Two 1 MHz ultrasonic beams measure velocity through the full depth of flow, and a vented pressure sensor measures depth. The sensor then works out flow and volume.",
+      "It sits on the bottom of the pipe (the invert), facing upstream. Two 1 MHz ultrasonic beams measure the full velocity profile, and a vented pressure sensor measures depth. The processor inside models velocity across the whole flow area, then works out flow and volume.",
       "There's no transmitter to buy, power or house, and the open RS485 Modbus output connects to any logger, RTU or PLC. That means it costs far less to buy and run.",
       "EVO AV is CE and CSA certified and comes with a two-year warranty.",
     ],
@@ -2450,6 +2450,7 @@ export const productPages = [
       heading: "At a Glance",
       rows: [
         ["Velocity", "±10 m/s, 1 % of reading"],
+        ["Profile", "Up to 32 windows through the full depth"],
         ["Depth", "0 to 10 m, vented pressure"],
         ["Shallow flow", "Depth from 7 mm, velocity from 18 mm"],
         ["Output", "RS485 Modbus RTU, up to 200 m"],
@@ -2463,6 +2464,7 @@ export const productPages = [
       heading: "The new era of sewer flow monitoring.",
       lede: "Cost and upkeep have kept sewer flow meters to a few key sites. EVO AV changes that.",
       items: [
+        ["cpu", "Smarts in the Sensor", "It measures the full velocity profile, models the whole flow area and works out flow, all on board."],
         ["network", "Measure Across the Network", "With no transmitter to buy, power or house, each site costs far less. You can measure catchment by catchment and see where the flow comes from."],
         ["shield-check", "Less Time in the Sewer", "One smooth body gives rag and fat nothing to hold, so there's less cleaning to send a crew for."],
         ["droplets", "Field-Tested", "Trialled on the network of Australia's largest water authority, where it has recorded dry days and wet weather alike."],
@@ -2531,8 +2533,8 @@ export const productPages = [
     },
     measure: {
       nav: "Measuring",
-      heading: "True average velocity, through the whole depth.",
-      lede: "Sewer flow is slower near the bottom of the pipe and faster above, and that profile changes with depth and flow. EVO AV measures velocity in up to 32 windows from the sensor to the surface, so its average comes from the whole profile.",
+      heading: "It measures the full velocity profile.",
+      lede: "Sewer flow is slower near the bottom of the pipe and faster above, and that profile changes with depth and flow. EVO AV doesn't assume the shape. It measures velocity in up to 32 windows, from the sensor to the surface, so you get a true average.",
       figure: {
         scene: "measure", still: img("evo/measure.webp"), size: [1600, 800],
         alt: "EVO AV under water with two ultrasonic beams leaving its front, beside a bar for the velocity in each of 32 windows and a line at their mean",
@@ -2554,8 +2556,9 @@ export const productPages = [
       ],
     },
     flowRate: {
-      heading: "Flow, worked out in the sensor.",
-      lede: "Depth and channel shape give the wetted area. A hydraulic model extends the measured profile to the walls to give the mean velocity. Multiply the two and you have flow. Forward and reverse volumes are totalled separately.",
+      nav: "Smarts",
+      heading: "The smarts are in the sensor.",
+      lede: "A hydraulic model on board takes the measured profile and extends it to the walls, so velocity is worked out across the whole flow area. Multiply its mean by the wetted area and you have flow.",
       figure: {
         scene: "flow", still: img("evo/flow.webp"), size: [1200, 1000],
         alt: "A channel cut across, part full of water, with the velocity across the flow standing out from the cut face as a rounded solid",
@@ -2564,6 +2567,11 @@ export const productPages = [
         sum: [["v̄", "Mean velocity", "vel", "Area weighted, from the measured profile"], ["A", "Wetted area", "area", "From depth and the channel shape"], ["Q", "Flow", "q", "Worked out in the sensor, at every reading"]],
         caption: "The solid shape is the water passing in a moment, fastest near the middle and slowest at the walls.",
       },
+      items: [
+        ["Follows the flow", "When the profile changes shape, the measured average changes with it."],
+        ["Corrects as it goes", "It measures water temperature and corrects both the speed of sound and the depth reading."],
+        ["Sends finished answers", "Velocity, depth, flow and forward, reverse and net volumes go straight to your logger."],
+      ],
     },
     vented: {
       nav: "Depth",
@@ -2679,6 +2687,7 @@ export const productPages = [
     specs: [
       ["Velocity", [
         ["Method", "Dual 1 MHz Doppler ultrasonic; pulsed cross correlation in up to 32 windows through the full depth of flow"],
+        ["Profile", "Measured from the sensor to the surface, then extended across the wetted area by a hydraulic model on board"],
         ["Range", "Bidirectional, up to 10 m/s forward and reverse"],
         ["Minimum depth", "18 mm"],
         ["Accuracy", "±1 % of reading ±0.005 m/s"],
@@ -2693,7 +2702,8 @@ export const productPages = [
         ["Conductivity", "Optional, fitted at the factory: 0 to 10 mS/cm, ±2 % of reading, when the flow covers the sensor"],
       ]],
       ["Flow", [
-        ["Flow rate", "Calculated in the sensor from average velocity and wetted area, Q = V × A"],
+        ["Processing", "On board: signal processing, hydraulic model, flow and totals"],
+        ["Flow rate", "Area weighted mean velocity × wetted area, Q = V × A"],
         ["Volume", "Forward, reverse and net totals"],
         ["Channels", "Circular, rectangular, trapezoidal, U-shaped and egg-shaped"],
         ["Datum", "Installation height set in software; silt offset applied in EMS-Flow"],
