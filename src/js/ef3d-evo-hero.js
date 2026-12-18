@@ -19,5 +19,6 @@ export default async function hero(K, fig) {
       rags.forEach((r, i) => { s[i] = (s[i] + dt * 0.16 * (i ? 1 : 0.85) / 0.72) % 1; r.set(s[i], t); });
     },
   });
+  S.optics(v);
   await K.reveal(fig, [v]);
 }

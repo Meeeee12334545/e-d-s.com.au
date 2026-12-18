@@ -170,10 +170,14 @@ export function evoMaterial(THREE, o = {}) {
           diffuseColor.rgb = mix(diffuseColor.rgb, yel, evWin);
           diffuseColor.rgb *= 1.0 - 0.45 * seam * (1.0 - smoothstep(0.02, 0.12, w));
         }
-        // a faint unevenness, as any moulded black has
-        diffuseColor.rgb *= 0.96 + 0.08 * evN(vMm * 0.11);`)
+        // cast resin has a little depth to it: a shade deeper towards its edge, and never quite one colour
+        diffuseColor.rgb *= mix(1.0, 0.9 + 0.1 * (1.0 - smoothstep(0.55, 1.0, evR)) + 0.035 * (evN(vMm * 1.7) - 0.5), evWin);
+        // a faint unevenness, as any moulded black has, and the odd paler fleck in the mix
+        diffuseColor.rgb *= 0.95 + 0.1 * evN(vMm * 0.11);
+        diffuseColor.rgb += (1.0 - evWin) * 0.012 * smoothstep(0.78, 0.9, evN(vMm * 6.0)) * (1.0 - smoothstep(0.1, 0.35, length(fwidth(vMm))));`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, 0.36, evWin) * (0.97 + 0.06 * evN(vMm * 0.35));`)
+        // smoother where the tool was polished, a touch drier in patches, as a handled part is
+        roughnessFactor = mix(roughnessFactor, 0.3, evWin) * (0.9 + 0.2 * evN(vMm * 0.35)) * (0.96 + 0.08 * evN(vMm * 0.045 + 7.0));`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         {
           float px = length(fwidth(vMm));
@@ -183,9 +187,29 @@ export function evoMaterial(THREE, o = {}) {
             float g0 = evN(gp);
             vec3 gr = vec3(evN(gp + vec3(e, 0, 0)) - g0, evN(gp + vec3(0, e, 0)) - g0, evN(gp + vec3(0, 0, e)) - g0) / e;
             vec3 gv = (viewMatrix * vec4(gr, 0.0)).xyz;
-            normal = normalize(normal - gk * 0.055 * (gv - normal * dot(gv, normal)));
+            normal = normalize(normal - gk * 0.07 * (gv - normal * dot(gv, normal)));
+          }
+          // no moulded face is quite flat: a slow waviness that bends the long highlights
+          float wk = uGrain * (1.0 - smoothstep(0.6, 2.0, px)) * (1.0 - evWin);
+          if (wk > 0.001) {
+            vec3 wp = vMm * 0.19; float e2 = 0.5, w0 = evN(wp);
+            vec3 wr = vec3(evN(wp + vec3(e2, 0, 0)) - w0, evN(wp + vec3(0, e2, 0)) - w0, evN(wp + vec3(0, 0, e2)) - w0) / e2;
+            vec3 wv = (viewMatrix * vec4(wr, 0.0)).xyz;
+            normal = normalize(normal - wk * 0.05 * (wv - normal * dot(wv, normal)));
+          }
+          // where resin meets housing: the least step, enough to catch a line of light
+          if (uWin > 0.5 && vMm.x < 46.0) {
+            vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+            vec3 gv2 = (dFdx(evR) * r1 + dFdy(evR) * r2) * sign(dot(dpx, r1));
+            float band = exp(-pow((evR - 1.0) / 0.035, 2.0)) * (1.0 - smoothstep(0.03, 0.2, fwidth(evR)));
+            if (dot(gv2, gv2) > 1e-10) normal = normalize(normal + 0.3 * band * normalize(gv2));
           }
         }`)
+      .replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
+        #ifdef USE_CLEARCOAT
+          material.clearcoat = mix(material.clearcoat, 0.9, evWin);
+          material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.085, evWin);
+        #endif`)
       .replace("#include <aomap_fragment>", `#include <aomap_fragment>
         {
           float side = 1.0 - smoothstep(0.35, 0.9, abs(vWn.y));
@@ -217,7 +241,7 @@ export function evoMaterial(THREE, o = {}) {
         }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => "evo-body";
+  m.customProgramCacheKey = () => "evo-body2";
   return m;
 }
 

@@ -108,5 +108,6 @@ export default async function depth(K, fig) {
     const c = (18 + 9 * Math.sin(t * 0.55)).toFixed(0), b = `Water ${c} °C, depth 170 mm`; if (tmp.textContent !== b) tmp.textContent = b;
   };
   go(0, false);
+  S.optics(v);
   await K.reveal(fig, [v]);
 }

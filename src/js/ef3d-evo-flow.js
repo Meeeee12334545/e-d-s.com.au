@@ -126,5 +126,6 @@ export default async function flow(K, fig) {
   const sideMean = () => { let q = 0; while (q < 0.99 && shapeV(q, 0.62) * norm > 1) q += 0.01; return V(vel * KV + 0.002, h * 0.62, q * SHAPES[name].w(h * 0.62)); };
   const tag = tagger(v);
   tag("<i style='background:#ffb300'></i>Moves at the mean", sideMean, "", { offset: [14, 0], when: () => vel > 0.12 && h > 0.05 });
+  water.optics(v, [top]);
   await K.reveal(fig, [v]);
 }
