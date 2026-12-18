@@ -1769,7 +1769,7 @@ const fleetFigures = () => {
       <ul data-fleet='${JSON.stringify({ perMin, tz: site.openingHours.timeZone })}'>
         <li><b>${n(f.sites)}</b><span>sites installed &amp; commissioned, and counting</span></li>
         <li><b>${n(perMin)}</b><span>data points recorded every minute</span></li>
-        <li class="cta-fleet-today"><b data-fleet-today>${n(perMin * 60 * 12)}</b><span>data points so far today</span></li>
+        <li class="cta-fleet-today"><b id="fleet-today" data-fleet-today>${n(perMin * 60 * 12)}</b><span>data points so far today</span><button class="cta-fleet-pause" type="button" data-fleet-pause aria-controls="fleet-today">Pause daily count</button></li>
       </ul>
     </div>`;
 };

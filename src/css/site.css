@@ -2093,6 +2093,8 @@ input[type="range"]:active::-moz-range-thumb { cursor: grabbing; box-shadow: 0 0
 .cta-fleet li + li { border-left: 1px solid rgba(255, 255, 255, .24); }
 .cta-fleet b { font-family: var(--font-display); font-size: clamp(1.9rem, 3vw, 2.5rem); font-weight: 620; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
 .cta-fleet span { font-size: var(--text-3); line-height: var(--lh-snug); color: var(--on-dark-soft); text-wrap: balance; }
+.cta-fleet-pause { justify-self: center; min-height: 44px; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, .5); border-radius: var(--radius); color: #fff; font-size: var(--text-3); }
+.cta-fleet-pause:hover { background: rgba(255, 255, 255, .12); }
 /* the running count needs the script; without it the cell isn't shown */
 :root:not(.js) .cta-fleet-today { display: none; }
 :root:not(.js) .cta-fleet ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2102,6 +2104,7 @@ input[type="range"]:active::-moz-range-thumb { cursor: grabbing; box-shadow: 0 0
   .cta-fleet li { gap: 4px; padding: 14px 0; text-align: start; }
   .cta-fleet li + li { border-left: 0; border-top: 1px solid rgba(255, 255, 255, .16); }
   .cta-fleet b { font-size: 1.7rem; }
+  .cta-fleet-pause { justify-self: start; }
 }
 /* the footage opens from a panel behind the words to the whole band as the
    band comes into view, once (a mask transition) */

@@ -174,6 +174,7 @@
   if (fleet) {
     const { perMin, tz } = JSON.parse(fleet.dataset.fleet);
     const out = $("[data-fleet-today]", fleet);
+    const pause = $("[data-fleet-pause]", fleet);
     const clock = new Intl.DateTimeFormat("en-AU", { timeZone: tz, hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" });
     const num = new Intl.NumberFormat("en-AU");
     const today = () => {
@@ -182,12 +183,22 @@
       return Math.floor(((h * 3600 + m * 60 + s + now.getMilliseconds() / 1000) * perMin) / 60);
     };
     const slow = matchMedia("(prefers-reduced-motion: reduce)");
-    let timer = 0, onScreen = false;
+    let timer = 0, onScreen = false, paused = false;
     const tick = () => {
       out.textContent = num.format(today());
-      timer = onScreen ? setTimeout(tick, slow.matches ? 1000 : 100) : 0;
+      timer = setTimeout(tick, slow.matches ? 1000 : 100);
     };
-    const fleetIo = new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; if (onScreen && !timer) tick(); });
+    const update = () => {
+      clearTimeout(timer);
+      timer = 0;
+      if (onScreen && !paused) tick();
+    };
+    pause.addEventListener("click", () => {
+      paused = !paused;
+      pause.textContent = paused ? "Resume daily count" : "Pause daily count";
+      update();
+    });
+    const fleetIo = new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; update(); });
     fleetIo.observe(fleet);
     out.textContent = num.format(today());
   }
