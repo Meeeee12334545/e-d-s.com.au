@@ -281,46 +281,119 @@ export function stainless(K, o = {}) {
 
 // Spun concrete that has carried sewage for years: pale and dry above, a slime
 // line at the usual level, darker and slick below, with the light falling away
-// under the crown
+// under the crown. Both faces are drawn here at about a fifth of a millimetre
+// to the dot: the cast one with its sand, blowholes, hairline crazing and the
+// cloudy unevenness of cement that cured at its own pace; the sawn one with
+// crushed and rounded stone of many kinds cut clean through, sand between,
+// air voids and the blade's faint marks.
 let texes = null;
+function cloudCanvas(seed) {
+  // cloudy noise that repeats without a seam
+  const n = 256, c = document.createElement("canvas"); c.width = c.height = n;
+  const x = c.getContext("2d"), im = x.createImageData(n, n), d = im.data;
+  let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const oct = [4, 8, 16, 32, 64, 128].map((p) => ({ p, g: Float32Array.from({ length: p * p }, rnd) }));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    let v = 0, w = 0, a = 1;
+    for (const { p, g } of oct) {
+      const fx = i / n * p, fy = j / n * p, x0 = Math.floor(fx), y0 = Math.floor(fy); let tx = fx - x0, ty = fy - y0; tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+      const at = (q, r) => g[(r % p) * p + (q % p)];
+      v += a * ((at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty); w += a; a *= 0.55;
+    }
+    const o = (j * n + i) * 4, k = Math.min(255, Math.max(0, ((v / w - 0.5) * 1.9 + 0.5) * 255)); d[o] = d[o + 1] = d[o + 2] = k; d[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0); return c;
+}
 function concreteTex(THREE) {
   if (texes) return texes;
-  const N = 1024, make = (draw) => {
+  const N = matchMedia("(pointer: coarse)").matches ? 1024 : 2048, k = N / 1024, clouds = [cloudCanvas(7), cloudCanvas(91)];
+  const make = (draw) => {
     const c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d");
     let s = 31; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     // drawn over the edges too, so the sheet repeats without a seam
     const wrap = (cx, cy, r, f) => { for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) if (cx + ox > -r && cx + ox < N + r && cy + oy > -r && cy + oy < N + r) { x.save(); x.translate(cx + ox, cy + oy); f(); x.restore(); } };
-    draw(x, rnd, wrap);
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+    // the cloud laid over the sheet `rep` times each way, lightening and darkening it
+    const mottle = (which, rep, alpha, mode = "soft-light") => { x.save(); x.globalCompositeOperation = mode; x.globalAlpha = alpha; const sc = N / 256 / rep; x.scale(sc, sc); x.fillStyle = x.createPattern(clouds[which], "repeat"); x.fillRect(0, 0, 256 * rep, 256 * rep); x.restore(); };
+    // grain finer than anything drawn: every dot a little lighter or darker than the next
+    const grain = (amt) => { const im = x.getImageData(0, 0, N, N), d = im.data; for (let i = 0; i < d.length; i += 4) { const g = (rnd() + rnd() - 1) * amt; d[i] += g; d[i + 1] += g; d[i + 2] += g * 0.92; } x.putImageData(im, 0, 0); };
+    draw(x, rnd, wrap, mottle, grain);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
   };
-  const clouds = (x, rnd, wrap, n, a) => { for (let i = 0; i < n; i++) { const r = 60 + rnd() * 190, k = 0.5 + rnd(), d = rnd() < 0.5 ? "128,122,108" : "214,211,203", al = a * (0.4 + rnd()), ro = rnd() * 3; wrap(rnd() * N, rnd() * N, r * 1.5, () => { x.rotate(ro); x.scale(r, r * k); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${d},${al})`); g.addColorStop(1, `rgba(${d},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); }); } };
-  const sand = (x, rnd, n) => { for (let i = 0; i < n; i++) { const g = 120 + rnd() * 110 | 0; x.fillStyle = `rgba(${g},${g - 4},${g - 12},${0.1 + rnd() * 0.2})`; const r = 0.7 + rnd() * 1.6; x.fillRect(rnd() * N, rnd() * N, r, r); } };
+  // grains of sand, each its own stone
+  const SAND = [[206, 202, 192], [176, 170, 158], [148, 142, 130], [118, 114, 108], [190, 176, 150], [160, 138, 112], [96, 96, 100], [224, 221, 214]];
+  const sand = (x, rnd, n, r0, r1, a0, a1) => { for (let i = 0; i < n; i++) { const c = SAND[(rnd() * SAND.length) | 0], r = (r0 + rnd() * rnd() * (r1 - r0)) * k; x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a0 + rnd() * (a1 - a0)})`; x.beginPath(); x.ellipse(rnd() * N, rnd() * N, r, r * (0.55 + rnd() * 0.45), rnd() * 3.14, 0, 7); x.fill(); } };
+  const hole = (x, rnd, r, a) => {   // a blowhole: dark inside, shaded on the side away from the light, a pale lip below
+    const e = 0.7 + rnd() * 0.3, ro = rnd() * 3.14;
+    x.rotate(ro); x.scale(1, e);
+    const g = x.createRadialGradient(0, -r * 0.18, 0, 0, 0, r); g.addColorStop(0, `rgba(44,41,36,${a})`); g.addColorStop(0.62, `rgba(70,65,57,${a * 0.9})`); g.addColorStop(1, "rgba(96,90,80,0)");
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill();
+    x.scale(1, 1 / e); x.rotate(-ro);
+    x.strokeStyle = `rgba(238,236,229,${a * 0.5})`; x.lineWidth = Math.max(0.5, r * 0.22); x.beginPath(); x.arc(0, 0, r * 0.92, 0.35, 2.8); x.stroke();
+  };
+
   // the face that was cast
-  const cast = make((x, rnd, wrap) => {
-    x.fillStyle = "#b6b3ab"; x.fillRect(0, 0, N, N); clouds(x, rnd, wrap, 60, 0.16); sand(x, rnd, 42000);
-    for (let i = 0; i < 330; i++) { const r = 0.6 + rnd() * rnd() * 3.4, a = 0.3 + rnd() * 0.4; wrap(rnd() * N, rnd() * N, 6, () => { x.fillStyle = `rgba(62,58,51,${a})`; x.beginPath(); x.ellipse(0, 0, r, r * 0.8, rnd(), 0, 7); x.fill(); x.fillStyle = "rgba(232,230,224,.35)"; x.beginPath(); x.ellipse(0.5, r * 0.75, r * 0.8, r * 0.28, 0, 0, 7); x.fill(); }); }
+  const cast = make((x, rnd, wrap, mottle, grain) => {
+    x.fillStyle = "#c6c3bb"; x.fillRect(0, 0, N, N);
+    mottle(0, 1, 0.22); mottle(1, 2, 0.12); mottle(0, 48, 0.16);
+    // the cement's own warm and cool patches
+    for (let i = 0; i < 26; i++) { const r = (70 + rnd() * 200) * k, c = rnd() < 0.5 ? "176,160,132" : "150,156,160", a = 0.015 + rnd() * 0.025, ro = rnd() * 3, e = 0.5 + rnd(); wrap(rnd() * N, rnd() * N, r * 1.6, () => { x.rotate(ro); x.scale(r, r * e); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); }); }
+    sand(x, rnd, 60000, 0.35, 1.5, 0.08, 0.3);
+    sand(x, rnd, 2600, 0.9, 2.6, 0.25, 0.55);   // the odd grain showing through the skin
+    // hairline crazing
+    for (let i = 0; i < 9; i++) {
+      let px = rnd() * N, py = rnd() * N, a = rnd() * 6.28; const P = [[px, py]];
+      for (let j = 0, n = 30 + (rnd() * 60 | 0); j < n; j++) { a += (rnd() - 0.5) * 0.9; px += Math.cos(a) * 9 * k; py += Math.sin(a) * 9 * k; P.push([px, py]); }
+      for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { x.strokeStyle = `rgba(74,70,62,${0.1 + rnd() * 0.12})`; x.lineWidth = (0.5 + rnd() * 0.5) * k; x.beginPath(); P.forEach(([u, v], j) => (j ? x.lineTo(u + ox, v + oy) : x.moveTo(u + ox, v + oy))); x.stroke(); }
+    }
+    // blowholes: a great many pinpricks, few of any size
+    for (let i = 0; i < 900; i++) { const r = (0.45 + Math.pow(rnd(), 7) * 4.2) * k, a = 0.3 + rnd() * 0.45; wrap(rnd() * N, rnd() * N, r * 2, () => hole(x, rnd, r, a)); }
+    grain(11);
   });
-  // the face that was sawn: stones of every size cut through, in grey mortar
-  const sawn = make((x, rnd, wrap) => {
-    x.fillStyle = "#aeaba3"; x.fillRect(0, 0, N, N); clouds(x, rnd, wrap, 30, 0.12); sand(x, rnd, 52000);
-    const pal = [[132, 130, 127], [158, 152, 142], [104, 104, 106], [176, 168, 152], [146, 128, 108], [190, 187, 180], [120, 112, 100]], put = [];
-    for (let i = 0; i < 9000 && put.length < 620; i++) {
-      const r = 6 + Math.pow(rnd(), 2.2) * 40, cx = rnd() * N, cy = rnd() * N;
-      if (put.some((p) => { const dx = Math.abs(p[0] - cx), dy = Math.abs(p[1] - cy); return Math.hypot(Math.min(dx, N - dx), Math.min(dy, N - dy)) < (p[2] + r) * 0.98; })) continue;
+  // the face that was sawn: stone of every size cut through, in pale mortar
+  const STONE = [[146, 146, 144], [176, 172, 164], [112, 114, 118], [198, 194, 184], [186, 170, 144], [150, 130, 108], [208, 206, 200], [128, 132, 122], [92, 93, 98], [168, 150, 136], [214, 208, 192]];
+  const sawn = make((x, rnd, wrap, mottle, grain) => {
+    x.fillStyle = "#bcb9b0"; x.fillRect(0, 0, N, N);
+    mottle(1, 2, 0.2); mottle(0, 48, 0.14);
+    sand(x, rnd, 46000, 0.5, 2.4, 0.35, 0.9);
+    const put = [];
+    for (let i = 0; i < 16000 && put.length < 900; i++) {
+      const r = (3.5 + Math.pow(rnd(), 2.6) * 44) * k, cx = rnd() * N, cy = rnd() * N;
+      if (put.some((p) => { const dx = Math.abs(p[0] - cx), dy = Math.abs(p[1] - cy); return Math.hypot(Math.min(dx, N - dx), Math.min(dy, N - dy)) < (p[2] + r) * 0.96 + 1.5 * k; })) continue;
       put.push([cx, cy, r]);
-      const n = 7 + (rnd() * 4 | 0), P = Array.from({ length: n }, (_, k) => { const a = k / n * 6.283 + rnd() * 0.35, q = r * (0.72 + rnd() * 0.3); return [q * Math.cos(a), q * Math.sin(a) * 0.86]; }), c = pal[rnd() * pal.length | 0], l = (rnd() - 0.5) * 18, vein = rnd();
-      wrap(cx, cy, r * 1.2, () => {
-        x.beginPath(); for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; k ? x.quadraticCurveTo(a[0], a[1], m[0], m[1]) : x.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2), k || x.quadraticCurveTo(a[0], a[1], m[0], m[1]); } x.closePath();
-        x.fillStyle = `rgb(${c[0] + l | 0},${c[1] + l | 0},${c[2] + l | 0})`; x.fill(); x.strokeStyle = "rgba(84,80,72,.28)"; x.lineWidth = 1.2; x.stroke();
-        if (vein > 0.7) { x.clip(); x.strokeStyle = "rgba(235,232,224,.35)"; x.lineWidth = 1.4; x.beginPath(); x.moveTo(-r, -r * (vein - 0.5)); x.lineTo(r, r * (vein - 0.4)); x.stroke(); }
+      const crushed = rnd() < 0.6, n = crushed ? 5 + (rnd() * 3 | 0) : 8 + (rnd() * 4 | 0), el = 0.6 + rnd() * 0.4, ro = rnd() * 3.14;
+      const P = Array.from({ length: n }, (_, j) => { const a = j / n * 6.283 + (rnd() - 0.5) * (crushed ? 0.7 : 0.3), q = r * (crushed ? 0.62 + rnd() * 0.42 : 0.82 + rnd() * 0.2); return [q * Math.cos(a), q * Math.sin(a) * el]; });
+      const c = STONE[(rnd() * STONE.length) | 0], l = (rnd() - 0.5) * 22, col = (d, a = 1) => `rgba(${c[0] + l + d | 0},${c[1] + l + d | 0},${c[2] + l + d * 0.9 | 0},${a})`;
+      const kind = rnd(), specks = Array.from({ length: Math.min(160, 6 + r * r / (k * k) / 5 | 0) }, () => [(rnd() * 2 - 1) * r, (rnd() * 2 - 1) * r, (0.4 + rnd() * 1.5) * k, rnd() < 0.5 ? 26 : -30, 0.18 + rnd() * 0.4]);
+      const bands = kind > 0.72 ? Array.from({ length: 2 + (rnd() * 4 | 0) }, () => [(rnd() * 2 - 1) * r, (0.6 + rnd() * 2.4) * k, rnd() < 0.6 ? 34 : -24, 0.2 + rnd() * 0.3]) : [], ba = rnd() * 3.14, sh = rnd() * 6.28;
+      wrap(cx, cy, r * 1.3, () => {
+        x.rotate(ro); x.beginPath();
+        if (crushed) { const cr = 0.14; for (let j = 0; j < n; j++) { const a = P[j], b = P[(j + 1) % n]; const p1 = [a[0] + (b[0] - a[0]) * cr, a[1] + (b[1] - a[1]) * cr], p2 = [b[0] + (a[0] - b[0]) * cr, b[1] + (a[1] - b[1]) * cr]; j ? x.quadraticCurveTo(a[0], a[1], p1[0], p1[1]) : x.moveTo(p1[0], p1[1]); x.lineTo(p2[0], p2[1]); } x.quadraticCurveTo(P[0][0], P[0][1], P[0][0] + (P[1][0] - P[0][0]) * cr, P[0][1] + (P[1][1] - P[0][1]) * cr); }
+        else { x.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2); for (let j = 0; j < n; j++) { const a = P[j], b = P[(j + 1) % n]; x.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } }
+        x.closePath();
+        // never one flat colour: a shade across it, its own crystals and bands
+        const g = x.createLinearGradient(Math.cos(sh) * r, Math.sin(sh) * r, -Math.cos(sh) * r, -Math.sin(sh) * r); g.addColorStop(0, col(9)); g.addColorStop(1, col(-9));
+        x.fillStyle = g; x.fill(); x.save(); x.clip();
+        for (const [u, v, q, d, a] of specks) { x.fillStyle = col(d, a); x.beginPath(); x.ellipse(u, v, q, q * 0.7, u, 0, 7); x.fill(); }
+        x.rotate(ba); for (const [o, w, d, a] of bands) { x.fillStyle = col(d, a); x.fillRect(-r * 1.5, o, r * 3, w); }
+        x.restore();
+        // the paste clings a shade paler round each stone
+        x.strokeStyle = "rgba(226,223,214,.16)"; x.lineWidth = 1.1 * k; x.stroke();
       });
     }
+    for (let i = 0; i < 260; i++) { const r = (0.7 + Math.pow(rnd(), 3) * 3.6) * k, a = 0.5 + rnd() * 0.4; wrap(rnd() * N, rnd() * N, r * 2, () => hole(x, rnd, r, a)); }
+    // the blade's passes, barely there
+    for (let u = 0; u < N;) { u += (2 + rnd() * 9) * k; const lt = rnd() < 0.5; x.fillStyle = `rgba(${lt ? "240,238,230" : "70,66,60"},${0.02 + rnd() * 0.045})`; x.fillRect(u, 0, (0.6 + rnd() * 1.6) * k, N); }
+    grain(9);
   });
-  return (texes = { cast, sawn });
+  const cloud = new THREE.CanvasTexture(clouds[0]); cloud.wrapS = cloud.wrapT = THREE.RepeatWrapping; cloud.colorSpace = THREE.NoColorSpace;
+  return (texes = { cast, sawn, cloud });
 }
 // A material laid by position along the three axes, so every face takes the
-// concrete at one true scale. `extra` is GLSL that may stain or wet it.
-function triplanar(mat, scale, extra = "", extraUniforms = {}) {
+// concrete at one true scale, with the relief its light and dark imply (a
+// blowhole is a hole, a grain stands proud). `extra` is GLSL that may stain or
+// wet it; `bump` is how deep that relief is, in metres.
+function triplanar(mat, scale, extra = "", extraUniforms = {}, bump = 0.00035) {
+  const kind = (v) => (typeof v === "number" ? "float" : v?.isTexture ? "sampler2D" : "vec3");
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.tpScale = { value: scale };
     Object.assign(sh.uniforms, extraUniforms);
@@ -328,16 +401,29 @@ function triplanar(mat, scale, extra = "", extraUniforms = {}) {
       .replace("#include <common>", "#include <common>\nvarying vec3 vP; varying vec3 vN;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = (modelMatrix * vec4(transformed, 1.0)).xyz; vN = normalize(mat3(modelMatrix) * objectNormal);");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform float tpScale; varying vec3 vP; varying vec3 vN;\n${Object.keys(extraUniforms).map((k) => `uniform ${typeof extraUniforms[k].value === "number" ? "float" : "vec3"} ${k};`).join("\n")}`)
+      .replace("#include <common>", `#include <common>\nuniform float tpScale; varying vec3 vP; varying vec3 vN; float tpH = 0.5;\n${Object.keys(extraUniforms).map((n) => `uniform ${kind(extraUniforms[n].value)} ${n};`).join("\n")}`)
       .replace("#include <map_fragment>", `
         vec3 bw = pow(abs(vN), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
         vec4 tx = texture2D(map, vP.zy * tpScale), ty = texture2D(map, vP.xz * tpScale), tz = texture2D(map, vP.xy * tpScale);
-        diffuseColor *= tx * bw.x + ty * bw.y + tz * bw.z;
+        vec4 tp = tx * bw.x + ty * bw.y + tz * bw.z;
+        tpH = dot(tp.rgb, vec3(0.3333));
+        diffuseColor *= tp;
         float wetK = 0.0;
         ${extra}`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - 0.55 * wetK;");
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor *= (0.9 + 0.2 * tpH) * (1.0 - 0.55 * wetK);")
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        {
+          // relief from the face's own light and dark, gone before it could shimmer
+          float tpPx = length(fwidth(vP)), tpK = ${bump.toFixed(6)} * (1.0 - smoothstep(0.0005, 0.0022, tpPx));
+          if (tpK > 0.0) {
+            vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+            float det = dot(dpx, r1);
+            vec3 gr = sign(det) * (dFdx(tpH) * r1 + dFdy(tpH) * r2) * tpK;
+            normal = normalize(abs(det) * normal - gr);
+          }
+        }`);
   };
-  mat.customProgramCacheKey = () => `tp${scale}${extra.length}`;
+  mat.customProgramCacheKey = () => `tp2${scale}${extra.length}${bump}`;
   return mat;
 }
 // The surface's relief: long smooth waves that tile, gentler than a storm's
@@ -354,18 +440,28 @@ export function ripple(K) {
   return waves;
 }
 export function sawnConcrete(K) {
-  return triplanar(new K.THREE.MeshStandardMaterial({ map: concreteTex(K.THREE).sawn, roughness: 0.86, color: 0xffffff }), 5.5);
+  const t = concreteTex(K.THREE);
+  return triplanar(new K.THREE.MeshStandardMaterial({ map: t.sawn, roughness: 0.8, color: 0xffffff }), 5.5, `
+    diffuseColor.rgb *= 0.97 + 0.06 * texture2D(tpCloud, vP.xy * 2.1 + vP.z * 1.3).r;`, { tpCloud: { value: t.cloud } }, 0.00012);
 }
 export function castConcrete(K, dry) {
-  const { THREE } = K, u = { uDry: { value: dry }, uLevel: { value: 0 } };
-  const m = triplanar(new THREE.MeshStandardMaterial({ map: concreteTex(THREE).cast, roughness: 0.92, color: 0xf4f2ee }), 3.1, `
-    float yy = vP.y, mott = texture2D(map, vP.xz * 0.9 + vP.y * 0.7).r;
-    float ln = uDry + (mott - 0.7) * 0.03;
+  const { THREE } = K, t = concreteTex(THREE), u = { uDry: { value: dry }, uLevel: { value: 0 }, tpCloud: { value: t.cloud } };
+  const m = triplanar(new THREE.MeshStandardMaterial({ map: t.cast, roughness: 0.94, color: 0xf6f4f0 }), 3.1, `
+    float yy = vP.y, mott = texture2D(tpCloud, vP.xz * 1.6 + vP.y * 1.1).r;
+    // cured unevenly, and cast a ring at a time: broad clouds, and faint bands round the bore
+    diffuseColor.rgb *= 0.965 + 0.07 * texture2D(tpCloud, vec2(vP.x * 0.9 + vP.z * 0.4, vP.y * 0.9 - vP.z * 0.5)).r;
+    diffuseColor.rgb *= 0.98 + 0.04 * texture2D(tpCloud, vec2(vP.x * 2.3, 0.37)).r;
+    // where damp has run down the wall and dried, time and again
+    float run = texture2D(tpCloud, vec2(vP.x * 5.5, vP.y * 0.35 + 0.6)).r * (0.6 + 0.4 * texture2D(tpCloud, vec2(vP.x * 19.0, vP.y * 0.8)).r);
+    run = smoothstep(0.42, 0.62, run) * (1.0 - abs(vN.y)) * (0.35 + 0.65 * mott);
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.93, 0.91, 0.87), run * 0.5);
+    float ln = uDry + (mott - 0.5) * 0.03;
     float below = smoothstep(ln + 0.012, ln - 0.016, yy);
     diffuseColor.rgb *= mix(vec3(1.0), vec3(0.74, 0.71, 0.60), below);
+    // the tide mark: slime at the usual level, a pale crust of salts just above it
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.26, 0.25, 0.19), exp(-pow((yy - ln) / 0.006, 2.0)) * 0.34);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.85, 0.80), exp(-pow((yy - ln - 0.016) / 0.008, 2.0)) * 0.22 * smoothstep(0.35, 0.7, mott) * step(0.0, uDry));
     diffuseColor.rgb *= mix(1.0, 0.62, smoothstep(0.22, 0.45, yy));
-    diffuseColor.rgb *= 0.86 + 0.2 * mott;
     wetK = smoothstep(ln + 0.02, ln - 0.01, yy) * 0.8;`, u);
   m.userData.uniforms = u;
   return m;

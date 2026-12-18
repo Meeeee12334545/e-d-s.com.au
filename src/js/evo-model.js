@@ -172,12 +172,9 @@ export function evoMaterial(THREE, o = {}) {
         }
         // cast resin has a little depth to it: a shade deeper towards its edge, and never quite one colour
         diffuseColor.rgb *= mix(1.0, 0.9 + 0.1 * (1.0 - smoothstep(0.55, 1.0, evR)) + 0.035 * (evN(vMm * 1.7) - 0.5), evWin);
-        // a faint unevenness, as any moulded black has, and the odd paler fleck in the mix
-        diffuseColor.rgb *= 0.95 + 0.1 * evN(vMm * 0.11);
-        diffuseColor.rgb += (1.0 - evWin) * 0.012 * smoothstep(0.78, 0.9, evN(vMm * 6.0)) * (1.0 - smoothstep(0.1, 0.35, length(fwidth(vMm))));`)
+        // the housing is one even black: no clouding, no patches`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-        // smoother where the tool was polished, a touch drier in patches, as a handled part is
-        roughnessFactor = mix(roughnessFactor, 0.3, evWin) * (0.9 + 0.2 * evN(vMm * 0.35)) * (0.96 + 0.08 * evN(vMm * 0.045 + 7.0));`)
+        roughnessFactor = mix(roughnessFactor, 0.3, evWin);   // one even sheen over the housing; the resin glossier`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         {
           float px = length(fwidth(vMm));
@@ -187,15 +184,7 @@ export function evoMaterial(THREE, o = {}) {
             float g0 = evN(gp);
             vec3 gr = vec3(evN(gp + vec3(e, 0, 0)) - g0, evN(gp + vec3(0, e, 0)) - g0, evN(gp + vec3(0, 0, e)) - g0) / e;
             vec3 gv = (viewMatrix * vec4(gr, 0.0)).xyz;
-            normal = normalize(normal - gk * 0.07 * (gv - normal * dot(gv, normal)));
-          }
-          // no moulded face is quite flat: a slow waviness that bends the long highlights
-          float wk = uGrain * (1.0 - smoothstep(0.6, 2.0, px)) * (1.0 - evWin);
-          if (wk > 0.001) {
-            vec3 wp = vMm * 0.19; float e2 = 0.5, w0 = evN(wp);
-            vec3 wr = vec3(evN(wp + vec3(e2, 0, 0)) - w0, evN(wp + vec3(0, e2, 0)) - w0, evN(wp + vec3(0, 0, e2)) - w0) / e2;
-            vec3 wv = (viewMatrix * vec4(wr, 0.0)).xyz;
-            normal = normalize(normal - wk * 0.05 * (wv - normal * dot(wv, normal)));
+            normal = normalize(normal - gk * 0.045 * (gv - normal * dot(gv, normal)));
           }
           // where resin meets housing: the least step, enough to catch a line of light
           if (uWin > 0.5 && vMm.x < 46.0) {
@@ -241,7 +230,7 @@ export function evoMaterial(THREE, o = {}) {
         }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => "evo-body2";
+  m.customProgramCacheKey = () => "evo-body3";
   return m;
 }
 
