@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Screens of EDS's own software, lifted out of its manuals.
 
-    python3 -I tools/software_screens.py
+    python3 -I tools/software_screens.py ["EDS Media Release EMS-Flow 1.33.pdf"]
 
-Copies screenshots out of the manuals in src/assets/docs as
+Copies screenshots out of the manuals in src/assets/docs, and out of the
+EMS-Flow 1.33 media release (on the Synology drive) when it is named, as
 src/assets/img/software/<name>-<w>x<h>.jpg with a WebP twin, laid out like the
 FlowSense screens (tools/flowsense_screens.py) so build.mjs shows them the
 same way (`shot()`), in their own colours. Needs PyMuPDF and Pillow (pip
 install pymupdf pillow). Re-run it after a manual is replaced, and check the
 xref still points at the same screen.
 """
-import io, os
+import io, os, sys
 import pymupdf
 from PIL import Image
 
@@ -23,9 +24,18 @@ SCREENS = [
     ("eds-ems-flow-user-manual.pdf", 44, "ems-flow-wizard", (930, 620)),
 ]
 
+# for the download page (ems-flow/index.html)
+if len(sys.argv) > 1:
+    SCREENS += [
+        (sys.argv[1], 12, "ems-flow-dashboard", (1600, 800)),
+        (sys.argv[1], 13, "ems-flow-check", (1200, 700)),
+        (sys.argv[1], 20, "ems-flow-report", (1100, 700)),
+    ]
+
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):
-    os.remove(os.path.join(OUT, f))
+    if f.rsplit("-", 1)[0] in [name for _, _, name, _ in SCREENS]:
+        os.remove(os.path.join(OUT, f))
 docs = {}
 for doc, xref, name, widths in SCREENS:
     d = docs.setdefault(doc, pymupdf.open(os.path.join(DOCS, doc)))

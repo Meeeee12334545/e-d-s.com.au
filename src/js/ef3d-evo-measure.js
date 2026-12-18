@@ -63,7 +63,7 @@ export default async function measure(K, fig) {
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
     const shift = v * 46, drift = t * 7, row = (y, off, col) => { cx.beginPath(); for (let x = 0; x <= W; x += 1.5) { const env = 0.55 + 0.45 * Math.sin(x * 0.021 + i * 1.7), yy = y - pat((x - off) * 0.6 + Math.floor(drift) * 13, i) * env * H * 0.15; x ? cx.lineTo(x, yy) : cx.moveTo(x, yy); } cx.strokeStyle = col; cx.lineWidth = 1.6; cx.lineJoin = "round"; cx.stroke(); };
     const gx = W * 0.5; cx.fillStyle = "rgba(242,196,0,.22)"; cx.fillRect(Math.min(gx, gx + shift), 0, Math.max(1.5, Math.abs(shift)), H);
-    row(H * 0.29, 0, "#0f5a53"); row(H * 0.75, shift, "#8a6a00");
+    row(H * 0.29, 0, "#0f5a53"); row(H * 0.75, shift, "#2f9c90");
     cx.strokeStyle = "#b08900"; cx.lineWidth = 1; for (const x of [gx, gx + shift]) { cx.beginPath(); cx.moveTo(x + 0.5, 0); cx.lineTo(x + 0.5, H); cx.stroke(); }
   };
 
@@ -93,11 +93,11 @@ export default async function measure(K, fig) {
       line.scale.y = dash.scale.y = y1 - y0 + 0.014; line.position.set(x0 + avg * K_V, (y0 + y1) / 2 + 0.004, zP); dash.position.set(x0 + fx * K_V, y0 - 0.003, zP);
       const apart = Math.abs(fx - avg) > 0.012; dash.visible = apart || name === "free";
       if (name === "free") dash.position.x += 0.0028;
-      say("mean", `${avg.toFixed(2)} m/s`); say("fixed", `${fx.toFixed(2)} m/s`);
+      say("mean", `${avg.toFixed(3)} m/s`); say("fixed", `${fx.toFixed(3)} m/s`);
       const err = Math.round((Math.abs(fx) / Math.max(0.01, Math.abs(avg)) - 1) * 100);
       say("err", name === "free" ? "Set here, so the two agree" : name === "reverse" ? "Direction comes from every window" : `Reads about ${err} % high`);
       const s = sel < 0 ? Math.round(15 + 10 * Math.sin(t * 0.35)) : sel;
-      say("win", `${s + 1}`); say("winv", `${cur.v[s].toFixed(2)} m/s`);
+      say("win", `${s + 1}`); say("winv", `${cur.v[s].toFixed(3)} m/s`);
       if (out) out.value = sel < 0 ? "Sweeping" : `Window ${sel + 1}`;
       if (sel < 0) B.u.uSel.value = -1;
       echo(t, s, cur.v[s]);

@@ -1830,6 +1830,16 @@ const homeBody = (r) => {
 <section class="section alt hm-band" id="products">
   ${bandLabel("Products", { href: `${r}products/index.html`, text: `All ${products.length} instruments` })}
   <div class="wrap">
+    <div class="hm-launch" data-reveal>
+      <div class="hm-launch-text">
+        <p class="hm-launch-new">${esc(C.launch.eyebrow)}</p>
+        <h2 class="h-lg">${esc(C.launch.heading)}</h2>
+        <p class="lede">${esc(C.launch.text)}</p>
+        <p class="hm-launch-proof">${icon("check", false)}<span>${esc(C.launch.proof)}</span></p>
+        <a class="btn btn-primary btn-lg" href="${r}${C.launch.href}">${esc(C.launch.link)}</a>
+      </div>
+      <a class="hm-launch-shot" href="${r}${C.launch.href}" tabindex="-1" aria-hidden="true"><img src="${C.launch.image}" alt="" width="1200" height="1200" loading="lazy"></a>
+    </div>
     <div class="section-head split">
       <div><h2 class="h-lg" data-reveal>${esc(C.shelf.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(C.shelf.lede)}</p></div>
     </div>
@@ -2411,8 +2421,8 @@ const measureBand = (m) => `${bandHead(m)}
     ${m.groups.map(([g, rows], k) => `<tbody class="k${k + 1}"><tr class="pm-group"><th scope="rowgroup" colspan="${m.columns.length}">${esc(g)}<small>${rows.length}</small></th></tr>${rows.map(([name, ...cells]) => `<tr><th scope="row">${esc(name)}</th>${cells.map((c, i) => `<td data-l="${esc(m.columns[i + 1])}"><span>${esc(c).replace(/\n/g, "<br>")}</span></td>`).join("")}</tr>`).join("")}</tbody>`).join("")}
   </table></div>
   <ul class="deliv n${m.notes.length} pm-notes">${m.notes.map(([t, d], n) => `<li data-reveal style="--i:${n}"><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ul>`;
-const applicationsBand = (a) => `<div class="section-head"><h2 class="h-lg" data-reveal>${esc(a.heading)}</h2></div>
-  <div class="grid c4">${a.items.map(([ic, t, d], i) => `<div class="card holder" data-reveal style="--i:${i}"><span class="card-icon">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("")}</div>`;
+const applicationsBand = (a) => `<div class="section-head"><h2 class="h-lg" data-reveal>${esc(a.heading)}</h2>${a.lede ? `<p class="lede" data-reveal style="--i:1">${esc(a.lede)}</p>` : ""}</div>
+  <div class="grid c${a.items.length === 3 ? 3 : 4}">${a.items.map(([ic, t, d], i) => `<div class="card holder" data-reveal style="--i:${i}"><span class="card-icon">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("")}</div>`;
 
 // A band of pictures cut from a product's own documents, with the points they
 // make and a note under them (EVO AV's `streamline`, `measure` and `fitting`).
@@ -2421,6 +2431,7 @@ const applicationsBand = (a) => `<div class="section-head"><h2 class="h-lg" data
 // Its picture can be a 3D scene instead (`figure`, EVO AV's).
 const shotsBand = (b) => `${bandHead(b)}${b.figure ? evoFigure(b.figure) : (b.figures || []).map((f) => sfShot(f, { wide: true })).join("")}
   ${b.items?.length ? `<ul class="deliv n${b.items.length}${b.figure || b.figures ? " sf-gap" : ""}">${b.items.map(([t, d], n) => `<li data-reveal style="--i:${n % 3}"><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ul>` : ""}
+  ${b.lists ? evoLists(b.lists) : ""}
   ${b.note ? `<p class="sf-note" data-reveal><b>${esc(b.note[0])}</b> ${esc(b.note[1])}</p>` : ""}`;
 
 /* ---- Sensor Fort: the case for the mount, in its own pictures ---- */
@@ -2587,6 +2598,42 @@ const illustration = (id) => {
 </figure>`;
 };
 /* ---- EVO AV in 3D ---- */
+// EVO AV's hero the width of the page (ef3d-evo-flood.js): the words are set
+// twice, one copy for above the waterline and one, hidden from assistive
+// technology, for below it.
+const evoFlood = (r, pg, actions) => {
+  const f = pg.hero.flood;
+  heroCrumbs = [["Products", "products/index.html"], ["EDS", "products/eds.html"], [pg.name]];
+  const words = (t) => `<nav class="crumbs"${t ? "" : ' aria-label="Breadcrumb"'}><a href="${r || "./"}"${t}>Home</a>${heroCrumbs.map(([label, href]) => `${icon("chevron-down", false)}${href ? `<a href="${r}${href}"${t}>${esc(label)}</a>` : `<span${t ? "" : ' aria-current="page"'}>${esc(label)}</span>`}`).join("")}</nav>
+      <p class="eyebrow">${esc(pg.tag)}</p>
+      <${t ? "p" : "h1"} class="h-lg fl-title">${esc(pg.name)}</${t ? "p" : "h1"}>
+      <p class="lede">${esc(pg.lede)}</p>`;
+  return `
+<section class="evo-flood" data-ef3d="evo-flood">
+  <div class="fl-view">
+    <div class="ef3d-stage" role="img" aria-label="${esc(pg.hero.alt)}"></div>
+    <div class="fl-wash" aria-hidden="true"></div><div class="fl-deep" aria-hidden="true"></div>
+    <img class="fl-still" src="${pg.image}" alt="" loading="lazy">
+    <div class="wrap fl-copy">
+      <div class="fl-words"><div class="fl-dry">${words("")}</div><div class="fl-wet" aria-hidden="true" inert>${words(' tabindex="-1"')}</div></div>
+      <div class="hero-actions">${actions}</div>
+    </div>
+    <button class="fl-handle" type="button" role="slider" aria-label="${esc(f.handle[1])}" aria-orientation="vertical" aria-valuemin="30" aria-valuemax="350" aria-valuenow="150"><span>${esc(f.handle[0])}</span>${icon("chevrons-up-down", false)}</button>
+  </div>
+  <div class="fl-bar"><div class="wrap">
+    <dl class="fl-reads">${f.reads.map(([k, label, unit]) => `<div><dt>${esc(label)}</dt><dd><span data-out="${k}">0</span><small>${esc(unit)}</small></dd></div>`).join("")}</dl>
+    <canvas class="fl-trace" aria-hidden="true"></canvas>
+    <div class="fl-pick" role="group" aria-label="${esc(f.control)}">${f.states.map(([k, label], i) => `<button type="button" data-flow="${k}" aria-pressed="${i === 1}">${esc(label)}</button>`).join("")}</div>
+  </div></div>
+</section>`;
+};
+// The pinned band where the page's scroll carries one shot (ef3d-evo-sound.js)
+const evoSound = (b) => `
+<section class="evo-sound" id="sees-with-sound" style="--beats:${b.beats.length}"><div class="es-pin" data-ef3d="evo-sound">
+  <div class="ef3d-stage" role="img" aria-label="${esc(b.alt)}"></div>
+  <div class="wrap es-copy">${b.beats.map(([h, t, read], i) => `<div class="es-beat${i ? "" : " is-on"}"><${i ? "h3" : "h2"} class="h-lg">${esc(h)}</${i ? "h3" : "h2"}><p>${esc(t)}</p>${read ? `<dl class="es-read ${read[0]}">${read.slice(1).map(([k, label, unit]) => `<div><dt>${esc(label)}</dt><dd><span data-out="${k}">0</span><small>${esc(unit)}</small></dd></div>`).join("")}</dl>` : ""}</div>`).join("")}</div>
+  <div class="es-rail" aria-hidden="true">${b.beats.map((_, i) => `<i${i ? "" : ' class="is-on"'}></i>`).join("")}</div>
+</div></section>`;
 // Each scene's layout and controls (ef3d-evo-<scene>.js finds them by their
 // data attributes), and beside it a still of the same scene with its words,
 // for visitors without script or WebGL (tools/evo_stills.py takes them).
@@ -2641,9 +2688,10 @@ const evoFigure = (f) => `
 const evidenceBand = (e, href) => `${bandHead(e)}
   <div class="evo-ev"><div data-reveal><h3>${esc(e.bench.heading)}</h3><p>${esc(e.bench.text)}</p><table class="evo-bench"><thead><tr>${e.bench.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${e.bench.rows.map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="ef3d-note">${esc(e.bench.note)}</p></div>
   <div data-reveal style="--i:1"><h3>${esc(e.field.heading)}</h3><p>${esc(e.field.text)}</p><ul class="evo-field">${e.field.points.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ul></div></div>
-  <p class="sf-note" data-reveal><b>${esc(e.note[0])}</b> ${esc(e.note[1])} <a class="link-arrow" href="${href}" rel="noopener">${esc(e.link)} ${icon("download")}</a></p>`;
+  <p class="sf-note" data-reveal><b>${esc(e.note[0])}</b> ${esc(e.note[1])}${href ? ` <a class="link-arrow" href="${href}" rel="noopener">${esc(e.link)} ${icon("download")}</a>` : ""}</p>`;
+const evoLists = (lists) => `<div class="evo-lists">${lists.map(([ic, h, items], i) => `<div class="evo-${ic === "x" ? "no" : "yes"}" data-reveal style="--i:${i}"><h3>${esc(h)}</h3><ul>${items.map((t) => `<li>${icon(ic, false)}<span>${esc(t)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
 const siteBand = (b) => `${bandHead(b)}${evoFigure(b.figure)}
-  <div class="evo-lists">${b.lists.map(([ic, h, items], i) => `<div class="evo-${ic === "x" ? "no" : "yes"}" data-reveal style="--i:${i}"><h3>${esc(h)}</h3><ul>${items.map((t) => `<li>${icon(ic, false)}<span>${esc(t)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
+  ${evoLists(b.lists)}`;
 // An illustration across the page under its heading (`modes`).
 const diagramBand = (b) => `${bandHead(b)}${illustration(b.diagram)}`;
 // Why it beats the alternatives (`why`): the storm drawn three ways, then
@@ -2705,7 +2753,7 @@ function eflowHero(pg) {
 // through a looped storm. The product photograph holds the place until the
 // scene is ready, and stays wherever WebGL is missing.
 const eflowHero3d = (pg) => `
-<figure class="hero-product ef3d-hero${pg.hero.scene ? " evo-hero" : ""}" data-ef3d="${pg.hero.scene || "hero"}" data-reveal="scale" style="--i:2">
+<figure class="hero-product ef3d-hero" data-ef3d="hero" data-reveal="scale" style="--i:2">
   <div class="ef3d-stage" role="img" aria-label="${esc(pg.hero.alt || pg.name)}"><img class="ef3d-poster" src="${pg.hero.poster || pg.image}" alt="" width="${(pg.hero.size || [963])[0]}" height="${(pg.hero.size || [, 471])[1]}" fetchpriority="high"></div>
   ${pg.hero.normal ? `<p class="ef3d-state" aria-hidden="true"><span class="n"><i></i>${esc(pg.hero.normal)}</span><span class="s"><i></i>${esc(pg.hero.surcharge)}</span></p>` : ""}
   <figcaption>${esc(pg.hero.caption)}</figcaption>
@@ -2799,6 +2847,7 @@ for (const pg of C.productPages) {
   // light ones alternate grey and white, and the demo sits on the deep teal
   // (on a page with 3D scenes it is light, like the rest of the page)
   const extra = [
+    pg.era && ["new-era", pg.era.nav, applicationsBand(pg.era)],
     pg.scene && ["in-place", pg.scene.nav, figBand(pg.scene)],
     pg.field && ["installation", pg.field.nav, figBand(pg.field)],
     pg.problem && ["the-problem", pg.problem.nav, problemBand(pg.problem)],
@@ -2809,11 +2858,11 @@ for (const pg of C.productPages) {
     pg.sensors && ["sensors", pg.sensors.nav, sensorsBand(pg.sensors)],
     pg.measurements && ["measurements", pg.measurements.nav, measureBand(pg.measurements)],
     pg.modes && ["how-it-measures", pg.modes.nav, diagramBand(pg.modes)],
+    pg.measure && ["how-it-measures", pg.measure.nav, shotsBand(pg.measure)],
+    pg.flowRate && ["flow", pg.flowRate.nav || "", shotsBand(pg.flowRate)],
+    pg.vented && ["depth", pg.vented.nav, shotsBand(pg.vented)],
     pg.streamline && ["stays-clear", pg.streamline.nav, shotsBand(pg.streamline)],
     pg.lowProfile && ["low-profile", pg.lowProfile.nav, shotsBand(pg.lowProfile)],
-    pg.measure && ["how-it-measures", pg.measure.nav, shotsBand(pg.measure)],
-    pg.flowRate && ["flow", "", shotsBand(pg.flowRate)],
-    pg.vented && ["depth", pg.vented.nav, shotsBand(pg.vented)],
     pg.inside && ["inside", pg.inside.nav, shotsBand(pg.inside)],
     pg.demo && ["changeover", pg.demo.nav, `<div class="section-head"><h2 class="h-lg" data-reveal>${esc(pg.demo.heading)}</h2><p class="lede" data-reveal style="--i:1">${esc(pg.demo.lede)}</p></div>${eflowDemo(pg.three)}`, pg.three ? "" : "dark"],   // with the 3D sewer the demo sits on a light band, like the rest of the page
     // with the 3D scenes the page is light throughout: the chart and the system
@@ -2825,7 +2874,7 @@ for (const pg of C.productPages) {
     pg.tough && ["built-for-the-sewer", pg.tough.nav, toughBand(pg.tough)],
     pg.terminals && ["connections", "", terminalBand(pg.terminals)],
     pg.applications && ["applications", pg.applications.nav || "", applicationsBand(pg.applications)],
-    pg.evidence && ["tested", pg.evidence.nav, evidenceBand(pg.evidence, pg.docs.find((d) => d.label === "White paper").href)],
+    pg.evidence && ["tested", pg.evidence.nav, evidenceBand(pg.evidence, pg.docs.find((d) => d.label === "White paper")?.href)],
     pg.system && ["system", pg.system.nav, pg.three ? systemBand(pg.system).replace(" dg-screen ef-dark", " ef-lit") : systemBand(pg.system)],
     pg.site && ["site", pg.site.nav, siteBand(pg.site)],
     pg.fitting && ["installation", pg.fitting.nav, shotsBand(pg.fitting)],
@@ -2836,7 +2885,7 @@ for (const pg of C.productPages) {
   const tones = extra.map(([, , , dark]) => (dark ? " dark" : light++ % 2 ? "" : " alt"));
   const specTone = light % 2 ? "" : " alt";
   // A page with several bands gets the section bar the service pages have.
-  const nav = [...(pg.anatomy?.model ? [["model", pg.anatomy.nav || "In 3D"]] : []), ["overview", "Overview"], ...extra.filter(([, label]) => label).map(([id, label]) => [id, label]), ["specifications", pg.specNav || "Specifications"]];
+  const nav = [...(pg.anatomy?.model ? [["model", pg.anatomy.nav || "In 3D"]] : []), ["overview", "Overview"], ...extra.filter(([, label]) => label).flatMap(([id, label]) => (id === "how-it-measures" && pg.sound ? [["sees-with-sound", pg.sound.nav], [id, label]] : [[id, label]])), ["specifications", pg.specNav || "Specifications"]];
   const bar = (r) => nav.length > 4 ? `
 <nav class="secbar" aria-label="On this page"><div class="wrap secbar-in">
   <ol>${nav.map(([id, label]) => `<li><a href="#${id}">${esc(label)}</a></li>`).join("")}</ol>
@@ -2853,7 +2902,7 @@ for (const pg of C.productPages) {
     scripts: [...(pg.demo ? ["widgets.js"] : pg.problem?.answer.figure ? ["sensor-fort.js"] : []), ...(pg.anatomy?.model ? ["module:eflow-3d.js"] : []), ...(pg.three ? ["module:ef3d.js"] : [])],
     styles: pg.three ? ["ef3d.css"] : [],
     body: (r) => `
-${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products/${b.slug}.html`], [pg.name]], iconName: pg.icon, eyebrow: pg.tag, title: pg.name, lede: pg.lede, patent: pg.patent, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${listed ? quoteBtn(quoteItem(listed), "btn-lg") : ""}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`, visual: pg.hero ? (pg.three ? eflowHero3d(pg) : eflowHero(pg)) : heroProduct(pg.image, pg.name, pg.heroCaption || (pg.built ? b.tag : ""), pg.heroShape || (pg.heroCaption ? "wide" : "")) })}
+${pg.hero?.flood ? evoFlood(r, pg, `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${listed ? quoteBtn(quoteItem(listed), "btn-lg") : ""}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`) : pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products/${b.slug}.html`], [pg.name]], iconName: pg.icon, eyebrow: pg.tag, title: pg.name, lede: pg.lede, patent: pg.patent, actions: `<a class="btn btn-primary btn-lg" href="${contactHref(r, pricing)}">Request pricing</a>${listed ? quoteBtn(quoteItem(listed), "btn-lg") : ""}<a class="btn btn-ghost btn-lg" href="${datasheet.href}" rel="noopener">${icon("download")} Datasheet</a>`, visual: pg.hero ? (pg.three ? eflowHero3d(pg) : eflowHero(pg)) : heroProduct(pg.image, pg.name, pg.heroCaption || (pg.built ? b.tag : ""), pg.heroShape || (pg.heroCaption ? "wide" : "")) })}
 <div class="secbar-scope">${bar(r)}${pg.anatomy?.model ? `
 <section class="section anat-band" id="model"><div class="wrap">${anatomyFigure(pg.anatomy, pg.image)}</div></section>` : ""}
 <section class="section hl-band"><div class="wrap">
@@ -2875,7 +2924,7 @@ ${pageHero(r, { crumbs: [["Products", "products/index.html"], [b.name, `products
     <div class="aside-card" data-reveal="right"><h2>Works With</h2><ul class="aside-links docs">${pg.worksWith.map(([href, t, d]) => `<li><a href="${r}${href}"><span>${esc(t)}<small>${esc(d)}</small></span>${icon("arrow-right")}</a></li>`).join("")}</ul></div>
   </aside>
 </div></section>
-${extra.map(([id, , html, , cls], i) => `<section class="section band${tones[i]}${cls ? ` ${cls}` : ""}" id="${id}"><div class="wrap">
+${extra.map(([id, , html, , cls], i) => `${id === "how-it-measures" && pg.sound ? evoSound(pg.sound) : ""}<section class="section band${tones[i]}${cls ? ` ${cls}` : ""}" id="${id}"><div class="wrap">
   ${html}
 </div></section>`).join("\n")}
 <section class="section band${specTone}" id="specifications"><div class="wrap">
@@ -3379,7 +3428,7 @@ const fcCalculator = () => {
 };
 const fcMeasure = (r) => [
   [`services/sewer-flow-monitoring.html`, svc("sewer-flow-monitoring").title, "Meters installed and looked after by our crews"],
-  ...["e-flow-3"].map((slug) => { const pg = C.productPages.find((p) => p.slug === slug); return [`products/${slug}.html`, pg.name, pg.tag]; }),
+  ...["evo-av", "e-flow-3"].map((slug) => { const pg = C.productPages.find((p) => p.slug === slug); return [`products/${slug}.html`, pg.name, pg.tag]; }),
   ...["detectronic", "hach-flow"].map((slug) => [`products/${slug}.html`, brand(slug).title, brand(slug).tag]),
 ].map(([href, t, d]) => `<li><a href="${r}${href}"><span>${esc(t)}<small>${esc(d)}</small></span>${icon("arrow-right")}</a></li>`).join("");
 
@@ -3752,6 +3801,34 @@ ${pj.sites.map((s, i) => `
     </div>` : ""}
   </div>
 </section>`).join("")}`,
+  });
+}
+
+/* ---- EMS-Flow download ---- */
+// The page EDS sends to clients (C.emsFlow). Unlisted, like the project
+// pages. The installer comes from the analytics server, or from this one when
+// the site is run whole (npm start). ems-flow.js fills in the version, or puts
+// a phone number in the button's place when no installer has been uploaded.
+{
+  const E = C.emsFlow;
+  const server = process.env.STATIC_HOST || process.env.PREVIEW ? E.server : "";
+  const get = (cls) => `<a class="btn ${cls}" href="${server}/ems-flow/download" data-ems-get data-track-label="Download EMS-Flow">${icon("download")} <span>Download for Windows</span></a>`;
+  add({
+    file: "ems-flow/index.html",
+    unlisted: true,
+    title: E.title,
+    description: E.description,
+    current: "",
+    scripts: ["ems-flow.js"],
+    body: (r) => `
+${pageHero(r, { crumbs: [["EMS-Flow"]], title: E.heading, lede: E.lede, actions: get("btn-primary btn-lg"), after: `<p class="ems-file" data-ems-file="${server}/ems-flow/release.json" aria-live="polite"></p>`, visual: heroPanel("What you need", `<dl class="pj-facts">${E.needs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`, "ems-needs") })}
+${band("", `${bandHead(E.install)}<ol class="deliv n3">${E.install.steps.map(([t, d], i) => `<li data-reveal style="--i:${i}"><b>${i + 1}. ${esc(t)}</b><p>${esc(d)}</p></li>`).join("")}</ol>
+  <p class="ems-drivers">${esc(E.install.drivers.text)} ${E.install.drivers.links.map(([t, h]) => `<a href="${h}" target="_blank" rel="noopener">${esc(t)}</a>`).join(", ")}.</p>`, { id: "install" })}
+${band("alt", figBand(E.setup), { id: "setup", cls: "band-fig" })}
+${band("", figBand(E.report), { id: "report", cls: "band-fig" })}
+${band("alt", `${bandHead({ heading: "Live readings on one screen", lede: "Flow, depth and velocity in large figures, with plain prompts if something needs a look." })}${screenFigure(E.dashboard, { sizes: "(max-width: 1240px) calc(100vw - 40px), 1200px" })}`, { id: "dashboard" })}
+${band("", `<div class="band-head"><h2 class="h-lg">Need a hand?</h2><p class="lede">Call <a href="${site.phoneHref}">${site.phone}</a> or email <a href="mailto:${site.email}">${site.email}</a>. Ask us too if you need EMS-Flow for a Mac.</p></div>
+  <details class="ems-sum" hidden data-ems-sum><summary>For your IT team</summary><p>SHA-256 checksum of <span></span></p><code></code></details>`, { id: "help" })}`,
   });
 }
 

@@ -107,7 +107,7 @@ export default async function flow(K, fig) {
   const say = (k, t) => { const el = fig.querySelector(`[data-out="${k}"]`); if (el && el.textContent !== t) el.textContent = t; };
   const rD = fig.querySelector('input[name="evo-depth"]'), rV = fig.querySelector('input[name="evo-vel"]'), btns = [...fig.querySelectorAll("[data-shape]")];
   const fill = (r) => r?.style.setProperty("--p", `${(r.value - r.min) / (r.max - r.min) * 100}%`);
-  const read = () => { const s = SHAPES[name]; hT = s.H * (rD ? +rD.value : 45) / 100; vT = rV ? +rV.value / 100 : 0.6; fill(rD); fill(rV); rD?.setAttribute("aria-valuetext", `${Math.round(hT * 1000)} millimetres`); rV?.setAttribute("aria-valuetext", `${vT.toFixed(2)} metres a second`); K.start(); };
+  const read = () => { const s = SHAPES[name]; hT = s.H * (rD ? +rD.value : 45) / 100; vT = rV ? +rV.value / 100 : 0.6; fill(rD); fill(rV); rD?.setAttribute("aria-valuetext", `${Math.round(hT * 1000)} millimetres`); rV?.setAttribute("aria-valuetext", `${vT.toFixed(3)} metres a second`); K.start(); };
   const pick = (n) => { name = n; for (const [k, g] of Object.entries(blocks)) g.visible = k === n; btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.shape === n))); const s = SHAPES[n], w = Math.max(...s.pts.map((p) => p[0])); shadow.scale.set(1, (w * 2 + 0.1) / 0.5, 1); dirty = true; read(); h = Math.min(h, s.H * 0.98); };
   btns.forEach((b) => b.addEventListener("click", () => pick(b.dataset.shape)));
   [rD, rV].forEach((r) => r?.addEventListener("input", read));
@@ -119,7 +119,7 @@ export default async function flow(K, fig) {
       if (dirty || Math.abs(h - a) > 2e-5 || Math.abs(vel - b) > 2e-5) { build(); dirty = false; }
       water.u.sbT.value = t; water.u.sbF.value = vel * 0.3;
       const aNow = SHAPES[name].area(hT), q = aNow * vT * 1000;
-      say("depth", `${Math.round(hT * 1000)} mm`); say("area", `${aNow.toFixed(4)} m²`); say("vel", `${vT.toFixed(2)} m/s`); say("q", `${q < 10 ? q.toFixed(1) : Math.round(q)} L/s`); say("velr", `${vT.toFixed(2)} m/s`); say("depthr", `${Math.round(hT * 1000)} mm`);
+      say("depth", `${Math.round(hT * 1000)} mm`); say("area", `${aNow.toFixed(4)} m²`); say("vel", `${vT.toFixed(3)} m/s`); say("q", `${q.toFixed(3)} L/s`); say("velr", `${vT.toFixed(3)} m/s`); say("depthr", `${Math.round(hT * 1000)} mm`);
     },
   });
   // a point on the mean's contour

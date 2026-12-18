@@ -361,6 +361,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .mega-pane > a { padding: 8px 12px; }
 /* the panes clip what overflows them, so the focus ring is drawn inside */
 .mega-panes :focus-visible { outline-offset: -2px; }
+/* eleven instruments: the Products panel tightens sooner than the Services one */
+@media (max-height: 880px) { .mega-col > a { padding-block: 6px; } .mega-col .mega-head { padding-block: 6px 4px; } }
 /* On a short laptop screen the menus tighten, one line of summary to an
    item, so the Services panel fits with its closing line and no scrolling. */
 @media (max-height: 780px) {
@@ -5334,6 +5336,22 @@ dialog.shot-view[open] { display: flex; }
 .hm-band .section-head.split .lede { max-width: 44em; }
 .hm-fsband .fs-grid { align-items: start; }
 
+/* EVO AV leads the products: its message beside the sensor at work. The shot
+   is square with clear space above and below, so the frame crops to the pipe */
+.hm-launch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-bottom: clamp(44px, 5vw, 72px); background: #fff; border: 1px solid var(--border-strong); }
+.hm-launch-text { display: grid; align-content: center; justify-items: start; gap: 16px; padding: clamp(24px, 3.4vw, 48px); }
+.hm-launch-text > *, .hm-launch-text > .h-lg + .lede { margin: 0; }
+.hm-launch-new { font-size: var(--text-4); font-weight: 500; color: var(--brand); }
+.hm-launch-proof { display: flex; gap: 10px; font-size: var(--text-5); font-weight: 500; line-height: var(--lh-snug); color: var(--ink); }
+.hm-launch-proof .icon { flex: none; margin-top: .15em; color: var(--brand); }
+.hm-launch-text .btn { margin-top: 8px; }
+.hm-launch-shot { display: block; min-height: 400px; position: relative; overflow: hidden; }
+.hm-launch-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 52%; }
+@media (max-width: 860px) {
+  .hm-launch { grid-template-columns: minmax(0, 1fr); }
+  .hm-launch-shot { order: -1; min-height: 0; aspect-ratio: 4 / 3; }
+}
+
 /* the four flagships: a lower plate, a name and a kind each */
 .hm-shelf { padding: 36px 0 30px; column-gap: 0; }
 .hm-shelf .inst { grid-template-rows: 210px auto; gap: 14px; padding-inline: var(--cell-x); }
@@ -5928,3 +5946,13 @@ svg .sc-flow text { font: 600 10.5px "EDS Text", "Helvetica Neue", Arial, sans-s
   .js .hm-svc ul { display: none; margin-top: 0; padding-bottom: 8px; }
   .js .hm-svc > .open ul { display: block; }
 }
+
+/* ---------- EMS-Flow download page ---------- */
+.ems-file { min-height: 1.6em; margin-top: 14px; font-size: var(--text-4); color: var(--muted); }
+/* kept on a phone, where other hero panels go: it says which Windows */
+@media (max-width: 980px) { .page-hero .hero-panel.ems-needs { display: block; justify-self: stretch; width: 100%; } }
+.ems-drivers { margin-top: 32px; max-width: 80ch; font-size: var(--text-5); color: var(--muted); }
+.ems-drivers a, .ems-file a, #help .lede a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.ems-sum { margin-top: 24px; font-size: var(--text-4); color: var(--muted); }
+.ems-sum summary { width: fit-content; padding: 8px 0; cursor: pointer; color: var(--ink); font-weight: 550; }
+.ems-sum code { display: block; margin-top: 6px; font-family: var(--font-mono, monospace); font-size: var(--text-2); overflow-wrap: anywhere; color: var(--ink); }

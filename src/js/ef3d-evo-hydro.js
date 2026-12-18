@@ -33,7 +33,7 @@ export default async function hydro(K, fig) {
 
   let vT = 2, vel = 2, phase = 0;
   const range = fig.querySelector("input[type=range]"), say = (k, t) => { const el = fig.querySelector(`[data-out="${k}"]`); if (el && el.textContent !== t) el.textContent = t; };
-  const fill = () => { vT = range.value / 10; range.style.setProperty("--p", `${((range.value - range.min) / (range.max - range.min)) * 100}%`); range.setAttribute("aria-valuetext", `${vT.toFixed(1)} metres a second`); say("speed", `${vT.toFixed(1)} m/s`); say("head", `${Math.round(head(vT) * 1000)} mm`); K.start(); };
+  const fill = () => { vT = range.value / 10; range.style.setProperty("--p", `${((range.value - range.min) / (range.max - range.min)) * 100}%`); range.setAttribute("aria-valuetext", `${vT.toFixed(3)} metres a second`); say("speed", `${vT.toFixed(3)} m/s`); say("head", `${Math.round(head(vT) * 1000)} mm`); K.start(); };
   range.addEventListener("input", fill); fill();
 
   const small = () => stage.clientWidth < 620, CAM = () => (small() ? { target: [0.095, 0.058, 0], yaw: -0.22, pitch: 0.16, frame: 0.31 } : { target: [0.1, 0.06, 0], yaw: -0.2, pitch: 0.15, frame: 0.42 });

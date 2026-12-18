@@ -22,6 +22,11 @@ const NOISE = `
 
 /* ---- water ------------------------------------------------------------------ */
 
+// The surface's swell, in metres: still water unless a scene raises sbW. The
+// same sum in GLSL and here, so a page can lay things along the waterline.
+const WAVE_OWN = "float sbWv(float x, float z){ return sbW * (0.55 * sin(x * 15.0 - sbT * 2.4) + 0.3 * sin(x * 33.0 - sbT * 3.7 + z * 11.0) + 0.15 * sin(x * 61.0 - sbT * 5.1 - z * 17.0)); }";
+export const swell = (amp, x, z, t) => amp * (0.55 * Math.sin(x * 15 - t * 2.4) + 0.3 * Math.sin(x * 33 - t * 3.7 + z * 11) + 0.15 * Math.sin(x * 61 - t * 5.1 - z * 17));
+
 // One body of water, shared by everything in it. Whatever lies below the
 // surface is seen through the water between it and the eye: light is lost
 // along that path (red first) and the murk's own colour takes its place, so
@@ -36,6 +41,7 @@ const NOISE = `
 // Both pictures are drawn each frame (ef3d-post.js: makeGrab, makeMirror)
 // once a scene has called optics().
 const WAVE = `
+  ${WAVE_OWN}
   float sbSwell(vec2 p){
     float a = 0.0004 * sbAmp, t = sbT;
     float h = a * (sin(p.x * 38.0 - t * 2.1 + p.y * 9.0) + 0.6 * sin(p.x * 71.0 - t * 3.4 - p.y * 23.0 + 1.7) + 0.5 * sin(p.x * 17.0 - t * 1.2 + p.y * 4.0 + 4.0));
@@ -46,15 +52,15 @@ const WAVE = `
       h += k * across * (0.6 * exp(-pow((p.x + 0.03) / 0.07, 2.0)) - exp(-pow((p.x - 0.11) / 0.09, 2.0)));
       h += k * 0.22 * across * smoothstep(0.15, 0.26, p.x) * exp(-max(0.0, p.x - 0.2) / 0.16) * sin((p.x - 0.2) * 150.0 - abs(p.y) * 55.0 - t * 0.6);
     }
-    return h;
+    return h + sbWv(p.x, p.y);   // and whatever swell the scene itself has raised
   }`;
-const WAVE_U = "uniform float sbY, sbT, sbAmp, sbBody;";
+const WAVE_U = "uniform float sbY, sbT, sbAmp, sbBody, sbW;";
 export function makeWater(K, { level = 0.15, zc = 0.07, x0 = -1, x1 = 1, murk = [0.040, 0.165, 0.146], absorb = [5.6, 2.1, 2.3], caustic = 1, body = false } = {}) {
   const { THREE } = K;
   const u = {
     sbY: { value: level }, sbZ: { value: zc }, sbX: { value: new THREE.Vector2(x0, x1) }, sbT: { value: 0 }, sbF: { value: 0.16 },
     sbMurk: { value: new THREE.Vector3(...murk) }, sbAbs: { value: new THREE.Vector3(...absorb) }, sbC: { value: caustic },
-    sbAmp: { value: 1 }, sbBody: { value: body ? 1 : 0 }, sbWall: { value: -99 },
+    sbW: { value: 0 }, sbAmp: { value: 1 }, sbBody: { value: body ? 1 : 0 }, sbWall: { value: -99 },
     sbOn: { value: 0 }, sbGrab: { value: null }, sbGrabZ: { value: null }, sbRes: { value: new THREE.Vector2(1, 1) }, sbPI: { value: new THREE.Matrix4() }, sbP: { value: new THREE.Matrix4() }, sbCW: { value: new THREE.Matrix4() },
     sbMir: { value: null }, sbMirM: { value: new THREE.Matrix4() }, sbHasMir: { value: 0 },
   };
@@ -475,14 +481,16 @@ export function evoSewer(K, o = {}) {
   });
   water.end.side = THREE.DoubleSide;
   group.add(face, top);
+  {   // a surface with enough points in it to rise and fall, laid out once and moved with the level
+    const g = new THREE.PlaneGeometry(x1 - x0, 1, Math.round((x1 - x0) / 0.004), 30); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, -0.5);
+    top.geometry.dispose(); top.geometry = g; top.frustumCulled = false;
+  }
   const setLevel = (h) => {
     water.level = h; concrete.userData.uniforms.uLevel.value = h;
     const yb = bed(zc), w = W(h);
     const quad = (m, p, n) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p.flat(), 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute([...n, ...n, ...n, ...n], 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(p.flatMap((q) => [q[0], -q[2]]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); m.geometry.dispose(); m.geometry = g; };
-    quad(face, [[x0, yb, zc + 0.0004], [x1, yb, zc + 0.0004], [x1, h + 0.006, zc + 0.0004], [x0, h + 0.006, zc + 0.0004]], [0, 0, 1]);
-    // fine enough to carry the swell
-    const zf = Math.min(zc, w), g = new THREE.PlaneGeometry(x1 - x0, zf + w, Math.round((x1 - x0) / 0.004), Math.max(8, Math.round((zf + w) / 0.008)));
-    g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, h, (zf - w) / 2); top.geometry.dispose(); top.geometry = g;
+    quad(face, [[x0, yb, zc + 0.0004], [x1, yb, zc + 0.0004], [x1, h + 0.016, zc + 0.0004], [x0, h + 0.016, zc + 0.0004]], [0, 0, 1]);
+    const zn = Math.min(zc, w); top.position.set(0, h, zn); top.scale.z = w + zn;
     water.u.sbWall.value = -w;
     // looking in at an open end, its water is the same murk: seen from outside it fades in at once
     ends.forEach((m) => { m.visible = true; });
