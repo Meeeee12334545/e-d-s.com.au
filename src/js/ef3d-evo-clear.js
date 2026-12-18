@@ -41,5 +41,6 @@ export default async function clear(K, fig) {
   const pin = pinner(v), P = (x, up) => V(x, lift(x, 0) + BASE + up, 0);
   pin(1, P(0.004, 0.034)); pin(2, P(0.112, 0.03)); pin(3, P(0.285, 0.034));
   tagger(v)("Flow →", () => V(-0.2, 0.135, S.zc), "c mono", { when: () => !small() && name === "side" });
+  S.optics(v);
   await K.reveal(fig, [v]);
 }

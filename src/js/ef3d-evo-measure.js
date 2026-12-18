@@ -114,5 +114,6 @@ export default async function measure(K, fig) {
   const flow = tag("Flow →", () => V(0.29, Math.min(cur.level - 0.02, 0.15), S.zc), "c mono", { when: () => !narrow() });
   v.onFrame = () => { const tx = cur.v[16] < 0 ? "← Flow" : "Flow →"; if (flow.textContent !== tx) flow.textContent = tx; };
   set(fig.dataset.state || "free");
+  S.optics(v);
   await K.reveal(fig, [v]);
 }

@@ -24,37 +24,65 @@ const NOISE = `
 
 // The surface's swell, in metres: still water unless a scene raises sbW. The
 // same sum in GLSL and here, so a page can lay things along the waterline.
-const WAVE = "float sbWv(float x, float z){ return sbW * (0.55 * sin(x * 15.0 - sbT * 2.4) + 0.3 * sin(x * 33.0 - sbT * 3.7 + z * 11.0) + 0.15 * sin(x * 61.0 - sbT * 5.1 - z * 17.0)); }";
+const WAVE_OWN = "float sbWv(float x, float z){ return sbW * (0.55 * sin(x * 15.0 - sbT * 2.4) + 0.3 * sin(x * 33.0 - sbT * 3.7 + z * 11.0) + 0.15 * sin(x * 61.0 - sbT * 5.1 - z * 17.0)); }";
 export const swell = (amp, x, z, t) => amp * (0.55 * Math.sin(x * 15 - t * 2.4) + 0.3 * Math.sin(x * 33 - t * 3.7 + z * 11) + 0.15 * Math.sin(x * 61 - t * 5.1 - z * 17));
 
 // One body of water, shared by everything in it. Whatever lies below the
 // surface is seen through the water between it and the eye: light is lost
 // along that path (red first) and the murk's own colour takes its place, so
 // the far wall fades and the near face of the sensor stays clear, as in a
-// glass-sided flume. Light through the ripples plays on faces turned up to it.
-export function makeWater(K, { level = 0.15, zc = 0.07, x0 = -1, x1 = 1, murk = [0.040, 0.165, 0.146], absorb = [5.6, 2.1, 2.3], caustic = 1 } = {}) {
+// glass-sided flume. Light through the ripples plays on faces turned up to
+// it and stands in the water as faint shafts.
+//
+// The surface is a real one. It rises and falls with a low swell that runs
+// downstream, lifts a little ahead of the sensor and dips over it. Looking
+// down through it bends the view as water does (1.333), so a cable looks
+// broken where it goes in; at a glancing angle it mirrors the pipe above.
+// Both pictures are drawn each frame (ef3d-post.js: makeGrab, makeMirror)
+// once a scene has called optics().
+const WAVE = `
+  ${WAVE_OWN}
+  float sbSwell(vec2 p){
+    float a = 0.0004 * sbAmp, t = sbT;
+    float h = a * (sin(p.x * 38.0 - t * 2.1 + p.y * 9.0) + 0.6 * sin(p.x * 71.0 - t * 3.4 - p.y * 23.0 + 1.7) + 0.5 * sin(p.x * 17.0 - t * 1.2 + p.y * 4.0 + 4.0));
+    if (sbBody > 0.5) {
+      // the sensor's own mark on the surface, greater the shallower it runs: up a little ahead of it, down over it, a few standing ripples behind
+      float k = min(0.0022, 0.008 * pow(0.037 / max(sbY, 0.02), 2.0)) * smoothstep(0.042, 0.065, sbY) * min(1.5, sbAmp);
+      float across = exp(-pow(p.y / 0.09, 2.0));
+      h += k * across * (0.6 * exp(-pow((p.x + 0.03) / 0.07, 2.0)) - exp(-pow((p.x - 0.11) / 0.09, 2.0)));
+      h += k * 0.22 * across * smoothstep(0.15, 0.26, p.x) * exp(-max(0.0, p.x - 0.2) / 0.16) * sin((p.x - 0.2) * 150.0 - abs(p.y) * 55.0 - t * 0.6);
+    }
+    return h + sbWv(p.x, p.y);   // and whatever swell the scene itself has raised
+  }`;
+const WAVE_U = "uniform float sbY, sbT, sbAmp, sbBody, sbW;";
+export function makeWater(K, { level = 0.15, zc = 0.07, x0 = -1, x1 = 1, murk = [0.040, 0.165, 0.146], absorb = [5.6, 2.1, 2.3], caustic = 1, body = false } = {}) {
   const { THREE } = K;
   const u = {
     sbY: { value: level }, sbZ: { value: zc }, sbX: { value: new THREE.Vector2(x0, x1) }, sbT: { value: 0 }, sbF: { value: 0.16 },
-    sbMurk: { value: new THREE.Vector3(...murk) }, sbAbs: { value: new THREE.Vector3(...absorb) }, sbC: { value: caustic }, sbW: { value: 0 },
+    sbMurk: { value: new THREE.Vector3(...murk) }, sbAbs: { value: new THREE.Vector3(...absorb) }, sbC: { value: caustic },
+    sbW: { value: 0 }, sbAmp: { value: 1 }, sbBody: { value: body ? 1 : 0 }, sbWall: { value: -99 },
+    sbOn: { value: 0 }, sbGrab: { value: null }, sbGrabZ: { value: null }, sbRes: { value: new THREE.Vector2(1, 1) }, sbPI: { value: new THREE.Matrix4() }, sbP: { value: new THREE.Matrix4() }, sbCW: { value: new THREE.Matrix4() },
+    sbMir: { value: null }, sbMirM: { value: new THREE.Matrix4() }, sbHasMir: { value: 0 },
   };
-  const DECL = `uniform float sbY, sbZ, sbT, sbF, sbC, sbW; uniform vec2 sbX; uniform vec3 sbMurk, sbAbs; varying vec3 vSb;${NOISE}
-    ${WAVE}
+  const DECL = `uniform float sbZ, sbF, sbC; ${WAVE_U} uniform vec2 sbX; uniform vec3 sbMurk, sbAbs; varying vec3 vSb;${NOISE}${WAVE}
     float sbCaus(vec2 p, float t){ p = mod(p, 6.28318) - 250.0; vec2 i = p; float c = 1.0; for (int n = 1; n < 4; n++){ float tt = t * (1.0 - 2.6 / float(n)); i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x)); c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / 0.02), p.y / (cos(i.y + tt) / 0.02))); } c /= 3.0; c = 1.17 - pow(c, 1.4); return min(1.6, pow(abs(c), 8.0)); }
+    // shafts of light standing in the water under the ripples, leaning the way the sun does
+    float sbRay(vec3 p){ float dn = sbY - p.y; vec2 q = vec2(p.x + dn * 0.32, p.z - dn * 0.5); float n = sbN(vec3(q.x * 46.0 - sbT * sbF * 30.0, q.y * 46.0, sbT * 0.22)) * 0.65 + sbN(vec3(q.x * 110.0 - sbT * sbF * 70.0, q.y * 110.0, sbT * 0.4 + 3.0)) * 0.35; return smoothstep(0.42, 0.85, n) * exp(-dn * 9.0); }
     vec3 sbMurkAt(vec3 p, float far){
       float d = clamp((sbY - p.y) / max(sbY, 0.02), 0.0, 1.0);
       float n = sbN(vec3(p.x - sbT * sbF, p.y * 1.6, p.z) * 9.0) * 0.65 + sbN(vec3(p.x - sbT * sbF, p.y * 2.2, p.z) * 26.0) * 0.35;
       return sbMurk * mix(1.5, 0.62, smoothstep(0.0, 1.0, d)) * (0.84 + 0.32 * n);
     }
     vec3 sbThrough(vec3 col, vec3 p){
-      if (p.y > sbY + sbWv(p.x, p.z)) return col;
+      if (p.y > sbY + sbSwell(p.xz)) return col;
       vec3 rd = p - cameraPosition;
       float tz = cameraPosition.z > sbZ ? (sbZ - cameraPosition.z) / min(rd.z, -1e-5) : 0.0;
       float ty = cameraPosition.y > sbY ? (sbY - cameraPosition.y) / min(rd.y, -1e-5) : 0.0;
       float tx = cameraPosition.x < sbX.x ? (sbX.x - cameraPosition.x) / max(rd.x, 1e-5) : (cameraPosition.x > sbX.y ? (sbX.y - cameraPosition.x) / min(rd.x, -1e-5) : 0.0);
       float t = clamp(max(tz, max(ty, tx)), 0.0, 1.0), path = length(rd) * (1.0 - t);
       vec3 tr = exp(-path * sbAbs);
-      return col * tr + sbMurkAt(cameraPosition + rd * mix(t, 1.0, 0.35), path) * (1.0 - tr);
+      float ray = 0.5 * (sbRay(cameraPosition + rd * mix(t, 1.0, 0.3)) + sbRay(cameraPosition + rd * mix(t, 1.0, 0.72)));
+      return col * tr + sbMurkAt(cameraPosition + rd * mix(t, 1.0, 0.35), path) * (1.0 + 0.9 * sbC * ray) * (1.0 - tr);
     }`;
   // Put a material under the water. Safe to call once per material.
   const submerge = (mat, { light = 1 } = {}) => {
@@ -75,10 +103,16 @@ export function makeWater(K, { level = 0.15, zc = 0.07, x0 = -1, x1 = 1, murk = 
       const lit = mat.isMeshStandardMaterial;
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\n${DECL}`)
         .replace("#include <opaque_fragment>", `
-          if (vSb.y < sbY + sbWv(vSb.x, vSb.z)) {
+          if (vSb.y < sbY + sbSwell(vSb.xz)) {
             ${lit ? `vec3 sbNw = inverseTransformDirection(normal, viewMatrix);
+            // under water a thing mirrors the water round it, not the room above
+            outgoingLight = max(outgoingLight - reflectedLight.indirectSpecular * (1.0 - vec3(0.24, 0.42, 0.40)), vec3(0.0));
+            // the ripples' light falls only where the sun does
+            float sbSun = dot(reflectedLight.directDiffuse, vec3(0.3333)) / max(dot(diffuseColor.rgb, vec3(0.3333)), 0.02);
+            sbSun = mix(smoothstep(0.08, 0.3, sbSun), 1.0, metalnessFactor);
             float sbUp = smoothstep(0.1, 0.9, sbNw.y) * smoothstep(sbY, sbY - 0.02, vSb.y);
-            float sbCz = sbC * ${light.toFixed(2)} * sbUp * sbCaus(vSb.xz * 46.0 - vec2(sbT * 0.35, 0.0), sbT * 0.6);
+            vec2 sbCp = vSb.xz * 46.0 - vec2(sbT * 0.35, 0.0);
+            float sbCz = sbC * ${light.toFixed(2)} * sbUp * sbSun * (0.7 * sbCaus(sbCp, sbT * 0.6) + 0.45 * sbCaus(sbCp * 1.9 + 11.0, sbT * 0.83 + 2.0));
             outgoingLight += sbCz * (diffuseColor.rgb * 1.1 + 0.012);` : ""}
             outgoingLight = sbThrough(outgoingLight, vSb);
           }
@@ -88,54 +122,106 @@ export function makeWater(K, { level = 0.15, zc = 0.07, x0 = -1, x1 = 1, murk = 
     return mat;
   };
 
-  // The surface: thin when looked down through, a mirror of the pipe at a
-  // glancing angle, rippled by two layers moving downstream
-  const top = new THREE.MeshPhysicalMaterial({ color: 0x2f5a52, roughness: 0.1, metalness: 0, normalMap: ripple(K), normalScale: new THREE.Vector2(0.3, 0.3), transparent: true, opacity: 1, envMap: K.sewerEnv, envMapIntensity: 1.25, depthWrite: false });
+  // The surface. Black of itself: all it shows is what is under it, bent, and
+  // what is over it, mirrored, in the share water gives each at that angle,
+  // with the sun glinting off the ripples and the odd fleck of scum riding by
+  const top = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.06, metalness: 0, ior: 1.333, normalMap: ripple(K), normalScale: new THREE.Vector2(0.26, 0.26), transparent: true, opacity: 1, envMap: K.env, envMapIntensity: 0.36, depthWrite: false });
   top.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vSb; uniform float sbW, sbT;\n${WAVE}`).replace("#include <begin_vertex>", "#include <begin_vertex>\nvSb = (modelMatrix * vec4(transformed, 1.0)).xyz; { float wv = sbWv(vSb.x, vSb.z); transformed.y += wv; vSb.y += wv; }");
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\n${WAVE_U} varying vec3 vSb;${WAVE}`)
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSb = (modelMatrix * vec4(transformed, 1.0)).xyz; { float sbH = sbSwell(vSb.xz); transformed.y += sbH; vSb.y += sbH; }");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\n${DECL}`)
+      .replace("#include <common>", `#include <common>\n${DECL}
+        uniform float sbOn, sbHasMir, sbWall; uniform sampler2D sbGrab, sbGrabZ, sbMir; uniform vec2 sbRes; uniform mat4 sbPI, sbP, sbCW, sbMirM;
+        vec3 sbWorld(vec2 uv){ vec4 q = sbPI * vec4(uv * 2.0 - 1.0, texture2D(sbGrabZ, uv).r * 2.0 - 1.0, 1.0); return (sbCW * (q / q.w)).xyz; }
+        vec2 sbScreen(vec3 w){ vec4 c = sbP * viewMatrix * vec4(w, 1.0); return c.xy / c.w * 0.5 + 0.5; }
+        float sbFoam = 0.0;`)
       .replace("#include <normal_fragment_maps>", `
-        vec2 wuv = vec2(vSb.x, -vSb.z);
-        vec3 n1 = texture2D(normalMap, wuv * 7.0 + vec2(-sbT * sbF * 7.0, 0.0)).xyz * 2.0 - 1.0;
-        vec3 n2 = texture2D(normalMap, wuv * vec2(15.1, 19.3) + vec2(-sbT * sbF * 13.0, sbT * 0.05)).xyz * 2.0 - 1.0;
-        vec3 mapN = normalize(vec3((n1.xy + n2.xy * 0.5) * normalScale, 1.0));
-        normal = normalize(tbn * mapN);
-        roughnessFactor = max(roughnessFactor, min(0.5, length(fwidth(mapN.xy)) * 2.5));`)
+        vec2 wuv = vec2(vSb.x, -vSb.z); float sbFl = sbT * sbF;
+        vec3 n1 = texture2D(normalMap, wuv * vec2(5.0, 8.0) + vec2(-sbFl * 5.0, 0.0)).xyz * 2.0 - 1.0;
+        vec3 n2 = texture2D(normalMap, wuv * vec2(13.1, 19.3) + vec2(-sbFl * 13.1, sbT * 0.05)).xyz * 2.0 - 1.0;
+        vec3 n3 = texture2D(normalMap, wuv * vec2(37.0, 53.0) + vec2(-sbFl * 37.0, -sbT * 0.09)).xyz * 2.0 - 1.0;
+        float sbPx = fwidth(vSb.x) + fwidth(vSb.z);
+        vec2 sl = (n1.xy + n2.xy * 0.5 + n3.xy * 0.35 * (1.0 - smoothstep(0.0004, 0.0016, sbPx))) * normalScale * (0.55 + 0.45 * sbAmp);
+        float sbE = 0.002, sbH0 = sbSwell(vSb.xz);
+        vec2 gw = vec2(sbSwell(vSb.xz + vec2(sbE, 0.0)) - sbH0, sbSwell(vSb.xz + vec2(0.0, sbE)) - sbH0) / sbE;
+        // it climbs the wall it meets
+        float men = exp(-max(0.0, vSb.z - sbWall) / 0.0022);
+        vec3 sbNw = normalize(vec3(sl.x - gw.x, 1.0, -sl.y - gw.y + 1.5 * men));
+        normal = normalize((viewMatrix * vec4(sbNw, 0.0)).xyz);
+        roughnessFactor = max(roughnessFactor, min(0.5, length(fwidth(sl)) * 2.5));
+        // scum and fine froth, in patches drawn out along the flow
+        vec2 fp = wuv + vec2(-sbFl, 0.0);
+        float f1 = sbN(vec3(fp.x * 14.0, fp.y * 34.0, 3.0)), f2 = sbN(vec3(fp.x * 90.0, fp.y * 150.0, 7.0)), f3 = sbN(vec3(fp * 420.0, 1.0));
+        sbFoam = smoothstep(0.66, 0.8, f1 * 0.72 + f2 * 0.28) * (0.45 + 0.55 * smoothstep(0.3, 0.6, f3)) * (1.0 - smoothstep(0.001, 0.004, sbPx) * 0.6);
+        sbFoam = max(sbFoam, men * 0.35 * smoothstep(0.35, 0.7, f2));
+        roughnessFactor = mix(roughnessFactor, 0.6, sbFoam);`)
       .replace("#include <opaque_fragment>", `
-        float sbFr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
-        diffuseColor.a = mix(0.16, 0.86, clamp(sbFr * 1.15, 0.0, 1.0));
+        vec3 sbV = normalize(cameraPosition - vSb), sbN2 = inverseTransformDirection(normal, viewMatrix);
+        float sbFr = 0.02 + 0.98 * pow(1.0 - clamp(dot(sbV, sbN2), 0.0, 1.0), 5.0);
+        if (sbOn > 0.5) {
+          vec2 suv = gl_FragCoord.xy / sbRes, ruv = suv;
+          // the ray on into the water, bent at the surface, as far as the bed lies under it
+          vec3 rr = refract(-sbV, sbN2, 0.7502);
+          float dn = clamp(vSb.y - sbWorld(suv).y, 0.0, 0.35);
+          for (int i = 0; i < 2; i++) {
+            vec2 q = sbScreen(vSb + rr * dn / max(-rr.y, 0.2));
+            if (q.x < 0.002 || q.y < 0.002 || q.x > 0.998 || q.y > 0.998) break;
+            float y = sbWorld(q).y;
+            if (y > vSb.y + 0.001) break;   // that is something out of the water: keep to what was found
+            ruv = q; dn = clamp(vSb.y - y, 0.0, 0.35);
+          }
+          vec3 under = texture2D(sbGrab, ruv).rgb;
+          vec4 over = vec4(0.0);
+          if (sbHasMir > 0.5) { vec4 mc = sbMirM * vec4(vSb + vec3(sbN2.x, 0.0, sbN2.z) * 0.05, 1.0); vec2 mq = mc.xy / mc.w; if (mc.w > 0.0 && mq.x > 0.0 && mq.y > 0.0 && mq.x < 1.0 && mq.y < 1.0) over = texture2D(sbMir, mq); }
+          // the room's own light where nothing stands over the water
+          vec3 sky = min(reflectedLight.indirectSpecular, vec3(0.8)) * (1.0 - over.a);
+          outgoingLight = under * (1.0 - sbFr) + min(over.rgb, vec3(4.0)) * sbFr + sky + reflectedLight.directSpecular;
+          vec3 scum = vec3(0.50, 0.47, 0.37) * (0.55 + 0.75 * dot(reflectedLight.directSpecular, vec3(0.3333)));
+          outgoingLight = mix(outgoingLight, scum, sbFoam * 0.5);
+          diffuseColor.a = 1.0;
+        } else {
+          outgoingLight += sbMurk * 0.9;
+          diffuseColor.a = mix(0.3, 0.9, clamp(sbFr * 1.4, 0.0, 1.0));
+        }
         #include <opaque_fragment>`);
   };
-  top.customProgramCacheKey = () => "evo-top";
+  top.customProgramCacheKey = () => "evo-top2";
 
-  // The face of the cut: next to nothing, with specks carried past it and the
-  // bright line where the surface meets the glass
+  // The face of the cut: next to nothing, with the bright line where the
+  // surface meets the glass, rising and falling as the surface does
   const face = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { ...u },
+    transparent: true, depthWrite: false, uniforms: u,
     vertexShader: "varying vec3 vSb; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vSb = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: `${DECL}
       void main(){
-        float d = sbY + sbWv(vSb.x, vSb.z) - vSb.y; if (d < 0.0) discard;
+        float d = sbY + sbSwell(vec2(vSb.x, sbZ)) - vSb.y; if (d < 0.0) discard;
         float px = fwidth(vSb.y);
-        float line = exp(-pow(d / max(0.0011, px * 1.1), 2.0));
-        float under = exp(-d / 0.011) * 0.24;
-        gl_FragColor = vec4(mix(vec3(0.34, 0.60, 0.54), vec3(0.80, 0.95, 0.91), line), clamp(line * 0.85 + under + 0.03, 0.0, 1.0));
+        float line = exp(-pow(d / max(0.0009, px * 1.1), 2.0));
+        float under = exp(-d / 0.009) * 0.2;
+        gl_FragColor = vec4(mix(vec3(0.34, 0.60, 0.54), vec3(0.84, 0.96, 0.93), line), clamp(line * 0.8 + under + 0.025, 0.0, 1.0));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
   // What is seen looking along the water to its far end: nothing but murk
   const end = new THREE.ShaderMaterial({
-    side: THREE.BackSide, uniforms: { ...u },
+    side: THREE.BackSide, uniforms: u,
     vertexShader: "varying vec3 vSb; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vSb = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-    fragmentShader: `${DECL} void main(){ if (vSb.y > sbY) discard; gl_FragColor = vec4(sbThrough(sbMurkAt(vSb, 1.0), vSb), 1.0); 
+    fragmentShader: `${DECL} void main(){ if (vSb.y > sbY + sbSwell(vSb.xz)) discard; gl_FragColor = vec4(sbThrough(sbMurkAt(vSb, 1.0), vSb), 1.0); 
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`,
   });
-  return { u, submerge, top, face, end, set level(v) { u.sbY.value = v; }, get level() { return u.sbY.value; } };
+  // Give the surface its two pictures for this view. `hide` is the water's own
+  // surfaces, left out of both
+  const optics = (v, hide) => {
+    if (!K.grab) return;
+    const g = K.grab(v, { hide });
+    u.sbGrab.value = g.texture; u.sbGrabZ.value = g.depth; u.sbRes.value = g.res; u.sbPI.value = g.inverse; u.sbP.value = g.proj; u.sbCW.value = g.world; u.sbOn.value = 1;
+    if (K.mirror) { const m = K.mirror(v, { y: () => u.sbY.value, hide, scale: 0.5 }); u.sbMir.value = m.texture; u.sbMirM.value = m.matrix; u.sbHasMir.value = 1; }
+  };
+  return { u, submerge, top, face, end, optics, set level(v) { u.sbY.value = v; }, get level() { return u.sbY.value; } };
 }
 
 /* ---- the pipe ---------------------------------------------------------------- */
@@ -351,7 +437,7 @@ export function evoSewer(K, o = {}) {
   const { THREE, V } = K;
   const x0 = o.x0 ?? -0.26, x1 = o.x1 ?? 0.5, zc = o.zc ?? 0.055, level = o.level ?? 0.15;
   const group = new THREE.Group();
-  const water = makeWater(K, { level, zc, x0, x1, ...(o.water || {}) });
+  const water = makeWater(K, { level, zc, x0, x1, body: true, ...(o.water || {}) });
 
   // the concrete, worn smooth and stained below the waterline
   const concrete = castConcrete(K, o.dry ?? level + 0.016);
@@ -386,7 +472,7 @@ export function evoSewer(K, o = {}) {
   // the water itself
   const W = (y) => Math.sqrt(Math.max(0, R * R - (y - R) * (y - R)));
   const face = new THREE.Mesh(new THREE.BufferGeometry(), water.face), top = new THREE.Mesh(new THREE.BufferGeometry(), water.top);
-  face.renderOrder = 6; top.renderOrder = 5; top.receiveShadow = true;
+  face.renderOrder = 6; top.renderOrder = 5; top.receiveShadow = true; top.frustumCulled = false;
   const ends = [x0, x1].map((x, i) => {
     const s = new THREE.Shape(); const n = 48; for (let k = 0; k <= n; k++) { const a = -Math.asin(zc / R) + k / n * (Math.PI + 2 * Math.asin(zc / R)); const z = -R * Math.sin(a), y = R - R * Math.cos(a); k ? s.lineTo(z, y) : s.moveTo(z, y); } s.closePath();
     const g = new THREE.ShapeGeometry(s); g.rotateY(i ? -Math.PI / 2 : Math.PI / 2);   // facing out of the water, so only its back is seen from inside
@@ -395,18 +481,17 @@ export function evoSewer(K, o = {}) {
   });
   water.end.side = THREE.DoubleSide;
   group.add(face, top);
-  if (o.waves) {   // a surface with enough points in it to rise and fall, laid out once and moved with the level
-    const g = new THREE.PlaneGeometry(x1 - x0, 1, Math.round((x1 - x0) * 90), 14); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, -0.5);
+  {   // a surface with enough points in it to rise and fall, laid out once and moved with the level
+    const g = new THREE.PlaneGeometry(x1 - x0, 1, Math.round((x1 - x0) / 0.004), 30); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, -0.5);
     top.geometry.dispose(); top.geometry = g; top.frustumCulled = false;
   }
   const setLevel = (h) => {
     water.level = h; concrete.userData.uniforms.uLevel.value = h;
     const yb = bed(zc), w = W(h);
     const quad = (m, p, n) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p.flat(), 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute([...n, ...n, ...n, ...n], 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(p.flatMap((q) => [q[0], -q[2]]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); m.geometry.dispose(); m.geometry = g; };
-    const hf = h + (o.waves ? 0.016 : 0);
-    quad(face, [[x0, yb, zc + 0.0004], [x1, yb, zc + 0.0004], [x1, hf, zc + 0.0004], [x0, hf, zc + 0.0004]], [0, 0, 1]);
-    if (o.waves) { const zn = Math.min(zc, w); top.position.set(0, h, zn); top.scale.z = w + zn; }
-    else quad(top, [[x0, h, Math.min(zc, w)], [x1, h, Math.min(zc, w)], [x1, h, -w], [x0, h, -w]], [0, 1, 0]);
+    quad(face, [[x0, yb, zc + 0.0004], [x1, yb, zc + 0.0004], [x1, h + 0.016, zc + 0.0004], [x0, h + 0.016, zc + 0.0004]], [0, 0, 1]);
+    const zn = Math.min(zc, w); top.position.set(0, h, zn); top.scale.z = w + zn;
+    water.u.sbWall.value = -w;
     // looking in at an open end, its water is the same murk: seen from outside it fades in at once
     ends.forEach((m) => { m.visible = true; });
   };
@@ -432,7 +517,7 @@ export function evoSewer(K, o = {}) {
   let speed = o.speed ?? 0.16;
   const p1 = [0, 0, 0], p2 = [0, 0, 0];
   const update = (dt, t) => {
-    water.u.sbT.value = t; water.u.sbF.value = speed;
+    water.u.sbT.value = t; water.u.sbF.value = speed; water.u.sbAmp.value = clamp(speed / 0.16, 0.35, 1.8);
     if (!solids) return;
     const h = water.level, len = x1 - x0;
     solids.userData.p.forEach((p, i) => {
@@ -448,7 +533,8 @@ export function evoSewer(K, o = {}) {
     solids.instanceMatrix.needsUpdate = true;
   };
   update(0, 0);
-  return { group, water, pipe, ring, steel, concrete, evo, cable, solids, setLevel, update, x0, x1, zc, W, profile, get level() { return water.level; }, get speed() { return speed; }, set speed(v) { speed = v; } };
+  const optics = (v) => water.optics(v, [top, face]);
+  return { group, water, pipe, ring, steel, concrete, evo, cable, solids, setLevel, update, optics, top, face, x0, x1, zc, W, profile, get level() { return water.level; }, get speed() { return speed; }, set speed(v) { speed = v; } };
 }
 
 // Studio daylight on the cut pipe: a broad key from the front left, a soft

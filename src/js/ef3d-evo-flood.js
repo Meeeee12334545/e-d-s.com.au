@@ -130,5 +130,6 @@ export default async function flood(K, fig) {
     handle.style.transform = `translate(${hx.toFixed(1)}px, ${(stage.clientWidth > 980 ? Math.max(130, yAt(hx)) : yAt(hx) + stage.offsetTop).toFixed(1)}px) translate(-50%, -50%)`;
   };
   go("morning", 0.55);
+  S.optics(v);
   await K.reveal(fig, [v]);
 }

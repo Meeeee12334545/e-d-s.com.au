@@ -49,5 +49,6 @@ export default async function hydro(K, fig) {
   const pin = pinner(v), P = (x, up) => V(x, lift(x, 0) + BASE + up, 0);
   pin(1, P(0.012, 0.016)); pin(2, P(0.1, 0.014)); pin(3, P(0.215, 0.018));
   tagger(v)("Flow →", () => V(-0.085, 0.016, S.zc), "c mono", { when: () => !small() });
+  S.optics(v);
   await K.reveal(fig, [v]);
 }

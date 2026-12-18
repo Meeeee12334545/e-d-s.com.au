@@ -240,3 +240,25 @@ export function makeMirror(THREE, renderer, v, { y, hide = [], scale = 0.5 }) {
     },
   };
 }
+
+// What lies under the water, as the eye would see it with the surface taken
+// away: the scene drawn once more without its water surfaces (`hide`), with
+// its depth, so the surface can bend that picture the way water does.
+export function makeGrab(THREE, renderer, v, { hide = [], scale = 0.7 }) {
+  const rt = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthTexture: new THREE.DepthTexture(16, 16, THREE.UnsignedIntType) });
+  const res = new THREE.Vector2(1, 1);
+  return {
+    texture: rt.texture, depth: rt.depthTexture, res, inverse: v.camera.projectionMatrixInverse, proj: v.camera.projectionMatrix, world: v.camera.matrixWorld,
+    render() {
+      const w = Math.max(16, Math.round(v.pw * scale)), t = Math.max(16, Math.round(v.ph * scale));
+      if (rt.width !== w || rt.height !== t) rt.setSize(w, t);
+      res.set(v.pw, v.ph);
+      v.camera.updateMatrixWorld();
+      const was = hide.map((o) => o.visible), auto = renderer.shadowMap.autoUpdate; hide.forEach((o) => { o.visible = false; });
+      renderer.shadowMap.autoUpdate = false;
+      rt.viewport.set(0, 0, w, t); rt.scissor.set(0, 0, w, t); rt.scissorTest = true;
+      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(v.scene, v.camera); renderer.setRenderTarget(null);
+      renderer.shadowMap.autoUpdate = auto; hide.forEach((o, i) => { o.visible = was[i]; });
+    },
+  };
+}

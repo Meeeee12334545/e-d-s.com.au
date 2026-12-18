@@ -119,5 +119,6 @@ const under = (x, y, z) => rig.localToWorld(V(x, y, z));
   const depth = tag("", () => V(-0.096, Math.max(0.03, level), 0.016), "mono", { offset: [6, -16], when: () => step === 5 && a.gauge > 0.9 });
   v.onFrame = () => { const y = `${Math.round(level * 1000)} mm on both`; if (depth.textContent !== y) depth.textContent = y; };
   go(+(fig.dataset.start || 0), false);
+  S.optics(v);
   await K.reveal(fig, [v]);
 }
