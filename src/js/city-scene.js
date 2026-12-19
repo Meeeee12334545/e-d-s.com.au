@@ -151,25 +151,37 @@
       // (lifelike pass 3) the shaded face is in shade, glass and all
       if (cast) nodes.push(poly("wshade", L));
       if (cast && h >= 40 && /sand|brick|render/.test(o.cls || "")) nodes.push(poly("balc", L, { style: "fill:url(#balc-l)" }), poly("balc", R, { style: "fill:url(#balc-r)" }));
-      const b = Math.min(7, h / 3);
-      nodes.push(poly("pod", [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + b), P(x, y + d, z + b)]));
-      nodes.push(poly("pod pod-r", [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + b), P(x + w, y, z + b)]));
+      // (form pass, 19 December 2026) the city in the glass: a curtain wall
+      // mirrors what stands round it, so the lower floors carry the dark,
+      // stepped outline of the buildings opposite and the sky starts above
+      // them, and the east face, which looks toward the sun, carries one
+      // pale raking streak of it
+      if (cast && h >= 40 && /glass/.test(o.cls || "")) {
+        const rnd = seeded(Math.round(x * 53 + y * 17 + h)), sky = (face, len, at) => { const out = []; for (let a = 0; a < len - 0.01;) { const n = Math.min(len - a, 0.14 + rnd() * 0.2), top = z + h * (0.16 + rnd() * 0.3); out.push(face(at, a, a + n, z, top)); a += n; } return out; };
+        nodes.push(shapes("refl", [...sky((yd, a0, a1, z0, z1) => onL(x, yd, a0, a1, z0, z1), w, y + d), ...sky((xw, a0, a1, z0, z1) => onR(xw, y, a0, a1, z0, z1), d, x + w)]));
+        nodes.push(shapes("refl-sun", [[P(x + w, y + d * 0.1, z + h * 0.5), P(x + w, y + d * 0.34, z + h * 0.5), P(x + w, y + d * 0.74, z + h * 0.97), P(x + w, y + d * 0.5, z + h * 0.97)], [P(x + w, y + d * 0.46, z + h * 0.5), P(x + w, y + d * 0.54, z + h * 0.5), P(x + w, y + d * 0.94, z + h * 0.97), P(x + w, y + d * 0.86, z + h * 0.97)]]));
+      }
+      // an upper tier set back on a tower's roof is glazed like the tower
+      // but has no ground floor, so no shopfront, entry or parapet band
+      const b = o.tier ? 0 : Math.min(7, h / 3);
+      if (!o.tier) nodes.push(poly("pod", [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + b), P(x, y + d, z + b)]));
+      if (!o.tier) nodes.push(poly("pod pod-r", [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + b), P(x + w, y, z + b)]));
       // (lifelike pass 6) the ground floor as shopfronts: full-height glass
       // in bays with dark mullions, a transom under the head, and the head's
       // shadow on the glass, so people can be seen to walk in
-      if (cast) {
+      if (cast && !o.tier) {
         const mull = [];
         for (let a = 0.16; a < w - 0.05; a += 0.16) mull.push(onL(x, y + d, a, a, z, z + b).slice(0, 4));
         for (let a = 0.16; a < d - 0.05; a += 0.16) mull.push(onR(x + w, y, a, a, z, z + b).slice(0, 4));
         nodes.push(strokes("pod-mull", mull.map((q) => [q[0], q[3]])), strokes("pod-transom", [[P(x, y + d, z + b * 0.72), P(x + w, y + d, z + b * 0.72), P(x + w, y, z + b * 0.72)]]), shapes("pod-shade", [onL(x, y + d, 0, w, z + b * 0.82, z + b), onR(x + w, y, 0, d, z + b * 0.82, z + b)]));
       }
       // the shopfront's head: a light fascia line over the ground floor glazing
-      if (cast) nodes.push(strokes("pod-head", [[P(x, y + d, z + b), P(x + w, y + d, z + b), P(x + w, y, z + b)]]));
+      if (cast && !o.tier) nodes.push(strokes("pod-head", [[P(x, y + d, z + b), P(x + w, y + d, z + b), P(x + w, y, z + b)]]));
       // a parapet coping along the roofline, and a lit edge up the near corner
       const c = Math.min(1.8, h / 10);
       nodes.push(shapes("cope", [onL(x, y + d, 0, w, z + h - c, z + h), onR(x + w, y, 0, d, z + h - c, z + h)]), seg("edge", P(x + w, y + d, z + b), P(x + w, y + d, z + h - c)));
       // a lit entrance in the middle of the left face
-      if (o.entry) nodes.push(poly("entry", onL(x, y + d, w / 2 - 0.07, w / 2 + 0.07, z, z + Math.min(5.5, b))));
+      if (o.entry && !o.tier) nodes.push(poly("entry", onL(x, y + d, w / 2 - 0.07, w / 2 + 0.07, z, z + Math.min(5.5, b))));
     }
     // the light on a wall falls off toward its foot, where the ground and
     // the buildings round it block the sky (realism pass): one gradient over
@@ -185,7 +197,7 @@
     // a windowed block's roof sits inside a parapet
     if (o.win && !o.noTop && w > 0.3 && d > 0.3) {
       const i = 0.05, t = z + h;
-      nodes.push(poly("roofin", [P(x + i, y + i, t), P(x + w - i, y + i, t), P(x + w - i, y + d - i, t), P(x + i, y + d - i, t)]));
+      if (!cast) nodes.push(poly("roofin", [P(x + i, y + i, t), P(x + w - i, y + i, t), P(x + w - i, y + d - i, t), P(x + i, y + d - i, t)]));
       if (cast) {
         // the parapet on the north and east edges throws its shadow onto the
         // roof inside it, and the membrane is laid in sheets (resolution pass)
@@ -204,12 +216,22 @@
           const hx = x + w * 0.3, hy = y + d * 0.62;
           nodes.push(poly("hatch-sh", [P(hx - 0.02, hy + 0.1, t), P(hx + 0.1, hy + 0.1, t), P(hx + 0.08, hy + 0.14, t), P(hx - 0.04, hy + 0.14, t)]), poly("fl hatch", onL(hx, hy + 0.1, 0, 0.1, t, t + 1.2)), poly("fr hatch", onR(hx + 0.1, hy, 0, 0.1, t, t + 1.2)), poly("ft hatch", [P(hx, hy, t + 1.2), P(hx + 0.1, hy, t + 1.2), P(hx + 0.1, hy + 0.1, t + 1.2), P(hx, hy + 0.1, t + 1.2)]));
         }
+        // (form pass, 19 December 2026) the parapet is a wall, not a line:
+        // it stands above the roof deck all the way round. The inside of
+        // the north run is in shade and the inside of the west run faces the
+        // sun; the south and east runs carry the walls up past the deck; and
+        // the coping on top is a ring the width of the wall.
+        const pz = h >= 40 ? 1.7 : 1.2, u = t + pz;
+        nodes.push(poly("fl par" + c, onL(x + i, y + i, 0, w - 2 * i, t, u)), poly("fr par par-in" + c, onR(x + i, y + i, 0, d - 2 * i, t, u)));
+        nodes.push(poly("fl par" + c, onL(x, y + d, 0, w, t, u)), poly("fr par" + c, onR(x + w, y, 0, d, t, u)));
+        nodes.push(el("path", { class: "ft par-top" + c, "fill-rule": "evenodd", d: dOf([[P(x, y, u), P(x + w, y, u), P(x + w, y + d, u), P(x, y + d, u)], [P(x + i, y + i, u), P(x + w - i, y + i, u), P(x + w - i, y + d - i, u), P(x + i, y + d - i, u)]], true) }));
+        nodes.push(pl("rim-hl", [P(x + w, y + d, u), P(x + w, y, u)]), pl("par-line", [P(x + i, y + d - i, u), P(x + i, y + i, u), P(x + w - i, y + i, u)]));
       }
     }
     // the sun catches the near top edge it faces, the east one; the south
     // edge is in shade, and the faces either side of it define it (resolution
     // pass, 28 November 2026: a light line round every top read as drawn)
-    if (!o.noTop && h >= 3) nodes.push(pl("rim-hl", [P(x + w, y + d, z + h), P(x + w, y, z + h)]));
+    if (!o.noTop && h >= 3 && !(cast && o.win && w > 0.3 && d > 0.3)) nodes.push(pl("rim-hl", [P(x + w, y + d, z + h), P(x + w, y, z + h)]));
     // definition (November 2026): a dark line along the foot of the two
     // visible faces, and down the near corner where no lit edge runs, so
     // every block stands off whatever is behind it. Only while a district is
@@ -1562,7 +1584,7 @@
   }
 
   /* ---- the base: slab, roads, bridge, lamps; traffic goes to the overlay ---- */
-  const S = [-0.6, -0.6, 15.6, 10.6], T = 14;
+  const S = [-0.6, -0.6, 15.6, 10.6], T = 14, CREEK = 3.4;
   const slabTop = [P(S[0], S[1]), P(S[2], S[1]), P(S[2], S[3]), P(S[0], S[3])];
   const ROADS = [[S[0], 4.7, S[2], 5.3], [4.7, S[1], 5.3, S[3]], [9.7, S[1], 10.3, S[3]], [7.3, 5.3, 7.9, S[3]]];
   // footpaths: both sides of every road, and round the edge of the city
@@ -1622,6 +1644,14 @@
   let traffic = null;
   function base(svg, fx) {
     const g = el("g", { class: "base" }, svg);
+    // (form pass, 19 December 2026) the model stands on the page: the slab
+    // throws a soft shadow onto it, down and to the left as every shadow in
+    // the city falls, drawn as a few pale outlines one inside the next so
+    // its edge fades without a filter
+    {
+      const [cx, cy] = P((S[0] + S[2]) / 2, (S[1] + S[3]) / 2, -T), foot = [P(S[0], S[1], -T), P(S[2], S[1], -T), P(S[2], S[3], -T), P(S[0], S[3], -T)];
+      for (const k of [1.075, 1.055, 1.035, 1.015, 0.995]) g.append(poly("floor-sh", foot.map(([x, y]) => [cx + (x - cx) * k - 9, cy + (y - cy) * k + 17])));
+    }
     g.append(
       poly("slab-l", [P(S[0], S[3]), P(S[2], S[3]), P(S[2], S[3], -T), P(S[0], S[3], -T)]),
       poly("slab-r", [P(S[2], S[1]), P(S[2], S[3]), P(S[2], S[3], -T), P(S[2], S[1], -T)]),
@@ -1695,7 +1725,7 @@
     g.append(pl("catenary", CAT.flatMap((x, i) => (i ? [[(CAT[i - 1] + x) / 2, 12.8], [x, 13.5]] : [[x, 13.5]])).map(([x, z]) => P(x, 5.0, z))));
     for (const [sym, x, y] of [["crossing-y", 5, 4.1], ["crossing-y", 10, 5.6], ["crossing-x", 3.2, 5], ["crossing-x", 11.6, 5]]) g.append(...use(sym, x, y).nodes);
     // the river passes under the x = 5 road: a water strip, the bridge deck, railings and piers
-    g.append(poly("wtr river", [P(4.6, 3.18), P(5.4, 3.45), P(5.4, 4.29), P(4.6, 4.02)]));
+    g.append(poly("wtr river", [P(4.6, 3.18, -CREEK), P(5.4, 3.45, -CREEK), P(5.4, 4.29), P(4.6, 4.02)]), poly("bank-face", [P(4.6, 3.18), P(5.4, 3.45), P(5.4, 3.45, -CREEK), P(4.6, 3.18, -CREEK)]));
     g.append(poly("culvert-mouth", [P(5.4, 3.5), P(5.4, 4.25), P(5.4, 4.25, -6), P(5.4, 3.5, -6)]));
     g.append(...[0, 1].map((i) => poly("pier", [P(4.65 + i * 0.6, 3.3, 0), P(4.75 + i * 0.6, 3.3, 0), P(4.75 + i * 0.6, 4.15, 0), P(4.65 + i * 0.6, 4.15, 0)])));
     g.append(poly("road deck", [P(4.6, 3.15, 3), P(5.4, 3.15, 3), P(5.4, 4.3, 3), P(4.6, 4.3, 3)]));
@@ -1901,8 +1931,17 @@
       build(S) {
         const c = [[-0.6, 0.85], [0, 1.0], [1.2, 1.4], [2.3, 2.3], [3.4, 3.2], [4.6, 3.6]];
         const band = (w) => [...c.map(([x, y]) => P(x, y - w)), ...c.map(([x, y]) => P(x, y + w)).reverse()];
+        // (form pass, 19 December 2026) the creek runs in a channel below
+        // its banks, not painted on the grass: the water lies `CREEK` under
+        // the ground, the north bank's cut face stands over it in shade with
+        // its shadow on the water, and the south bank's edge hides the near
+        // strip of water, as it would from up here
+        const sunk = (w) => [...c.map(([x, y]) => P(x, y - w, -CREEK)), ...c.map(([x, y]) => P(x, y + w)).reverse()];
+        const face = [...c.map(([x, y]) => P(x, y - 0.42)), ...c.map(([x, y]) => P(x, y - 0.42, -CREEK)).reverse()];
+        const lee = [...c.map(([x, y]) => P(x, y - 0.42, -CREEK)), ...c.map(([x, y]) => P(x - 0.03, y - 0.33, -CREEK)).reverse()];
         const decals = [
-          flat("bank", band(0.56)), flat("flood wtr", band(0.8)), flat("wtr river", band(0.42)), flat("sheen", band(0.42)), flat("ripples", band(0.4)),
+          flat("bank", band(0.56)), flat("flood wtr", band(0.8)), flat("wtr river", sunk(0.42)), flat("sheen", sunk(0.42)), flat("ripples", sunk(0.4)),
+          flat("bank-lee", lee), flat("bank-face", face), line("bank-lip", c.map(([x, y]) => P(x, y - 0.42))), line("bank-lip bank-lip-s", c.map(([x, y]) => P(x, y + 0.42))),
           // (lifelike pass 3) the footpath round the city crosses the creek on a small concrete bridge
           flat("path-bridge", [P(-0.23, 0.3, 1.2), P(-0.05, 0.3, 1.2), P(-0.05, 1.5, 1.2), P(-0.23, 1.5, 1.2)]), line("rail", [P(-0.06, 0.3, 4.4), P(-0.06, 1.5, 4.4)]),
           line("wtr-line", c.map(([x, y]) => P(x, y - 0.12))), line("wtr-line", c.map(([x, y]) => P(x, y + 0.16))),
@@ -2014,7 +2053,7 @@
         const decals = [slab(10.9, 3.75, 1.1, 0.75, "plaza"), slab(10.9, 3.75, 1.1, 0.75, "plaza-pavers")];
         const vol = [
           ...towers.map(([x, y, w, d, h, v, m]) => box(x, y, w, d, h, { win: v, entry: true, cls: m })),
-          box(12.55, 0.55, 0.7, 0.7, 20, { z: 118, cls: "glass-dark" }), box(12.75, 0.75, 0.3, 0.3, 8, { z: 138, top: "lit", cls: "white" }),
+          box(12.55, 0.55, 0.7, 0.7, 20, { z: 118, cls: "glass-dark", win: "b", tier: true }), box(12.75, 0.75, 0.3, 0.3, 8, { z: 138, top: "lit", cls: "white" }),
           // a tower going up on the vacant lot: the concrete frame to its fourth
           // floor behind a hoarding, with a tower crane in safety yellow
           box(11.95, 1.5, 0.55, 0.6, 24, { cls: "concrete", bias: 0.3 }),
@@ -2022,7 +2061,7 @@
           rail([[11.9, 1.45], [12.75, 1.45], [12.75, 2.15], [11.9, 2.15], [11.9, 1.45]], 4, { posts: 0.2, cls: "hoarding fine", d: 14.92 }),
           item(14.95, seg("crane", P(12.68, 1.48), P(12.68, 1.48, 62)), pl("crane", [P(12.9, 1.48, 60), P(12.68, 1.48, 60), P(11.75, 1.48, 60)]), pl("crane-line", [P(12.9, 1.48, 60), P(12.68, 1.48, 68), P(11.75, 1.48, 60)]), seg("crane-line", P(12.05, 1.48, 60), P(12.05, 1.48, 34)), ...box(12.0, 1.44, 0.1, 0.08, 4, { z: 30, cls: "yellow" }).nodes),
           item(14.9, seg("mast", P(12.9, 0.9, 146), P(12.9, 0.9, 162)), el("circle", { class: "blink", cx: f(P(12.9, 0.9, 163)[0]), cy: f(P(12.9, 0.9, 163)[1]), r: 1.8 })),
-          box(12.75, 2.35, 0.7, 0.9, 14, { z: 72, cls: "glass" }),
+          box(12.75, 2.35, 0.7, 0.9, 14, { z: 72, cls: "glass", win: "a", tier: true }),
           // (resolution pass) the plant on the roofs: lift motor rooms and
           // condensers, each sorting just after the tower it stands on
           box(10.95, 1.28, 0.3, 0.2, 7, { z: 86, cls: "concrete", bias: 13.5 - 12.73 + 0.01 }),

@@ -641,6 +641,9 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 /* with the blocks faded back (the sewer view, a district taken apart) the ground goes dark again, so what is shown stands out */
 .city-svg:is(.is-exploded, .is-underground) .slab-top { fill: url(#slab-grad); }
 .city-svg:is(.is-exploded, .is-underground) .slab-top.tex-photo { display: none; }
+/* form pass, 19 December 2026: the slab's shadow on the page, gone when the city is taken apart or seen from below */
+.city-svg .floor-sh { fill: rgba(1, 14, 13, .15); pointer-events: none; transition: fill-opacity .45s var(--ease); }
+.city-svg:is(.is-exploded, .is-underground) .floor-sh, .city-stage:is(.is-asset, .is-zoomed) .floor-sh { fill-opacity: 0; }
 .city-svg .slab-l { fill: #231f1c; }
 .city-svg .slab-r { fill: #2d2723; }
 .city-svg .strata { fill: rgba(255, 255, 255, .04); }
@@ -882,6 +885,11 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .zone .ripples { fill: url(#ripple); fill-opacity: .55; pointer-events: none; }
 .city-svg .zone .mow { fill: rgba(255, 250, 196, .075); pointer-events: none; }
 .city-svg .zone .bank { fill: #7b7558; fill-opacity: .75; }
+/* form pass, 19 December 2026: the creek's channel. The cut north bank in shade, its shadow on the water, a lit lip of grass along each edge */
+.city-svg :is(.zone, .base) .bank-face { fill: #4f4733; stroke: rgba(20, 16, 10, .35); stroke-width: .3; stroke-linejoin: round; }
+.city-svg .zone .bank-lee { fill: rgba(6, 14, 16, .3); pointer-events: none; }
+.city-svg .zone .bank-lip { fill: none; stroke: rgba(196, 204, 150, .5); stroke-width: .5; stroke-linejoin: round; stroke-linecap: round; }
+.city-svg .zone .bank-lip-s { stroke: rgba(30, 36, 22, .45); stroke-width: .6; }
 .city-svg .zone .flood { opacity: 0; transition: opacity 3s var(--ease); }
 .city-svg .zone .pool { opacity: .85; }
 .city-svg .zone .lane { fill: #4b5053; }
@@ -967,6 +975,15 @@ html.drawer-open { overflow: hidden; scrollbar-gutter: stable; }
 .city-svg .zone .roofin { fill: rgba(0, 0, 0, .06); stroke: rgba(255, 255, 255, .1); stroke-width: .5; }
 .city-svg .zone :is(.glass, .glass-dark, .eds).ft { --mat: #b3b6b1; }
 .city-svg .zone .psh { fill: rgba(8, 16, 28, .26); }
+/* form pass, 19 December 2026: the parapet stands above the roof deck, in
+   the roof's own concrete on a glass tower; its inside faces are a little
+   darker than the walls, as the deck bounces less light than the street */
+.city-svg .zone .par:is(.glass, .glass-dark) { --mat: #aeb3b0; }
+.city-svg .zone .par-in { filter: none; }
+.city-svg .zone .par-line { fill: none; stroke: rgba(6, 12, 20, .3); stroke-width: .3; stroke-linejoin: round; }
+/* and the city in the glass: the buildings opposite on the lower floors, a streak of sun on the east face */
+.city-svg .zone .refl { fill: rgba(10, 24, 38, .24); pointer-events: none; }
+.city-svg .zone .refl-sun { fill: rgba(255, 250, 236, .1); pointer-events: none; }
 
 /* lifelike pass 7 (29 November 2026): panes that vary, ponding round the
    roof drains, roof hatches, brighter zinc roofs */
