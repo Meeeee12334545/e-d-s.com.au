@@ -307,6 +307,11 @@ function cloudCanvas(seed) {
 function concreteTex(THREE) {
   if (texes) return texes;
   const N = matchMedia("(pointer: coarse)").matches ? 1024 : 2048, k = N / 1024, clouds = [cloudCanvas(7), cloudCanvas(91)];
+  // A sheet is over a hundred thousand strokes, most of a second's work. It
+  // is drawn a few milliseconds at a time (each `draw` below is a generator
+  // that yields as it goes), so the page is never held still for it, and the
+  // scenes wait for `ready` before they show (K.waitFor).
+  const jobs = [];
   const make = (draw) => {
     const c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d");
     let s = 31; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -315,13 +320,28 @@ function concreteTex(THREE) {
     // the cloud laid over the sheet `rep` times each way, lightening and darkening it
     const mottle = (which, rep, alpha, mode = "soft-light") => { x.save(); x.globalCompositeOperation = mode; x.globalAlpha = alpha; const sc = N / 256 / rep; x.scale(sc, sc); x.fillStyle = x.createPattern(clouds[which], "repeat"); x.fillRect(0, 0, 256 * rep, 256 * rep); x.restore(); };
     // grain finer than anything drawn: every dot a little lighter or darker than the next
-    const grain = (amt) => { const im = x.getImageData(0, 0, N, N), d = im.data; for (let i = 0; i < d.length; i += 4) { const g = (rnd() + rnd() - 1) * amt; d[i] += g; d[i + 1] += g; d[i + 2] += g * 0.92; } x.putImageData(im, 0, 0); };
-    draw(x, rnd, wrap, mottle, grain);
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
+    // (eight million dots a sheet: a shift generator of its own, since the
+    // seeded one above took over a second to make that many, the page frozen)
+    const grain = function* (amt) {
+      const im = x.getImageData(0, 0, N, N), d = im.data, q = amt / 4294967296, part = N * 128 * 4; let h = (s ^ 0x9e3779b9) | 1;
+      for (let from = 0; from < d.length; from += part) {
+        yield;
+        for (let i = from, to = Math.min(d.length, from + part); i < to; i += 4) {
+          h ^= h << 13; h ^= h >>> 17; h ^= h << 5; const a = h >>> 0;
+          h ^= h << 13; h ^= h >>> 17; h ^= h << 5;
+          const g = (a + (h >>> 0)) * q - amt; d[i] += g; d[i + 1] += g; d[i + 2] += g * 0.92;
+        }
+      }
+      yield;
+      x.putImageData(im, 0, 0);
+    };
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
+    jobs.push((function* () { yield* draw(x, rnd, wrap, mottle, grain); t.needsUpdate = true; })());
+    return t;
   };
   // grains of sand, each its own stone
   const SAND = [[206, 202, 192], [176, 170, 158], [148, 142, 130], [118, 114, 108], [190, 176, 150], [160, 138, 112], [96, 96, 100], [224, 221, 214]];
-  const sand = (x, rnd, n, r0, r1, a0, a1) => { for (let i = 0; i < n; i++) { const c = SAND[(rnd() * SAND.length) | 0], r = (r0 + rnd() * rnd() * (r1 - r0)) * k; x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a0 + rnd() * (a1 - a0)})`; x.beginPath(); x.ellipse(rnd() * N, rnd() * N, r, r * (0.55 + rnd() * 0.45), rnd() * 3.14, 0, 7); x.fill(); } };
+  const sand = function* (x, rnd, n, r0, r1, a0, a1) { for (let i = 0; i < n; i++) { const c = SAND[(rnd() * SAND.length) | 0], r = (r0 + rnd() * rnd() * (r1 - r0)) * k; x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a0 + rnd() * (a1 - a0)})`; x.beginPath(); x.ellipse(rnd() * N, rnd() * N, r, r * (0.55 + rnd() * 0.45), rnd() * 3.14, 0, 7); x.fill(); if (i % 800 === 799) yield; } };
   const hole = (x, rnd, r, a) => {   // a blowhole: dark inside, shaded on the side away from the light, a pale lip below
     const e = 0.7 + rnd() * 0.3, ro = rnd() * 3.14;
     x.rotate(ro); x.scale(1, e);
@@ -332,13 +352,14 @@ function concreteTex(THREE) {
   };
 
   // the face that was cast
-  const cast = make((x, rnd, wrap, mottle, grain) => {
+  const cast = make(function* (x, rnd, wrap, mottle, grain) {
     x.fillStyle = "#c6c3bb"; x.fillRect(0, 0, N, N);
     mottle(0, 1, 0.22); mottle(1, 2, 0.12); mottle(0, 48, 0.16);
     // the cement's own warm and cool patches
     for (let i = 0; i < 26; i++) { const r = (70 + rnd() * 200) * k, c = rnd() < 0.5 ? "176,160,132" : "150,156,160", a = 0.015 + rnd() * 0.025, ro = rnd() * 3, e = 0.5 + rnd(); wrap(rnd() * N, rnd() * N, r * 1.6, () => { x.rotate(ro); x.scale(r, r * e); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); }); }
-    sand(x, rnd, 60000, 0.35, 1.5, 0.08, 0.3);
-    sand(x, rnd, 2600, 0.9, 2.6, 0.25, 0.55);   // the odd grain showing through the skin
+    yield;
+    yield* sand(x, rnd, 60000, 0.35, 1.5, 0.08, 0.3);
+    yield* sand(x, rnd, 2600, 0.9, 2.6, 0.25, 0.55);   // the odd grain showing through the skin
     // hairline crazing
     for (let i = 0; i < 9; i++) {
       let px = rnd() * N, py = rnd() * N, a = rnd() * 6.28; const P = [[px, py]];
@@ -346,17 +367,19 @@ function concreteTex(THREE) {
       for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { x.strokeStyle = `rgba(74,70,62,${0.1 + rnd() * 0.12})`; x.lineWidth = (0.5 + rnd() * 0.5) * k; x.beginPath(); P.forEach(([u, v], j) => (j ? x.lineTo(u + ox, v + oy) : x.moveTo(u + ox, v + oy))); x.stroke(); }
     }
     // blowholes: a great many pinpricks, few of any size
-    for (let i = 0; i < 900; i++) { const r = (0.45 + Math.pow(rnd(), 7) * 4.2) * k, a = 0.3 + rnd() * 0.45; wrap(rnd() * N, rnd() * N, r * 2, () => hole(x, rnd, r, a)); }
-    grain(11);
+    for (let i = 0; i < 900; i++) { const r = (0.45 + Math.pow(rnd(), 7) * 4.2) * k, a = 0.3 + rnd() * 0.45; wrap(rnd() * N, rnd() * N, r * 2, () => hole(x, rnd, r, a)); if (i % 100 === 99) yield; }
+    yield* grain(11);
   });
   // the face that was sawn: stone of every size cut through, in pale mortar
   const STONE = [[146, 146, 144], [176, 172, 164], [112, 114, 118], [198, 194, 184], [186, 170, 144], [150, 130, 108], [208, 206, 200], [128, 132, 122], [92, 93, 98], [168, 150, 136], [214, 208, 192]];
-  const sawn = make((x, rnd, wrap, mottle, grain) => {
+  const sawn = make(function* (x, rnd, wrap, mottle, grain) {
     x.fillStyle = "#bcb9b0"; x.fillRect(0, 0, N, N);
     mottle(1, 2, 0.2); mottle(0, 48, 0.14);
-    sand(x, rnd, 46000, 0.5, 2.4, 0.35, 0.9);
+    yield;
+    yield* sand(x, rnd, 46000, 0.5, 2.4, 0.35, 0.9);
     const put = [];
     for (let i = 0; i < 16000 && put.length < 900; i++) {
+      if (i % 40 === 39) yield;
       const r = (3.5 + Math.pow(rnd(), 2.6) * 44) * k, cx = rnd() * N, cy = rnd() * N;
       if (put.some((p) => { const dx = Math.abs(p[0] - cx), dy = Math.abs(p[1] - cy); return Math.hypot(Math.min(dx, N - dx), Math.min(dy, N - dy)) < (p[2] + r) * 0.96 + 1.5 * k; })) continue;
       put.push([cx, cy, r]);
@@ -383,10 +406,21 @@ function concreteTex(THREE) {
     for (let i = 0; i < 260; i++) { const r = (0.7 + Math.pow(rnd(), 3) * 3.6) * k, a = 0.5 + rnd() * 0.4; wrap(rnd() * N, rnd() * N, r * 2, () => hole(x, rnd, r, a)); }
     // the blade's passes, barely there
     for (let u = 0; u < N;) { u += (2 + rnd() * 9) * k; const lt = rnd() < 0.5; x.fillStyle = `rgba(${lt ? "240,238,230" : "70,66,60"},${0.02 + rnd() * 0.045})`; x.fillRect(u, 0, (0.6 + rnd() * 1.6) * k, N); }
-    grain(9);
+    yield;
+    yield* grain(9);
   });
   const cloud = new THREE.CanvasTexture(clouds[0]); cloud.wrapS = cloud.wrapT = THREE.RepeatWrapping; cloud.colorSpace = THREE.NoColorSpace;
-  return (texes = { cast, sawn, cloud });
+  // one sheet after the other, about 8 ms at a stretch (far more in a tab that
+  // is not showing, where timers come once a second)
+  const ready = new Promise((done) => {
+    const step = () => {
+      const until = performance.now() + (document.hidden ? 400 : 8);
+      while (jobs.length && performance.now() < until) if (jobs[0].next().done) jobs.shift();
+      if (jobs.length) setTimeout(step, 0); else done();
+    };
+    step();
+  });
+  return (texes = { cast, sawn, cloud, ready });
 }
 // A material laid by position along the three axes, so every face takes the
 // concrete at one true scale, with the relief its light and dark imply (a
@@ -441,11 +475,14 @@ export function ripple(K) {
 }
 export function sawnConcrete(K) {
   const t = concreteTex(K.THREE);
+  K.waitFor?.(t.ready);
   return triplanar(new K.THREE.MeshStandardMaterial({ map: t.sawn, roughness: 0.8, color: 0xffffff }), 5.5, `
     diffuseColor.rgb *= 0.97 + 0.06 * texture2D(tpCloud, vP.xy * 2.1 + vP.z * 1.3).r;`, { tpCloud: { value: t.cloud } }, 0.00012);
 }
 export function castConcrete(K, dry) {
-  const { THREE } = K, t = concreteTex(THREE), u = { uDry: { value: dry }, uLevel: { value: 0 }, tpCloud: { value: t.cloud } };
+  const { THREE } = K, t = concreteTex(THREE);
+  K.waitFor?.(t.ready);
+  const u = { uDry: { value: dry }, uLevel: { value: 0 }, tpCloud: { value: t.cloud } };
   const m = triplanar(new THREE.MeshStandardMaterial({ map: t.cast, roughness: 0.94, color: 0xf6f4f0 }), 3.1, `
     float yy = vP.y, mott = texture2D(tpCloud, vP.xz * 1.6 + vP.y * 1.1).r;
     // cured unevenly, and cast a ring at a time: broad clouds, and faint bands round the bore
