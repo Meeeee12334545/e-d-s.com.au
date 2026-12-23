@@ -2,9 +2,9 @@
 // kerb and verge over one manhole, cut away and coned off, and put together in
 // four steps, all from the road: the cover comes off and E-Flow 3
 // goes down on an install pole and is seated on its bracket at the crown; its
-// cable is clipped up the shaft; the logger is lowered and hung near the top
-// and reports over 4G; the cover goes back on and a tablet at the roadside
-// commissions it through the logger, and the radar starts measuring.
+// cable is clipped up the shaft; the logger is lowered and hung in the neck,
+// just under the cover, and reports over 4G; the cover goes back on and a
+// tablet at the roadside commissions it through the logger, and the radar starts measuring.
 // The steps play in turn while the figure is on screen, until someone picks
 // a step or turns the view; then it stays where they put it.
 
@@ -88,14 +88,21 @@ export default async function install(K, fig) {
 
   /* the cable, run by this scene: from the gland, under the crown into the
      manhole, up the wall beside the step irons and into the logger's lid */
-  const Rsi = S.Rsi, la = Math.PI * 0.36;
-  const loggerRest = S.logger.position.clone();
+  const Rsi = S.Rsi, la = Math.PI * 0.36, yS = S.yS;
   const wallPt = (a, y, off = 0.012) => V(sx - (Rsi - off) * Math.cos(a), y, -(Rsi - off) * Math.sin(a));
+  // the logger hangs in the neck of the manhole, just under the cover, where
+  // it is reached from the road: its bracket is on the neck's wall
+  const NECK = 0.31, SLAB = 0.14, lr = NECK - 0.105;
+  const neckPt = (a, y, off = 0.012) => V(sx - (NECK - off) * Math.cos(a), y, -(NECK - off) * Math.sin(a));
+  const loggerRest = V(sx - lr * Math.cos(la), G - 0.25, -lr * Math.sin(la));
   const gland = V(ex + 4.13 * K.SENSOR_SCALE, Ri - 0.012 - 1.62 * K.SENSOR_SCALE, 0);
   const conn = loggerRest.clone().add(V(-0.03, 0.047, 0.03));
   const run = [gland, V(gland.x + 0.04, gland.y + 0.012, -0.012), V(sx - Rsi + 0.005, Ri - 0.016, -0.05), V(sx - Rsi + 0.05, Ri + 0.012, -0.12),
-    wallPt(0.62, Ri + 0.1), wallPt(la + 0.12, Ri + 0.24), wallPt(la + 0.24, Ri + 0.36), wallPt(la + 0.24, loggerRest.y - 0.08), wallPt(la + 0.2, loggerRest.y + 0.07, 0.03),
-    conn.clone().add(V(0.015, 0.07, 0)), conn.clone().add(V(0, 0.022, 0)), conn];
+    wallPt(0.62, Ri + 0.1), wallPt(la + 0.12, Ri + 0.24), wallPt(la + 0.24, Ri + 0.36), wallPt(la + 0.24, yS - 0.1),
+    // under the slab and up the neck beside the logger's bracket
+    V(sx - (Rsi - 0.06) * Math.cos(la + 0.26), yS - 0.016, -(Rsi - 0.06) * Math.sin(la + 0.26)), V(sx - (NECK + 0.05) * Math.cos(la + 0.32), yS - 0.012, -(NECK + 0.05) * Math.sin(la + 0.32)),
+    neckPt(la + 0.36, yS + 0.05), neckPt(la + 0.36, yS + SLAB + 0.06), neckPt(la + 0.36, loggerRest.y - 0.02), neckPt(la + 0.3, loggerRest.y + 0.075, 0.03),
+    conn.clone().add(V(0.015, 0.06, 0)), conn.clone().add(V(0, 0.022, 0)), conn];
   const curve = new THREE.CatmullRomCurve3(run, false, "catmullrom", 0.25);
   const SEG = 420, RAD = 12;
   const cable = K.mesh(new THREE.TubeGeometry(curve, SEG, 0.0055, RAD, false), M.cable, S.group);
@@ -103,6 +110,8 @@ export default async function install(K, fig) {
   // how far along the cable a height on the wall comes
   const fracAt = (y) => { for (let i = 0; i <= 200; i++) if (curve.getPointAt(i / 200).y >= y && i > 40) return i / 200; return 1; };
   // stainless saddle clips on the vertical run, each popping on as the cable reaches it
+  // the cable is run as far as the neck; the rest goes on with the logger
+  const fRun = fracAt(yS + SLAB + 0.05);
   const clips = [Ri + 0.45, Ri + 0.62].map((y) => {
     const a = la + 0.24;
     const pts = [wallPt(a - 0.045, y, 0.002), wallPt(a - 0.045, y, 0.014), wallPt(a + 0.045, y, 0.014), wallPt(a + 0.045, y, 0.002)];
@@ -112,7 +121,7 @@ export default async function install(K, fig) {
   });
 
   /* the logger comes down through the opening, then across to its bracket */
-  const lAbove = V(sx - 0.02, G + 0.75, -0.08), lDown = V(sx - 0.06, loggerRest.y + 0.05, -0.1);
+  const lAbove = V(sx + 0.03, G + 0.75, -0.08), lDown = V(sx + 0.03, loggerRest.y + 0.05, -0.08);
   const loggerAt = (a) => {
     if (a < 1.5) return lAbove.clone().lerp(lDown, smooth(span(a, 0, 1.5)));
     if (a < 2.2) return lDown.clone().lerp(loggerRest.clone().add(V(0, 0.05, 0)), smooth(span(a, 1.5, 2.2)));
@@ -269,8 +278,8 @@ export default async function install(K, fig) {
 
     // cable and clips
     const a2 = A(1), a3 = A(2);
-    let f = a2 < 0 ? 0 : 0.86 * smooth(span(a2, 0.2, 3.0));
-    if (a3 > 0) f = 0.86 + 0.14 * smooth(span(a3, 2.3, 2.9));
+    let f = a2 < 0 ? 0 : fRun * smooth(span(a2, 0.2, 3.0));
+    if (a3 > 0) f = fRun + (1 - fRun) * smooth(span(a3, 2.3, 2.9));
     drawCable(f);
     for (const c of clips) { const k = a2 < 0 ? 0 : clamp01((f - c.f) / 0.05 + 0.2); c.m.visible = k > 0; c.m.scale.setScalar(k > 0 ? backOut(Math.min(1, k)) : 0.001); }
 
