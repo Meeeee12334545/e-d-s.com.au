@@ -183,19 +183,27 @@
     // lightning often finds a mast, the highest on screen on its first strike
     const tips = placed("antenna", -11).sort((a, b) => a.y - b.y);
     // points on open water, a few to each pond, tank, river reach and puddle
+    // They are only wanted in a storm, and finding them asks the browser to
+    // measure the drawing, so it is done with the textures while the page is
+    // idle (the first step of `make` below), a shape at a time.
     const sites = [];
-    sc.svg.querySelectorAll(".wtr, .puddle").forEach((el) => {
-      if (el.closest("defs, symbol") || el.classList.contains("wtr-line") || !el.isPointInFill) return;
-      let b; try { b = el.getBBox(); } catch { return; }
-      if (b.width * b.height < 6) return;
-      const zone = el.closest(".zone"), want = clamp(Math.round(Math.sqrt(b.width * b.height) / 5), 2, 16);
-      for (let k = 0, got = 0; k < want * 8 && got < want; k++) {
-        const x = b.x + rnd() * b.width, y = b.y + rnd() * b.height;
-        let inside = false;
-        try { inside = el.isPointInFill(new DOMPoint(x, y)); } catch { return; }
-        if (inside) { sites.push({ x, y, el, zone, vis: 1 }); got++; }
+    let surveyed = false;
+    const survey = (function* () {
+      for (const el of sc.svg.querySelectorAll(".wtr, .puddle")) {
+        yield;
+        if (el.closest("defs, symbol") || el.classList.contains("wtr-line") || !el.isPointInFill) continue;
+        let b; try { b = el.getBBox(); } catch { continue; }
+        if (b.width * b.height < 6) continue;
+        const zone = el.closest(".zone"), want = clamp(Math.round(Math.sqrt(b.width * b.height) / 5), 2, 16);
+        for (let k = 0, got = 0; k < want * 8 && got < want; k++) {
+          const x = b.x + rnd() * b.width, y = b.y + rnd() * b.height;
+          let inside = false;
+          try { inside = el.isPointInFill(new DOMPoint(x, y)); } catch { break; }
+          if (inside) { sites.push({ x, y, el, zone, vis: 1 }); got++; }
+        }
       }
-    });
+      surveyed = true;
+    })();
     // puddles and floodwater only take ripples once the storm has shown them
     const readWater = () => { const seen = new Map(); for (const s of sites) { if (!seen.has(s.el)) seen.set(s.el, parseFloat(getComputedStyle(s.el).opacity) || 0); s.vis = seen.get(s.el); } };
 
@@ -318,6 +326,7 @@
       return 1 - smooth(0.2, 1.05, Math.hypot(lx * (0.85 + 0.3 * hash(i, 1, 9)), ly));
     };
     function* make(r) {
+      while (!surveyed && !survey.next().done) yield;
       if (!tex) yield* skyline();
       const T = {};
       const fr = r * 0.7;

@@ -42,6 +42,7 @@ export function textures(K) {
     return t;
   };
   K.texturesReady = () => Promise.all(waiting);
+  K.waitFor = (promise) => { if (!waiting.includes(promise)) waiting.push(promise); };   // a texture a scene paints for itself
   K.waterNormal = K.tex("ef-ripple-n", false);
 }
 

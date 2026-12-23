@@ -9,10 +9,9 @@
 // sensor's readout opens on a click. Hovering only brightens what would be
 // picked. The ambient animation (traffic, pings, flows) always runs.
 //
-// The city is drawn once the page has painted its first frame (or after a
-// moment, in a tab that is not showing), so the hero is on screen before the
-// work of building two thousand elements begins. The city sits well below
-// the fold, so nothing is seen to wait.
+// The city is drawn once the page has loaded and is idle, so the hero is on
+// screen and settled before the work of building several thousand elements
+// begins. The city sits well below the fold, so nothing is seen to wait.
 (() => {
   let started = false;
   const start = () => {
@@ -20,15 +19,28 @@
     started = true;
     build();
   };
-  const fallback = setTimeout(start, 400);
-  requestAnimationFrame(() => { clearTimeout(fallback); setTimeout(start, 0); });
+  // It starts when the page has loaded and the browser has a quiet moment (so
+  // it never competes with the hero for the first second), or at once if the
+  // visitor is already scrolling towards it.
+  const idle = () => (window.requestIdleCallback ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 200));
+  if (document.readyState === "complete") idle(); else window.addEventListener("load", idle, { once: true });
+  setTimeout(start, 4000);   // a page whose load event is held up by a slow file
+  const stageEl = document.getElementById("city");
+  if (stageEl && "IntersectionObserver" in window) {
+    const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); start(); } }, { rootMargin: "1200px 0px" });
+    near.observe(stageEl);
+  }
 
-  function build() {
+  async function build() {
   const svg = document.getElementById("city"), dataEl = document.getElementById("city-data");
   if (!svg || !dataEl || !window.CityScene) return;
   const data = JSON.parse(dataEl.textContent);
   const { ui, storm: stormData, zones: zoneData } = data;
   const sc = CityScene.build(svg, data);
+  // The browser styles and lays out the new elements in a frame of its own
+  // before the controls below measure them: two shorter pieces of work with
+  // the page free in between, in place of one long one.
+  await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 300); });
   const layers = [svg, sc.fx];
   const cls = (name, on) => layers.forEach((s) => s.classList.toggle(name, on));
   const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];

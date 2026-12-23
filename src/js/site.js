@@ -11,13 +11,22 @@
   /* ---- header ---- */
   const header = $(".header");
   const progress = $(".progress");
+  // How far the page scrolls is kept from the last time its height changed.
+  // Asking for it on every scroll event made the browser lay the whole page
+  // out again each time something had changed since the last frame (a counter,
+  // a reveal): tens of milliseconds a time on the home page.
+  let scrollMax = 0;
   const onScroll = () => {
     header?.classList.toggle("scrolled", window.scrollY > 16);
-    if (progress) {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      progress.style.scale = `${max > 0 ? Math.min(1, window.scrollY / max) : 0} 1`;
-    }
+    if (progress) progress.style.scale = `${scrollMax > 0 ? Math.min(1, window.scrollY / scrollMax) : 0} 1`;
   };
+  if (progress && "ResizeObserver" in window) {
+    new ResizeObserver(() => { scrollMax = root.scrollHeight - window.innerHeight; onScroll(); }).observe(document.body);
+    window.addEventListener("resize", () => { scrollMax = root.scrollHeight - window.innerHeight; onScroll(); }, { passive: true });
+  } else if (progress) {
+    const measure = () => { scrollMax = root.scrollHeight - window.innerHeight; };
+    window.addEventListener("scroll", measure, { passive: true }); measure();
+  }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
