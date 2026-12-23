@@ -2249,16 +2249,16 @@ export const diagrams = {
     },
   },
   eflowInstall: {
-    alt: "Four illustrations of one manhole, each adding the next part. First, E-Flow 3 is fitted at the top of the pipe from the manhole opening. Second, its cable is clipped up the shaft wall. Third, the logger hangs near the top of the shaft and reports over 4G. Fourth, a tablet at the surface commissions it through the logger.",
+    alt: "Four illustrations of one manhole, each adding the next part. First, E-Flow 3 is fitted at the top of the pipe from the manhole opening. Second, its cable is clipped up the shaft wall. Third, the logger hangs under the lid and reports over 4G. Fourth, a tablet at the surface commissions it through the logger.",
     caption: "An E-Flow 3 installation, step by step, all from the surface.",
     steps: [
       ["Fit the sensor at the crown", "On an EDS bracket sized to the pipe, sensor face towards the incoming flow, from the manhole opening."],
       ["Run the cable up the shaft", "The integral cable is clipped to the shaft wall, its length specified to suit the manhole."],
-      ["Hang the logger near the top", "The EDS logger powers and polls the sensor over RS485, and reports over 4G. Any RS485 device can take its place."],
+      ["Hang the logger under the lid", "The EDS logger powers and polls the sensor over RS485, and reports over 4G. Any RS485 device can take its place."],
       ["Commission from the surface", "Set up and verified with EMS-Flow through the logger, with no confined space entry."],
     ],
     three: {
-      alt: "A street worksite in 3D, with the road, kerb and traffic cones above and the manhole and sewer cut away beneath. The system is installed in four steps from the road. E-Flow 3 is lowered through the opening on an install pole and slid into its bracket, already fitted at the top of the pipe, facing the incoming flow. Its cable is clipped up the shaft wall. The logger is lowered and hung near the top of the shaft and sends a 4G signal. With the cover back on, a tablet at the roadside commissions the sensor through the logger, and the radar starts measuring.",
+      alt: "A street worksite in 3D, with the road, kerb and traffic cones above and the manhole and sewer cut away beneath. The system is installed in four steps from the road. E-Flow 3 is lowered through the opening on an install pole and slid into its bracket, already fitted at the top of the pipe, facing the incoming flow. Its cable is clipped up the shaft wall. The logger is lowered and hung under the lid and sends a 4G signal. With the cover back on, a tablet at the roadside commissions the sensor through the logger, and the radar starts measuring.",
       stepsLabel: "Installation steps",
       tags: {
         bracket: "Bracket at the crown", sensor: "E-Flow 3 slid into its bracket", pole: "Install pole", cable: "Cable clipped to the wall", logger: "EDS logger, 4G", tablet: "EMS-Flow", measuring: "Measuring",
