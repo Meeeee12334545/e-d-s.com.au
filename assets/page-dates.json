@@ -1,0 +1,238 @@
+{
+ "index.html": {
+  "hash": "39dcab36f31b",
+  "date": "2026-12-18"
+ },
+ "services/index.html": {
+  "hash": "4fb0872c00ea",
+  "date": "2026-12-14"
+ },
+ "services/sewer-flow-monitoring.html": {
+  "hash": "4d6afd6943d8",
+  "date": "2026-12-16"
+ },
+ "services/inflow-infiltration-studies.html": {
+  "hash": "2de7c3d8e998",
+  "date": "2026-12-16"
+ },
+ "services/data-as-a-service.html": {
+  "hash": "c1e6dc0e19d5",
+  "date": "2026-12-14"
+ },
+ "services/sewer-model-calibration.html": {
+  "hash": "6fc2133c2869",
+  "date": "2026-12-14"
+ },
+ "services/thermal-infiltration-surveys.html": {
+  "hash": "965b84a51d61",
+  "date": "2026-12-16"
+ },
+ "services/blockage-overflow-alarms.html": {
+  "hash": "4447cf85fdc9",
+  "date": "2026-12-16"
+ },
+ "services/rehabilitation-verification.html": {
+  "hash": "cac60b01118a",
+  "date": "2026-12-16"
+ },
+ "services/water-quality-monitoring.html": {
+  "hash": "42c7daacf4d2",
+  "date": "2026-12-16"
+ },
+ "services/sampling-programs.html": {
+  "hash": "3ebcc0a2877f",
+  "date": "2026-12-16"
+ },
+ "services/trade-waste.html": {
+  "hash": "6ac4b220b8e7",
+  "date": "2026-12-16"
+ },
+ "services/closed-channel-flow.html": {
+  "hash": "0a3fbaded97c",
+  "date": "2026-12-16"
+ },
+ "services/rainfall-monitoring.html": {
+  "hash": "be63d1444507",
+  "date": "2026-12-16"
+ },
+ "services/real-time-monitoring.html": {
+  "hash": "a3fa7e526908",
+  "date": "2026-12-17"
+ },
+ "services/pump-station-monitoring.html": {
+  "hash": "e99e8e4f1c0c",
+  "date": "2026-12-16"
+ },
+ "services/scada-telemetry-integration.html": {
+  "hash": "da0bcbbe4c03",
+  "date": "2026-12-16"
+ },
+ "services/data-analysis-reporting.html": {
+  "hash": "dfeab933599e",
+  "date": "2026-12-14"
+ },
+ "services/network-assessment.html": {
+  "hash": "da8c9c13b9de",
+  "date": "2026-12-14"
+ },
+ "services/auditing-calibration.html": {
+  "hash": "f909af34371b",
+  "date": "2026-12-14"
+ },
+ "services/equipment-rental.html": {
+  "hash": "862e66e26682",
+  "date": "2026-12-14"
+ },
+ "services/facility-management.html": {
+  "hash": "7d21a606b674",
+  "date": "2026-12-14"
+ },
+ "services/training-support.html": {
+  "hash": "f6b43aec75df",
+  "date": "2026-12-14"
+ },
+ "solutions/index.html": {
+  "hash": "99a911ef42b1",
+  "date": "2026-12-14"
+ },
+ "solutions/wastewater-monitoring.html": {
+  "hash": "f53ea0c3f652",
+  "date": "2026-12-17"
+ },
+ "solutions/asset-network-assessment.html": {
+  "hash": "f8b1d6b76a54",
+  "date": "2026-12-16"
+ },
+ "solutions/network-thermal-monitoring.html": {
+  "hash": "402bc8485019",
+  "date": "2026-12-16"
+ },
+ "solutions/automatic-sampling.html": {
+  "hash": "5433680d97fc",
+  "date": "2026-12-16"
+ },
+ "solutions/environmental-monitoring.html": {
+  "hash": "7749fa915bb0",
+  "date": "2026-12-14"
+ },
+ "solutions/structure-performance.html": {
+  "hash": "7b932a15e9b9",
+  "date": "2026-12-14"
+ },
+ "products/index.html": {
+  "hash": "8e26b46127ce",
+  "date": "2026-12-18"
+ },
+ "products/eds.html": {
+  "hash": "e1bc312b7549",
+  "date": "2026-12-18"
+ },
+ "products/detectronic.html": {
+  "hash": "346e612bd4c0",
+  "date": "2026-12-14"
+ },
+ "products/ori.html": {
+  "hash": "5118d2022f06",
+  "date": "2026-12-14"
+ },
+ "products/hach-flow.html": {
+  "hash": "77da885c18ac",
+  "date": "2026-12-14"
+ },
+ "products/beadedstream.html": {
+  "hash": "5267a7d4da9f",
+  "date": "2026-12-14"
+ },
+ "products/microlevel.html": {
+  "hash": "fdd8d238e0e0",
+  "date": "2026-12-14"
+ },
+ "products/aquamonitrix.html": {
+  "hash": "e85492a109da",
+  "date": "2026-12-14"
+ },
+ "products/dynaflox.html": {
+  "hash": "ed3a97016401",
+  "date": "2026-12-14"
+ },
+ "products/lidott-alarm.html": {
+  "hash": "1d01fc843fd4",
+  "date": "2026-12-16"
+ },
+ "products/alarm2.html": {
+  "hash": "956494b5d595",
+  "date": "2026-12-16"
+ },
+ "products/evo-av.html": {
+  "hash": "b20d2f50491f",
+  "date": "2026-12-18"
+ },
+ "products/e-flow-3.html": {
+  "hash": "786021f59c43",
+  "date": "2026-12-24"
+ },
+ "products/hawk.html": {
+  "hash": "a399367803b8",
+  "date": "2026-12-17"
+ },
+ "products/metalog-4g.html": {
+  "hash": "68f7af64c1b3",
+  "date": "2026-12-14"
+ },
+ "products/uls-b.html": {
+  "hash": "948aeaada332",
+  "date": "2026-12-18"
+ },
+ "products/rugged-ultrasonic.html": {
+  "hash": "571fcad37738",
+  "date": "2026-12-18"
+ },
+ "products/ilab-901.html": {
+  "hash": "14da7cbb51b1",
+  "date": "2026-12-14"
+ },
+ "products/sensor-fort.html": {
+  "hash": "59773ceed142",
+  "date": "2026-12-18"
+ },
+ "products/msfm-s2-5t.html": {
+  "hash": "e9ffb82fc3a1",
+  "date": "2026-12-16"
+ },
+ "flowsense.html": {
+  "hash": "21b7ea5e8c99",
+  "date": "2026-12-16"
+ },
+ "about.html": {
+  "hash": "08c75eda750e",
+  "date": "2026-12-11"
+ },
+ "resources.html": {
+  "hash": "d52995dfaeda",
+  "date": "2026-12-17"
+ },
+ "open-channel-flow-calculator.html": {
+  "hash": "baf06aba482c",
+  "date": "2026-12-17"
+ },
+ "value.html": {
+  "hash": "ba16563f3d26",
+  "date": "2026-12-14"
+ },
+ "contact.html": {
+  "hash": "4588416da451",
+  "date": "2026-12-11"
+ },
+ "enquire.html": {
+  "hash": "1d53c82e64ec",
+  "date": "2026-12-08"
+ },
+ "404.html": {
+  "hash": "acbbd722f7e2",
+  "date": "2026-12-17"
+ },
+ "privacy.html": {
+  "hash": "8c82088e8ed7",
+  "date": "2026-12-11"
+ }
+}
