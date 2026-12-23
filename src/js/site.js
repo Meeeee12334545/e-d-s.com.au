@@ -601,6 +601,7 @@
     const clock = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}${mm ? `:${String(mm).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`; };
     const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const nth = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
     // A break (spec.closures, such as Christmas) shuts head office all day
     // from its first day to the day before it reopens. Dates are YYYY-MM-DD
     // in head office time, walked as UTC days.
@@ -620,7 +621,7 @@
         if (shut || !(spec.days.includes(day) && now < mins(spec.opens))) do { t += 864e5; ahead++; via = via || shutOn(isoDay(t)); } while (!spec.days.includes(new Date(t).getUTCDay()) || shutOn(isoDay(t)));
         const back = new Date(t);
         text = via
-          ? `Head office closed for ${via.name}, back ${clock(mins(spec.opens))} ${DAYS[back.getUTCDay()]} ${back.getUTCDate()} ${MONTHS[back.getUTCMonth()]}`
+          ? `Head office closed for ${via.name}, back ${clock(mins(spec.opens))} ${DAYS[back.getUTCDay()]} ${nth(back.getUTCDate())} ${MONTHS[back.getUTCMonth()]}`
           : `Head office closed, opens ${clock(mins(spec.opens))} ${ahead === 0 ? "today" : ahead === 1 ? "tomorrow" : DAYS[back.getUTCDay()]}`;
       }
       const tz = spec.timeZone === "Australia/Brisbane" ? " (Brisbane time)" : "";
