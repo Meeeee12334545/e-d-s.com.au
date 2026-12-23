@@ -818,17 +818,24 @@ export function sewer(K, o = {}) {
   S.group.position.set(ex, Ri - 0.012, 0); group.add(S.group);
   parts.mount = K.mount(group, ex, Ri);
   const gland = V(ex + 4.13 * K.SENSOR_SCALE, Ri - 0.012 - 1.62 * K.SENSOR_SCALE, 0);
-  const la = Math.PI * 0.36, loggerY = yS - 0.24;
+  // the logger hangs in the neck of the manhole, just under the cover, where
+  // it is reached from the road
+  const la = Math.PI * 0.36, loggerY = G - 0.25, NECK = riserR[0];
   const wallPt = (a, y, off = 0.012) => V(sx - (Rsi - off) * Math.cos(a), y, -(Rsi - off) * Math.sin(a));
+  const neckPt = (a, y, off = 0.012) => V(sx - (NECK - off) * Math.cos(a), y, -(NECK - off) * Math.sin(a));
   let logger = null, cable = null;
   if (shaft) {
     const pts = [gland, V(gland.x + 0.05, gland.y + 0.005, -0.03), V(gland.x + 0.1, Ri - 0.018, -0.07), V(sx - Rsi - 0.02, Ri - 0.02, -0.08)];
     if (o.logger !== false) {
-      // up the wall beside the logger, over its lid and into a connector on top
-      const bx = Rsi - 0.105, lx = sx - bx * Math.cos(la), lz = -bx * Math.sin(la), conn = V(lx - 0.03, loggerY + 0.047, lz + 0.03);
-      pts.push(V(sx - Rsi + 0.02, Ri + 0.02, -0.1), wallPt(la * 0.75, Ri + 0.12), wallPt(la + 0.24, Ri + 0.32), wallPt(la + 0.24, loggerY - 0.05), wallPt(la + 0.2, loggerY + 0.07, 0.03), conn.clone().add(V(0.015, 0.07, 0)), conn.clone().add(V(0, 0.02, 0)), conn);
+      // up the chamber wall, under the slab, up the neck beside the logger's
+      // bracket, over its lid and into a connector on top
+      const bx = NECK - 0.105, lx = sx - bx * Math.cos(la), lz = -bx * Math.sin(la), conn = V(lx - 0.03, loggerY + 0.047, lz + 0.03);
+      pts.push(V(sx - Rsi + 0.02, Ri + 0.02, -0.1), wallPt(la * 0.75, Ri + 0.12), wallPt(la + 0.24, Ri + 0.32), wallPt(la + 0.24, yS - 0.1),
+        V(sx - (Rsi - 0.06) * Math.cos(la + 0.26), yS - 0.016, -(Rsi - 0.06) * Math.sin(la + 0.26)), V(sx - (NECK + 0.05) * Math.cos(la + 0.32), yS - 0.012, -(NECK + 0.05) * Math.sin(la + 0.32)),
+        neckPt(la + 0.36, yS + 0.05), neckPt(la + 0.36, yS + slab + 0.06), neckPt(la + 0.36, loggerY - 0.02), neckPt(la + 0.3, loggerY + 0.075, 0.03),
+        conn.clone().add(V(0.015, 0.06, 0)), conn.clone().add(V(0, 0.02, 0)), conn);
       logger = K.hawk(group, V(lx - sx, 0, lz)); logger.position.set(lx, loggerY, lz);
-      for (let y = Ri + 0.3; y < loggerY - 0.1; y += 0.24) { const a = la + 0.24, c = K.tube([wallPt(a - 0.045, y, 0.002), wallPt(a - 0.045, y, 0.013), wallPt(a + 0.045, y, 0.013), wallPt(a + 0.045, y, 0.002)], 0.0035, M.steel, group); c.castShadow = false; parts.clips.push(c); }
+      for (let y = Ri + 0.3; y < yS - 0.14; y += 0.24) { const a = la + 0.24, c = K.tube([wallPt(a - 0.045, y, 0.002), wallPt(a - 0.045, y, 0.013), wallPt(a + 0.045, y, 0.013), wallPt(a + 0.045, y, 0.002)], 0.0035, M.steel, group); c.castShadow = false; parts.clips.push(c); }
     }
     cable = K.tube(pts, 0.0055, M.cable, group);
   } else cable = K.tube([gland, V(gland.x + 0.05, gland.y + 0.006, -0.02), V(gland.x + 0.11, Ri - 0.012, -0.05), V((gland.x + X) / 2, Ri - 0.014, -0.06), V(X - 0.003, Ri - 0.013, -0.055)], 0.0055, M.cable, group);
