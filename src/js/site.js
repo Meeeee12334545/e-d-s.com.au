@@ -633,11 +633,10 @@
           ? `Head office closed for ${via.name}, back ${clock(mins(spec.opens))} ${DAYS[back.getUTCDay()]} ${nth(back.getUTCDate())} ${MONTHS[back.getUTCMonth()]}`
           : `Head office closed, opens ${clock(mins(spec.opens))} ${ahead === 0 ? "today" : ahead === 1 ? "tomorrow" : DAYS[back.getUTCDay()]}`;
       }
-      const tz = spec.timeZone === "Australia/Brisbane" ? " (Brisbane time)" : "";
       $$("[data-open-status]").forEach((el) => {
         el.hidden = false;
         el.classList.toggle("is-open", open);
-        $("span", el).textContent = text + tz;
+        $("span", el).textContent = text;
       });
       $$("[data-open-dot]").forEach((el) => el.classList.toggle("is-open", open));
     };
