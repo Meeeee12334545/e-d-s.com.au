@@ -42,6 +42,9 @@ const RADAR = 0x45c97a, SONIC = 0x38bdf8;   // radar pair green, ultrasonic and 
 
 async function start() {
   const THREE = await import("./vendor/three.module.min.js");
+  // a pause between the heavier pieces of set-up, so the page answers a scroll or a tap in between
+  const breath = () => new Promise((r) => (window.scheduler?.yield ? window.scheduler.yield().then(r) : setTimeout(r, 0)));
+  await breath();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
   const plate = fig.querySelector(".anat-plate");
@@ -104,7 +107,9 @@ async function start() {
   // > holder (centred on the body) > model.
   const pivot = new THREE.Group(), spin = new THREE.Group(), holder = new THREE.Group();
   spin.add(holder); pivot.add(spin); scene.add(pivot);
+  await breath();
   const M = fig.dataset.model3d === "evo" ? await buildEvo(THREE) : buildModel(THREE);
+  await breath();
   holder.add(M.group);
   holder.position.copy(M.centre).add(new THREE.Vector3(M.offset ?? 0.5, 0, 0)).multiplyScalar(-1);   // E-Flow 3 sits a touch right of the body, to balance the cable rising beside it
   // How far below the centre the floor lies: a flat sensor sits much nearer it
@@ -1047,8 +1052,17 @@ async function drawLabel(cv, cut) {
 }
 
 // A fine, random grain as a normal map and a roughness map, tiled small, so
-// the moulded plastic holds detail up close instead of looking airbrushed
+// the moulded plastic holds detail up close instead of looking airbrushed.
+// The page builds the model twice (the model band and the 3D scenes, each
+// with a renderer of its own), so the pixels are worked out once and kept.
+let grainCanvases = null, scratchCanvas = null;
 function grainMaps(THREE) {
+  const [nc, rc, tc] = (grainCanvases ||= grainPixels());
+  const tex = (c) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.anisotropy = 16; return t; };
+  const tone = tex(tc); tone.colorSpace = THREE.SRGBColorSpace;
+  return { normal: tex(nc), rough: tex(rc), tone };
+}
+function grainPixels() {
   const N = 1024, h = new Float32Array(N * N);
   for (let i = 0; i < h.length; i++) h[i] = Math.random();
   for (let pass = 0; pass < 2; pass++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {   // soften to a satin grain
@@ -1067,9 +1081,7 @@ function grainMaps(THREE) {
     const t = 248 + (h[i] - 0.5) * 8; td.data[o] = td.data[o + 1] = td.data[o + 2] = t; td.data[o + 3] = 255;
   }
   nc.getContext("2d").putImageData(nd, 0, 0); rc.getContext("2d").putImageData(rd, 0, 0); tc.getContext("2d").putImageData(td, 0, 0);
-  const tex = (c) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.anisotropy = 16; return t; };
-  const tone = tex(tc); tone.colorSpace = THREE.SRGBColorSpace;
-  return { normal: tex(nc), rough: tex(rc), tone };
+  return [nc, rc, tc];
 }
 
 // A box with rounded edges: x long, y thin, z across, centred on the origin
@@ -1121,6 +1133,10 @@ function studioScene(THREE) {
 // Fine, random hairline scratches as a normal map for the clear coat: the
 // light handling leaves on moulded plastic, invisible until a highlight runs over it
 function scratchMap(THREE) {
+  const t = new THREE.CanvasTexture((scratchCanvas ||= scratchPixels())); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.6, 0.6); t.anisotropy = 16;
+  return t;
+}
+function scratchPixels() {
   const N = 1024, c = document.createElement("canvas"); c.width = c.height = N;
   const x = c.getContext("2d");
   x.fillStyle = "#000"; x.fillRect(0, 0, N, N);
@@ -1138,8 +1154,7 @@ function scratchMap(THREE) {
     out.data[o] = (-dx / len * 0.5 + 0.5) * 255; out.data[o + 1] = (-dy / len * 0.5 + 0.5) * 255; out.data[o + 2] = (1 / len * 0.5 + 0.5) * 255; out.data[o + 3] = 255;
   }
   x.putImageData(out, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.6, 0.6); t.anisotropy = 16;
-  return t;
+  return c;
 }
 
 // Shared with the E-Flow 3 scenes elsewhere on the page (ef3d.js), which reuse

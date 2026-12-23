@@ -176,6 +176,15 @@ export function makePost(THREE, renderer) {
     quad.material = mat; renderer.setRenderTarget(to); renderer.render(scene, cam);
   };
   return {
+    // Compile a view's programs as draw() will use them. A program made for
+    // the canvas (tone mapped, sRGB) is not the one a render target takes, so
+    // compiling without the target bound left every material to compile again,
+    // all at once, in the first frame: over a second with the page frozen.
+    compile(v) {
+      fit(Math.max(4, v.pw), Math.max(4, v.ph));
+      renderer.setRenderTarget(rt);
+      try { return renderer.compileAsync(v.scene, v.camera); } finally { renderer.setRenderTarget(null); }
+    },
     // Draw a view, finished, into the corner of the canvas
     draw(v) {
       fit(v.pw, v.ph);

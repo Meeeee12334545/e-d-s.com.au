@@ -34,6 +34,7 @@ async function load(fig) {
   try {
     const K = await core();
     const mod = await import(`./ef3d-${fig.dataset.ef3d}.js`);
+    await breath();
     await mod.default(K, fig);
   } catch (err) {
     console.warn(`3D (${fig.dataset.ef3d}):`, err);
@@ -45,12 +46,18 @@ async function load(fig) {
 
 /* ---- The shared renderer --------------------------------------------------- */
 
+// The set-up is several pieces of work of 50 to 100 ms each. A pause between
+// them hands the page back to the visitor (a scroll, a tap) instead of holding
+// it for the sum.
+const breath = () => new Promise((r) => (window.scheduler?.yield ? window.scheduler.yield().then(r) : setTimeout(r, 0)));
+
 let corePromise = null;
 const core = () => (corePromise ||= makeCore());
 
 async function makeCore() {
   const THREE = await import("./vendor/three.module.min.js");
   const [{ buildModel, studioScene }, { makePost, makeMirror, makeGrab, sunShadows }, { textures, scenery, sewer, bore }] = await Promise.all([import("./eflow-3d.js"), import("./ef3d-post.js"), import("./ef3d-scenery.js")]);
+  await breath();
   const gl = document.createElement("canvas");
   const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: false, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(1);
@@ -62,6 +69,7 @@ async function makeCore() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // The product studio the model band uses, for reflections in the sensor, the
   // stainless, the iron and the water
+  await breath();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const cubeRT = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType });
   new THREE.CubeCamera(0.1, 100, cubeRT).update(renderer, studioScene(THREE));
@@ -77,6 +85,7 @@ async function makeCore() {
   const skyTex = new THREE.CanvasTexture(sky); skyTex.mapping = THREE.EquirectangularReflectionMapping; skyTex.colorSpace = THREE.SRGBColorSpace;
   const sewerEnv = pmrem.fromEquirectangular(skyTex).texture;
   pmrem.dispose();
+  await breath();
 
   // EVO AV's own scenes build their sensor themselves (evo-model.js)
   if (figs.every((f) => f.dataset.ef3d.startsWith("evo-"))) {
@@ -85,7 +94,8 @@ async function makeCore() {
     K.mirror = (v, o) => (v.mirror = makeMirror(THREE, renderer, v, o));
     K.grab = (v, o) => (v.grab = makeGrab(THREE, renderer, v, o));
     textures(K);
-    K.start = loop(THREE, renderer, gl, K, makePost(THREE, renderer));
+    K.post = makePost(THREE, renderer);
+    K.start = loop(THREE, renderer, gl, K, K.post);
     return K;
   }
 
@@ -94,6 +104,7 @@ async function makeCore() {
   // to its logger, so those come off the copy every scene clones.
   const proto = buildModel(THREE);
   await proto.labelReady;
+  await breath();
   const drop = [...Object.values(proto.beams), ...(proto.fx?.objects || [])];
   proto.group.traverse((o) => { if (o.isMesh && o.geometry?.type === "TubeGeometry" && o.material?.alphaMap) drop.push(o); });
   drop.forEach((o) => o.parent?.remove(o));
@@ -140,11 +151,31 @@ async function makeCore() {
   const K = kit(THREE, renderer, env, proto.group, anchorIdx);
   K.sewerEnv = sewerEnv;
   K.mirror = (v, o) => (v.mirror = makeMirror(THREE, renderer, v, o));
+  await breath();
   scenery(K);
   K.sewer = (o) => sewer(K, o);
   K.bore = (o) => bore(K, o);
-  K.start = loop(THREE, renderer, gl, K, makePost(THREE, renderer));
+  K.post = makePost(THREE, renderer);
+  K.start = loop(THREE, renderer, gl, K, K.post);
   return K;
+}
+
+// Resolves once the graphics card has done everything asked of it so far
+// (textures uploaded, programs built). The first frame's calls that wait for
+// an answer would otherwise hold the page still until it had: most of a
+// second on a first visit. Asked without waiting, a frame at a time.
+function caughtUp(renderer, limit = 4000) {
+  const g = renderer.getContext();
+  if (!g.fenceSync) return Promise.resolve();
+  const sync = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0), until = performance.now() + limit;
+  g.flush();
+  return new Promise((done) => {
+    const ask = () => {
+      if (g.isContextLost() || g.getSyncParameter(sync, g.SYNC_STATUS) === g.SIGNALED || performance.now() > until) { g.deleteSync(sync); done(); }
+      else setTimeout(ask, 16);
+    };
+    setTimeout(ask, 0);
+  });
 }
 
 // The frame loop: each scene on screen is drawn into the corner of the shared
@@ -426,7 +457,8 @@ function kit(THREE, renderer, env, sensorProto, anchorIdx) {
   // frame on screen is a finished one
   K.reveal = async (fig, vs) => {
     await Promise.race([K.texturesReady(), new Promise((r) => setTimeout(r, 6000))]);
-    for (const v of vs) { try { await renderer.compileAsync(v.scene, v.camera); } catch { /* first frame compiles */ } }
+    for (const v of vs) { try { await (K.post ? K.post.compile(v) : renderer.compileAsync(v.scene, v.camera)); } catch { /* first frame compiles */ } }
+    await caughtUp(renderer);
     fig.classList.add("is-3d");
     vs.forEach((v) => { v.ready = true; });
     K.start();
